@@ -15,8 +15,8 @@ class ShipmentReceivingReader
     public const RECEIVING_SORTS = [
         'shipment_id' => 'Fuvarazonosító', 'reference' => 'Fuvarhivatkozás',
         'origin_warehouse' => 'Forrásraktár', 'warehouse_name' => 'Célraktár',
-        'item_count' => 'Tételszám', 'remaining_quantity' => 'Még átvehető', 'status' => 'Átvételi állapot',
-        'dispatched_at' => 'Tényleges feladás',
+        'position' => 'Megálló sorszáma', 'item_count' => 'Tételszám', 'received_quantity' => 'Átvett mennyiség', 'remaining_quantity' => 'Még átvehető', 'status' => 'Átvételi állapot',
+        'dispatched_at' => 'Tényleges feladás', 'planned_departure_at' => 'Tervezett feladás',
     ];
 
     public const PUTAWAY_SORTS = [
@@ -145,7 +145,9 @@ class ShipmentReceivingReader
                 'shipment.dispatch:id,shipment_id,dispatched_at'])
             ->withCount('transitItems')
             ->withSum('transitItems', 'dispatched_quantity')->withSum('transitItems', 'remaining_quantity')
-            ->withSum('receiptItems', 'pending_putaway_quantity');
+            ->withSum('receiptItems', 'pending_putaway_quantity')
+            ->addSelect(['received_quantity_sort' => ShipmentTransitItem::selectRaw('COALESCE(SUM(dispatched_quantity - remaining_quantity), 0)')
+                ->whereColumn('shipment_transit_items.shipment_stop_id', 'shipment_stops.id')]);
     }
 
     private function stopSummary(ShipmentStop $stop): array
@@ -164,7 +166,10 @@ class ShipmentReceivingReader
                 'origin_warehouse' => Warehouse::select('warehouse_name')->join('shipments', 'shipments.origin_warehouse_id', '=', 'warehouses.warehouse_id')
                     ->whereColumn('shipments.id', 'shipment_stops.shipment_id'),
                 'warehouse_name' => Warehouse::select('warehouse_name')->whereColumn('warehouses.warehouse_id', 'shipment_stops.warehouse_id'),
+                'position' => 'shipment_stops.position',
                 'item_count' => 'transit_items_count',
+                'received_quantity' => 'received_quantity_sort',
+                'planned_departure_at' => Shipment::select('planned_departure_at')->whereColumn('shipments.id', 'shipment_stops.shipment_id'),
                 'remaining_quantity' => 'transit_items_sum_remaining_quantity',
                 'dispatched_at' => ShipmentDispatch::select('dispatched_at')->whereColumn('shipment_dispatches.shipment_id', 'shipment_stops.shipment_id'),
                 // Workflow order: pending, partially received, received.
@@ -172,6 +177,9 @@ class ShipmentReceivingReader
                     WHEN EXISTS (SELECT 1 FROM shipment_receipts WHERE shipment_receipts.shipment_stop_id = shipment_stops.id) THEN 1 ELSE 0 END"),
                 default => 'shipment_stops.shipment_id',
             };
+            if ($sort === 'planned_departure_at') {
+                $stops->orderByRaw('('.$column->toSql().') IS NULL', $column->getBindings());
+            }
             $stops->orderBy($column, $direction);
         }
         // Preserve route order only after both explicit sorting levels have been applied.

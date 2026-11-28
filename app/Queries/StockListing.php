@@ -2,6 +2,8 @@
 
 namespace App\Queries;
 
+use App\Support\ListingSort;
+
 use App\Services\WarehouseStockAvailability;
 use App\Models\{Category, Product, Stock, Warehouse};
 use App\Support\CategoryTree;
@@ -24,18 +26,16 @@ class StockListing
         $data = $request->validate([
             'search' => 'nullable|string|max:200', 'product_id' => 'nullable|integer|exists:products,product_id',
             'warehouse_id' => 'nullable|integer|exists:warehouses,warehouse_id', 'category_id' => 'nullable|integer|exists:categories,category_id',
-            'stock_status' => ['nullable', Rule::in(array_keys(self::STATUSES))], 'sort_by' => ['nullable', Rule::in(array_keys(self::SORTS))],
-            'sort_dir' => 'nullable|in:asc,desc', 'per_page' => ['nullable', 'integer', Rule::in([10,25,50,100])],
+            'stock_status' => ['nullable', Rule::in(array_keys(self::STATUSES))], ...ListingSort::rules(self::SORTS), 'per_page' => ['nullable', 'integer', Rule::in([10,25,50,100])],
             'page' => 'nullable|integer|min:1|max:2147483647',
             'edit_minimum' => 'nullable|integer|min:1|exists:stocks,id',
         ]);
-        $this->filters = ['search' => trim($data['search'] ?? ''), 'product_id' => $data['product_id'] ?? null,
+        $this->filters = ListingSort::normalize(['search' => trim($data['search'] ?? ''), 'product_id' => $data['product_id'] ?? null,
             'warehouse_id' => $data['warehouse_id'] ?? null, 'category_id' => $data['category_id'] ?? null,
-            'stock_status' => $data['stock_status'] ?? 'all', 'sort_by' => $data['sort_by'] ?? 'product_name',
-            'sort_dir' => $data['sort_dir'] ?? 'asc', 'per_page' => (int)($data['per_page'] ?? 25)];
+            'stock_status' => $data['stock_status'] ?? 'all', 'per_page' => (int)($data['per_page'] ?? 25)] + array_intersect_key($data, array_flip(['sort_by', 'sort_dir', 'then_by', 'then_dir'])), self::SORTS, 'product_name', 'asc');
     }
 
-    public function query(bool $suggestions = false): Builder
+    public function query(bool $suggestions = false, string $suggestionSearch = ''): Builder
     {
         $f = $this->filters;
         $query = Stock::query()->fromSub(WarehouseStockAvailability::listingRows(), 'stocks')
@@ -56,7 +56,8 @@ class StockListing
             'unknown' => $query->whereNull('stocks.direct_issue_quantity'),
             default => null,
         };
-        if (!$suggestions) foreach (preg_split('/\s+/u', $f['search'], -1, PREG_SPLIT_NO_EMPTY) as $word) {
+        $search = $suggestions ? $suggestionSearch : $f['search'];
+        foreach (preg_split('/\s+/u', $search, -1, PREG_SPLIT_NO_EMPTY) as $word) {
             $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $word).'%';
             $query->where(function (Builder $q) use ($pattern) {
                 foreach (['stock_products.product_name', 'stock_products.sku', 'stock_categories.category_name', 'stock_warehouses.warehouse_name', 'stock_warehouses.location'] as $column) {
@@ -64,15 +65,19 @@ class StockListing
                 }
             });
         }
-        $sort = match ($f['sort_by']) {
-            'product_name', 'sku' => 'stock_products.'.$f['sort_by'],
-            'warehouse_name' => 'stock_warehouses.warehouse_name',
-            'available' => 'stocks.direct_issue_quantity',
-            default => 'stocks.'.$f['sort_by'],
-        };
-        if ($f['sort_by'] === 'available') $query->orderByRaw('stocks.direct_issue_quantity IS NULL');
+        foreach (ListingSort::levels($this->filters, self::SORTS, 'product_name', 'asc') as ['field' => $field, 'direction' => $direction]) {
+            $sort = match ($field) {
+                'product_name', 'sku' => 'stock_products.'.$field,
+                'warehouse_name' => 'stock_warehouses.warehouse_name',
+                'available' => 'stocks.direct_issue_quantity',
+                default => 'stocks.'.$field,
+            };
+            if ($field === 'available') $query->orderByRaw('stocks.direct_issue_quantity IS NULL');
 
-        return $query->orderBy($sort, $f['sort_dir'])->orderBy('stocks.id', $f['sort_dir']);
+            $query->orderBy($sort, $direction);
+        }
+
+        return $query->orderBy('stocks.id', $this->filters['sort_dir']);
     }
 
     public function summary(): object
@@ -83,10 +88,10 @@ class StockListing
             ->selectRaw('COALESCE(SUM(CASE WHEN stocks.pickable_quantity < stocks.min_quantity THEN 1 ELSE 0 END), 0) AS low_count')->first();
     }
 
-    public function suggestions()
+    public function suggestions(string $search = '')
     {
-        $ids = $this->query(true)->reorder()->select('stocks.product_id');
-        return Product::with('category')->whereIn('product_id', $ids)->orderBy('product_name')->orderBy('product_id')
+        $ids = $this->query(true, $search)->reorder()->select('stocks.product_id');
+        return Product::with('category')->whereIn('product_id', $ids)->orderBy('product_name')->orderBy('product_id')->limit(9)
             ->get(['product_id', 'product_name', 'sku', 'category_id'])->map(fn ($product) => ['value' => (string)$product->product_id,
                 'name' => $product->product_name, 'detail' => $product->sku.($product->category ? ' · '.$product->category->category_name : '')])->values();
     }

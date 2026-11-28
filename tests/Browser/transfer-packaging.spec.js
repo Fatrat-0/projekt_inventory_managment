@@ -243,7 +243,8 @@ test('a boxed transfer confirms the calculated weight and reserves and receives 
 
     const transfer = page.getByRole('row').filter({ has: page.getByRole('link', { name: productName, exact: true }) });
     page.once('dialog', dialog => dialog.accept());
-    await transfer.getByRole('button', { name: 'Átvétel', exact: true }).click();
+    await transfer.getByRole('button', { name: /^Műveletek:/ }).click();
+    await transfer.getByRole('menuitem', { name: 'Átvétel', exact: true }).click();
     await expect(page.getByRole('status')).toContainText(/átvétel rögzítve/i);
     expect(await stockAt(targetWarehouse)).toBe(200);
 

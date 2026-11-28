@@ -1,3 +1,4 @@
+import { openFilters, applyFilters, sortList } from './listing-controls';
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { seedUsableStock } from './movement-fixtures';
@@ -78,7 +79,9 @@ test('queue displays remaining units and preserves its context through inspectio
         && url.searchParams.get('warehouse_id') === '1' && url.searchParams.get('status') === 'open'
         && url.searchParams.get('sort_by') === 'remaining_quantity' && url.searchParams.get('per_page') === '10');
     await expect(rows(page)).toHaveCount(0);
+    await openFilters(page);
     await page.getByLabel('Állapot', { exact: true }).selectOption('closed');
+    await applyFilters(page);
     await expect(row(page, returned.id)).toContainText('Lezárt');
     await expectAmount(row(page, returned.id), 'remaining', 0);
     await expectAmount(row(page, returned.id), 'released', 5);
@@ -102,7 +105,9 @@ test('product suggestions replace free text and typing clears the exact product 
     await search.press('Enter');
     await expect(rows(page)).toHaveCount(2);
     await expect(row(page, alpha.id)).toBeVisible();
+    await openFilters(page);
     await page.getByLabel('Raktár', { exact: true }).selectOption('2');
+    await applyFilters(page);
     await expect(page).toHaveURL(url => url.searchParams.get('warehouse_id') === '2' && url.searchParams.get('search') === marker);
     await expect(rows(page)).toHaveCount(1);
     await expect(row(page, zeta.id)).toBeVisible();
@@ -179,7 +184,7 @@ test('mobile queue works without JavaScript and preserves filters through its de
         const plain = await context.newPage();
         await openQueue(plain, { search: marker, status: 'all', warehouse_id: '1' });
         await plain.getByLabel('Állapot', { exact: true }).selectOption('waiting');
-        await plain.getByRole('button', { name: 'Szűrés alkalmazása', exact: true }).click();
+        await applyFilters(plain);
         await expect(plain).toHaveURL(url => url.searchParams.get('status') === 'waiting' && url.searchParams.get('search') === marker);
         await expect(rows(plain)).toHaveCount(1);
         expect(await plain.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

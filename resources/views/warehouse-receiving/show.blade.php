@@ -50,7 +50,7 @@
                 <p class="mt-1" x-show="success?.remaining > 0" x-text="success?.remaining > 0 ? quantity(success.remaining) + ' továbbra is úton van ehhez a megállóhoz.' : ''"></p>
                 <div class="mt-2 flex flex-wrap gap-x-3">
                     <a :href="success?.next" class="{{ $primary }}">Betárolás megkezdése</a>
-                    <a href="{{ route('warehouse-receiving-pages.index') }}" class="{{ $link }}">Vissza az átvételi feladatokhoz</a>
+                    <a href="{{ \App\Support\ListingReturnContext::url('warehouse-receiving-pages.index', request()->query('list_context')) }}" class="{{ $link }}">Vissza az átvételi feladatokhoz</a>
                 </div>
             </section>
 
@@ -83,7 +83,7 @@
                             <p x-show="lines.length > 1000" class="mt-2 text-xs text-red-700">Egy átvételhez legfeljebb 1000 tétel rögzíthető.</p>
                         </div>
                     </template>
-                    <a href="{{ route('warehouse-receiving-pages.index') }}" class="{{ $link }} mt-1" x-show="!success">Vissza az átvételi feladatokhoz</a>
+                    <a href="{{ \App\Support\ListingReturnContext::url('warehouse-receiving-pages.index', request()->query('list_context')) }}" class="{{ $link }} mt-1" x-show="!success">Vissza az átvételi feladatokhoz</a>
                 </section>
             </form>
 

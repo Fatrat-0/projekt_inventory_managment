@@ -9,9 +9,11 @@
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white p-6 overflow-hidden shadow-sm sm:rounded-lg">
                 <x-operation-feedback />
+                @if($context !== '')<a class="mb-4 inline-block text-sm font-medium text-indigo-700 hover:underline" href="{{ \App\Support\ListingReturnContext::url('products.index', $context) }}">Vissza a találatokhoz</a>@endif
                 <form action="{{ route('products.update', $product) }}" method="POST">
                     @csrf
                     @method('PUT')
+                    <input type="hidden" name="context" value="{{ $context }}">
 
                     @php
                         $packagingDifferences = [];
@@ -32,7 +34,7 @@
                         }
                     @endphp
                     <div class="mb-6"><x-edit-conflict :record="$product" :values="['Terméknév' => $product->product_name, 'Cikkszám (SKU)' => $product->sku, 'Kategória' => $product->category?->category_name, 'Ár (Ft)' => $product->price, 'Egyedi minimum' => $product->min_stock_override] + $packagingDifferences"
-                        :field-map="['Terméknév' => 'product_name', 'Cikkszám (SKU)' => 'sku', 'Kategória' => 'category_id', 'Ár (Ft)' => 'price', 'Egyedi minimum' => 'min_stock_override']" :reload-url="route('products.edit', $product)" /></div>
+                        :field-map="['Terméknév' => 'product_name', 'Cikkszám (SKU)' => 'sku', 'Kategória' => 'category_id', 'Ár (Ft)' => 'price', 'Egyedi minimum' => 'min_stock_override']" :reload-url="route('products.edit', ['product' => $product, 'context' => $context])" /></div>
 
                     <div class="grid grid-cols-1 gap-6">
                         <div>

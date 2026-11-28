@@ -2,28 +2,72 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\{Warehouse, WarehouseLocation, WarehousePlacement};
+use App\Models\{Warehouse, WarehouseLocation, WarehousePlacement, WarehouseStorageSystem};
 use App\Policies\WarehouseRelocationPolicy;
 use App\Services\{TransferWorkflowOperations, WarehouseCapacity, WarehouseLoadVerificationService};
-use App\Support\{WarehouseListContext, WarehouseStockContext, WarehouseStorageOverview};
+use App\Support\{ListingSort, ListingSuggestions, ListingText, WarehouseListContext, WarehouseStockContext, WarehouseStorageOverview};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class WarehouseLocationController extends Controller
 {
+    public const SORTS = ['code' => 'Azonosító', 'name' => 'Megnevezés', 'kind' => 'Típus'];
+
     public function index(Request $request, Warehouse $warehouse)
     {
-        $systems = $warehouse->storageSystems()->with(['zone', 'levels'])->withCount('locations')
-            ->orderBy('warehouse_storage_zones.name')->orderBy('warehouse_storage_systems.code')->orderBy('warehouse_storage_systems.id')
-            ->paginate(24, pageName: 'system_page')->withQueryString();
+        $filters = ListingSort::normalize($request->validate([
+            'search' => 'nullable|string|max:100',
+            'group' => 'nullable|in:systems,unassigned',
+            'per_page' => 'nullable|integer|in:15,24,25,50,100',
+            'system_page' => 'nullable|integer|min:1|max:2147483647',
+            'location_page' => 'nullable|integer|min:1|max:2147483647',
+            ...ListingSort::rules(self::SORTS),
+        ]), self::SORTS, 'code', 'asc');
+        $systemsQuery = $warehouse->storageSystems()->with(['zone', 'levels'])->withCount('locations');
+        $locationsQuery = $warehouse->storageLocations()->whereNull('system_id')->withCapacityUsage();
+        foreach (preg_split('/\s+/u', trim($filters['search'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $word) {
+            foreach ([$systemsQuery, $locationsQuery] as $query) {
+                $model = $query->getRelated();
+                $query->where(function ($match) use ($model, $word) {
+                    ListingText::contains(ListingText::contains($match, $model->qualifyColumn('code'), $word),
+                        $model->qualifyColumn('name'), $word, 'or');
+                    if ($model instanceof WarehouseStorageSystem && preg_match('/^T([1-9][0-9]{0,18})$/iD', $word, $legacy)) {
+                        $match->orWhere(fn ($old) => $old->whereNull($model->qualifyColumn('code'))->where($model->qualifyColumn('id'), $legacy[1]));
+                    }
+                });
+            }
+        }
+        if (($filters['group'] ?? null) === 'systems') $locationsQuery->whereRaw('1 = 0');
+        if (($filters['group'] ?? null) === 'unassigned') $systemsQuery->whereRaw('1 = 0');
+        foreach (ListingSort::levels($filters, self::SORTS, 'code', 'asc') as ['field' => $field, 'direction' => $direction]) {
+            if ($field === 'code') $systemsQuery->orderByRaw('warehouse_storage_systems.code IS NULL');
+            $systemsQuery->orderBy('warehouse_storage_systems.'.$field, $direction);
+            $locationsQuery->orderBy('warehouse_locations.'.$field, $direction);
+        }
+        $systemsQuery->orderBy('warehouse_storage_systems.id');
+        $locationsQuery->orderBy('warehouse_locations.id');
+
+        if (ListingSuggestions::requested($request)) {
+            if (!ListingSuggestions::hasQuery($filters)) return ListingSuggestions::response();
+            $rows = $systemsQuery->limit(9)->get()->concat($locationsQuery->limit(9)->get());
+
+            return ListingSuggestions::response($rows, function (WarehouseStorageSystem|WarehouseLocation $row) {
+                $code = $row instanceof WarehouseStorageSystem ? $row->displayCode() : $row->code;
+
+                return ['key' => $row->getTable().'-'.$row->id, 'value' => $code, 'name' => $row->name, 'detail' => $code];
+            });
+        }
+
+        $size = $filters['per_page'] ?? 24;
+        $systems = $systemsQuery->paginate($size, pageName: 'system_page')->withQueryString();
         $summaries = WarehouseStorageOverview::systemSummaries($systems->getCollection());
-        $locations = $warehouse->storageLocations()->whereNull('system_id')->withCapacityUsage()->orderByDesc('active')->orderBy('code')
-            ->paginate(24, pageName: 'location_page')->withQueryString();
+        $locations = $locationsQuery->paginate($size, pageName: 'location_page')->withQueryString();
         $products = $locations->isEmpty() ? collect() : WarehouseStorageOverview::products($warehouse->getKey(), locationIds: $locations->getCollection()->modelKeys());
         $unassignedIncoming = $warehouse->incomingTransfers()->where('status', 'pending')->whereNull('to_location_id')->count();
 
-        return view('warehouses.locations.index', $this->viewData($request, $warehouse) + compact('locations', 'systems', 'summaries', 'products', 'unassignedIncoming'));
+        return view('warehouses.locations.index', $this->viewData($request, $warehouse)
+            + compact('locations', 'systems', 'summaries', 'products', 'unassignedIncoming', 'filters'));
     }
 
     public function show(

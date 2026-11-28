@@ -2,6 +2,8 @@
 
 namespace App\Queries;
 
+use App\Support\ListingSort;
+
 use App\Models\{InventoryMovement, Partner, Product, Warehouse, User};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -34,8 +36,7 @@ class MovementListing
             'partner_id' => ['nullable', 'integer', 'exists:partners,id'],
             'date_from' => ['nullable', 'date_format:Y-m-d'],
             'date_to' => array_merge(['nullable', 'date_format:Y-m-d'], $request->filled('date_from') ? ['after_or_equal:date_from'] : []),
-            'sort_by' => ['nullable', Rule::in(array_keys(self::SORTS))],
-            'sort_dir' => ['nullable', Rule::in(['asc', 'desc'])],
+            ...ListingSort::rules(self::SORTS),
             'per_page' => ['nullable', 'integer', Rule::in([10, 25, 50, 100])],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
@@ -43,8 +44,7 @@ class MovementListing
         $this->filters['search'] = trim($data['search'] ?? '');
         $this->filters['type'] = ($data['type'] ?? null) === 'all' ? null : ($data['type'] ?? null);
         $this->filters['kind'] = ($data['kind'] ?? null) === 'all' ? null : ($data['kind'] ?? null);
-        $this->filters['sort_by'] = $data['sort_by'] ?? 'created_at';
-        $this->filters['sort_dir'] = $data['sort_dir'] ?? 'desc';
+        $this->filters = ListingSort::normalize($this->filters, self::SORTS, 'created_at', 'desc');
         $this->filters['per_page'] = (int) ($data['per_page'] ?? 10);
         unset($this->filters['page']);
     }
@@ -96,14 +96,17 @@ class MovementListing
         }
         if ($f['date_from']) $query->where('inventory_movements.created_at', '>=', Carbon::createFromFormat('!Y-m-d', $f['date_from']));
         if ($f['date_to']) $query->where('inventory_movements.created_at', '<', Carbon::createFromFormat('!Y-m-d', $f['date_to'])->addDay());
-        $related = match ($f['sort_by']) {
-            'product_name' => Product::select('product_name')->whereColumn('products.product_id', 'inventory_movements.product_id'),
-            'warehouse_name' => Warehouse::select('warehouse_name')->whereColumn('warehouses.warehouse_id', 'inventory_movements.warehouse_id'),
-            'user_name' => User::select('name')->whereColumn('users.id', 'inventory_movements.user_id'),
-            default => null,
-        };
-        $query->orderBy($related ?? 'inventory_movements.'.$f['sort_by'], $f['sort_dir']);
-        return $query->orderBy('inventory_movements.id', $f['sort_dir']);
+        foreach (ListingSort::levels($this->filters, self::SORTS, 'created_at', 'desc') as ['field' => $field, 'direction' => $direction]) {
+            $related = match ($field) {
+                'product_name' => Product::select('product_name')->whereColumn('products.product_id', 'inventory_movements.product_id'),
+                'warehouse_name' => Warehouse::select('warehouse_name')->whereColumn('warehouses.warehouse_id', 'inventory_movements.warehouse_id'),
+                'user_name' => User::select('name')->whereColumn('users.id', 'inventory_movements.user_id'),
+                default => null,
+            };
+            $query->orderBy($related ?? 'inventory_movements.'.$field, $direction);
+        }
+
+        return $query->orderBy('inventory_movements.id', $this->filters['sort_dir']);
     }
 
     public function datePresets(): array

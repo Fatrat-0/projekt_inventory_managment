@@ -14,6 +14,7 @@ use Illuminate\Validation\Rule;
 class WarehousePickingPageController extends Controller
 {
     public const SORTS = [
+        'sku' => 'Cikkszám', 'expected_quantity' => 'Kért mennyiség', 'staged_quantity' => 'Kitárolt mennyiség',
         'id' => 'Feladat azonosítója', 'reference' => 'Igényazonosító', 'product_name' => 'Termék', 'from_warehouse' => 'Forrásraktár',
         'to_warehouse' => 'Célraktár', 'remaining_quantity' => 'Hátralévő', 'status' => 'Állapot', 'priority' => 'Prioritás',
     ];
@@ -94,11 +95,12 @@ class WarehousePickingPageController extends Controller
         foreach ($levels as ['field' => $sort, 'direction' => $direction]) {
             $column = match ($sort) {
                 'reference' => TransferIntent::select('reference')->whereColumn('transfer_intents.id', 'warehouse_transfer_tasks.transfer_intent_id'),
-                'product_name' => Product::select('product_name')->join('transfer_intents', 'transfer_intents.product_id', '=', 'products.product_id')
+                'product_name', 'sku' => Product::select($sort)->join('transfer_intents', 'transfer_intents.product_id', '=', 'products.product_id')
                     ->whereColumn('transfer_intents.id', 'warehouse_transfer_tasks.transfer_intent_id'),
                 'from_warehouse', 'to_warehouse' => Warehouse::select('warehouse_name')
                     ->join('transfer_intents', 'transfer_intents.'.($sort === 'from_warehouse' ? 'from' : 'to').'_warehouse_id', '=', 'warehouses.warehouse_id')
                     ->whereColumn('transfer_intents.id', 'warehouse_transfer_tasks.transfer_intent_id'),
+                'expected_quantity', 'staged_quantity' => 'warehouse_transfer_tasks.'.$sort,
                 'remaining_quantity' => DB::raw('warehouse_transfer_tasks.expected_quantity - warehouse_transfer_tasks.staged_quantity'),
                 'priority' => TransferIntent::selectRaw("CASE priority WHEN 'critical' THEN 2 WHEN 'urgent' THEN 1 ELSE 0 END")
                     ->whereColumn('transfer_intents.id', 'warehouse_transfer_tasks.transfer_intent_id'),

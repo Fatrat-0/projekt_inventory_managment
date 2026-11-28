@@ -15,7 +15,7 @@
     @endif
     @if($availableValues) x-effect="setAvailable({{ $availableValues }})" @endif
     @if($movementPartner) @movement-partners-updated.window="replaceItems($event.detail)" @endif
-    @click.outside="open = false" @focusout="if (!$el.contains($event.relatedTarget)) open = false">
+    @listing-filter-reset.stop="syncValue($event.detail)" @click.outside="open = false" @focusout="if (!$el.contains($event.relatedTarget)) open = false">
     @if($name)<input type="hidden" name="{{ $name }}" :value="value" value="{{ $selectedValue }}" @if($form) form="{{ $form }}" @endif>@endif
     <div class="relative">
         <input id="{{ $id }}" x-ref="input" type="text" role="combobox" aria-autocomplete="list" aria-haspopup="listbox"

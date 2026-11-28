@@ -23,6 +23,11 @@ class InventoryTransferController extends Controller
     {
         $listing = new TransferListing($request);
         $filters = $listing->filters;
+        if (\App\Support\ListingSuggestions::requested($request)) {
+            if (!\App\Support\ListingSuggestions::hasQuery($filters)) return \App\Support\ListingSuggestions::response();
+
+            return \App\Support\ListingSuggestions::products($filters['search']);
+        }
         $context = TransferListContext::encode($filters + ['page' => $request->integer('page', 1)]);
         return view('transfers.index', [
             'transfers' => $listing->query()->paginate($filters['per_page'])->withQueryString(),

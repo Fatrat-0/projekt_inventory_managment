@@ -18,7 +18,7 @@
     <div class="app-page space-y-4 py-4 [overflow-wrap:anywhere]" data-putaway-workspace x-data="warehousePutaway(@js($config))"
          @pageshow.window="if ($event.persisted && !draftLocked) refresh()">
         <x-page-toolbar title="Betárolás">
-            <a href="{{ route('warehouse-putaway-pages.index') }}" class="{{ $secondary }}">Vissza a betárolási feladatokhoz</a>
+            <a href="{{ \App\Support\ListingReturnContext::url('warehouse-putaway-pages.index', request()->query('list_context')) }}" class="{{ $secondary }}">Vissza a betárolási feladatokhoz</a>
         </x-page-toolbar>
 
         <p x-cloak x-show="accessError" x-text="accessError" role="alert" class="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-900"></p>
@@ -67,7 +67,7 @@
                 @if($manual)
                     <button x-show="eligible" type="button" @click="$refs.portion?.focus()" class="{{ $secondary }}">További betárolás</button>
                 @endif
-                <a href="{{ route('warehouse-putaway-pages.index') }}" class="{{ $link }}">Másik betárolási feladat választása</a>
+                <a href="{{ \App\Support\ListingReturnContext::url('warehouse-putaway-pages.index', request()->query('list_context')) }}" class="{{ $link }}">Másik betárolási feladat választása</a>
             </div>
             <div x-cloak x-show="submissionError || needsRefresh" x-ref="feedback" tabindex="-1"
                  class="space-y-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">

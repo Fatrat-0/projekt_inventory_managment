@@ -6,6 +6,7 @@ use App\Services\WarehouseStockAvailability;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Warehouse;
+use App\Support\{ListingSort, ListingText};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -22,38 +23,41 @@ class ProductListing
     ];
 
     public array $filters;
-    public Collection $categories;
+    private ?Collection $categories = null;
 
     public function __construct(Request $request)
     {
         $data = $request->validate([
             'search' => ['nullable', 'string', 'max:200'],
+            'product_id' => ['nullable', 'integer', 'exists:products,product_id'],
             'category_id' => ['nullable', 'integer', 'exists:categories,category_id'],
             'warehouse_id' => ['nullable', 'integer', 'exists:warehouses,warehouse_id'],
             'stock_status' => ['nullable', Rule::in(['low', 'out', 'ok'])],
-            'sort_by' => ['nullable', Rule::in(array_keys(self::SORTS))],
-            'sort_dir' => ['nullable', Rule::in(['asc', 'desc'])],
             'per_page' => ['nullable', 'integer', Rule::in([10, 25, 50, 100])],
             'page' => ['nullable', 'integer', 'min:1'],
-        ]);
-        $this->filters = [
+        ] + ListingSort::rules(self::SORTS), ListingSort::messages());
+        $this->filters = ListingSort::normalize([
             'search' => trim($data['search'] ?? ''),
+            'product_id' => $data['product_id'] ?? null,
             'category_id' => $data['category_id'] ?? null,
             'warehouse_id' => $data['warehouse_id'] ?? null,
             'stock_status' => $data['stock_status'] ?? null,
-            'sort_by' => $data['sort_by'] ?? 'created_at',
-            'sort_dir' => $data['sort_dir'] ?? 'desc',
             'per_page' => (int) ($data['per_page'] ?? 10),
-        ];
-        $this->categories = Category::orderBy('category_name')->get();
+        ] + $data, self::SORTS, 'created_at');
+    }
+
+    public function categories(): Collection
+    {
+        return $this->categories ??= Category::orderBy('category_name')->orderBy('category_id')->get();
     }
 
     public function categoryOptions(): array
     {
         $options = [];
         $visited = [];
-        $walk = function ($parentId, int $depth) use (&$walk, &$options, &$visited) {
-            foreach ($this->categories->where('parent_id', $parentId) as $category) {
+        $byParent = $this->categories()->groupBy('parent_id');
+        $walk = function ($parentId, int $depth) use (&$walk, &$options, &$visited, $byParent) {
+            foreach ($byParent->get($parentId, []) as $category) {
                 if (isset($visited[$category->category_id])) {
                     continue;
                 }
@@ -68,26 +72,24 @@ class ProductListing
 
     private function descendantIds(int $id): array
     {
-        return (new \App\Support\CategoryTree($this->categories))->branchIds($id);
+        return (new \App\Support\CategoryTree($this->categories()))->branchIds($id);
     }
 
-    public function query(): Builder
+    public function query(bool $suggestions = false): Builder
     {
         $f = $this->filters;
         $usableStock = WarehouseStockAvailability::usableStockSql();
-        $query = Product::with(['category.parent', 'stocks' => fn ($stock) => $stock->withPendingPutaway()->with('warehouse')])
+        $query = $suggestions ? Product::with('category') : Product::with(['category.parent', 'stocks' => fn ($stock) => $stock->withPendingPutaway()->with('warehouse')])
             ->withSum('stocks as total_stock', 'quantity')
             ->withSum('stocks as total_quarantined', 'quarantined_quantity')
             ->withSum('stocks as total_available', DB::raw($usableStock));
         foreach (preg_split('/\s+/u', $f['search'], -1, PREG_SPLIT_NO_EMPTY) as $token) {
-            // Escape LIKE metacharacters consistently for MySQL and SQLite.
-            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $token).'%';
-            $query->where(function (Builder $q) use ($pattern) {
-                $q->whereRaw("products.product_name LIKE ? ESCAPE '!'", [$pattern])
-                    ->orWhereRaw("products.sku LIKE ? ESCAPE '!'", [$pattern])
-                    ->orWhereHas('category', fn (Builder $c) => $c->whereRaw("category_name LIKE ? ESCAPE '!'", [$pattern]));
+            $query->where(function (Builder $q) use ($token) {
+                ListingText::contains(ListingText::contains($q, 'products.product_name', $token), 'products.sku', $token, 'or')
+                    ->orWhereHas('category', fn (Builder $c) => ListingText::contains($c, 'category_name', $token));
             });
         }
+        if ($f['product_id']) $query->whereKey($f['product_id']);
         if ($f['category_id']) {
             $query->whereIn('products.category_id', $this->descendantIds((int) $f['category_id']));
         }
@@ -105,13 +107,14 @@ class ProductListing
             'ok' => $query->whereRaw("{$available} >= {$min} AND {$available} > 0"),
             default => null,
         };
-        if ($f['sort_by'] === 'category_name') {
-            $query->orderBy(Category::select('category_name')->whereColumn('categories.category_id', 'products.category_id'), $f['sort_dir']);
-        } elseif (in_array($f['sort_by'], ['total_stock', 'stock_value'], true)) {
-            $expression = $f['sort_by'] === 'stock_value' ? "({$sum} * products.price)" : $sum;
-            $query->orderByRaw($expression.' '.$f['sort_dir']);
-        } else {
-            $query->orderBy('products.'.$f['sort_by'], $f['sort_dir']);
+        if ($suggestions) return $query->orderBy('products.product_name')->orderBy('products.product_id');
+        foreach (ListingSort::levels($f, self::SORTS, 'created_at') as ['field' => $field, 'direction' => $direction]) {
+            match ($field) {
+                'category_name' => $query->orderBy(Category::select('category_name')->whereColumn('categories.category_id', 'products.category_id'), $direction),
+                'total_stock' => $query->orderByRaw("$sum $direction"),
+                'stock_value' => $query->orderByRaw("($sum * products.price) $direction"),
+                default => $query->orderBy('products.'.$field, $direction),
+            };
         }
         return $query->orderBy('products.product_id', $f['sort_dir']);
     }
@@ -123,8 +126,9 @@ class ProductListing
         if ($f['search'] !== '') {
             $info[] = 'Keresés: '.$f['search'];
         }
+        if ($f['product_id']) $info[] = 'Termék: '.Product::findOrFail($f['product_id'])->sku;
         if ($f['category_id']) {
-            $info[] = 'Kategória és alkategóriái: '.$this->categories->firstWhere('category_id', $f['category_id'])->category_name;
+            $info[] = 'Kategória és alkategóriái: '.$this->categories()->firstWhere('category_id', $f['category_id'])->category_name;
         }
         if ($f['warehouse_id']) {
             $info[] = 'Készleten ebben a raktárban: '.Warehouse::findOrFail($f['warehouse_id'])->warehouse_name.' (a mennyiségek minden raktárt tartalmaznak)';

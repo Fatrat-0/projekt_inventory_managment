@@ -1,3 +1,4 @@
+import { openFilters, applyFilters, sortList } from './listing-controls';
 import { expect, test } from '@playwright/test';
 import { seedUsableStock } from './movement-fixtures';
 import { randomUUID } from 'node:crypto';
@@ -391,12 +392,14 @@ test('the planning list searches, filters, sorts and paginates on mobile', async
     const first = await plan(page, `${marker} A`, 1);
     await plan(page, `${marker} C`, 2);
     await plan(page, 'Eltérő fuvarnév', 1);
-    const rows = page.locator('[data-plan-id]');
+    const rows = page.locator('[data-plan-id]:visible');
     await page.setViewportSize({ width: 320, height: 840 });
     await page.goto('/shipments?per_page=1');
     await page.getByRole('combobox', { name: 'Fuvarok keresése', exact: true }).fill(marker);
+    await openFilters(page);
     await page.getByRole('combobox', { name: 'Induló raktár', exact: true }).selectOption('1');
     await page.getByRole('combobox', { name: 'Állapot', exact: true }).selectOption('draft');
+    await applyFilters(page);
     const mobileSort = page.locator('[data-listing-sort]');
     await mobileSort.locator('[data-listing-sort-trigger]').click();
     await mobileSort.getByRole('combobox', { name: 'Elsődleges szempont', exact: true }).selectOption('reference');
@@ -413,11 +416,11 @@ test('the planning list searches, filters, sorts and paginates on mobile', async
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toHaveAttribute('data-plan-id', String(second.id));
     await rows.first().getByRole('link', { name: new RegExp('^' + second.shipment_number) }).click();
-    await expect(page).toHaveURL(new RegExp(`/shipments/${second.id}$`));
+    await expect(page).toHaveURL(url => url.pathname === `/shipments/${second.id}`);
 
     await page.setViewportSize({ width: 1440, height: 960 });
     await page.goto(`/shipments?search=${marker}-NO-MATCH`);
-    await expect(page.getByText('A szűrésnek megfelelő fuvar nem található.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'A szűrésnek megfelelő fuvar nem található.', exact: true })).toBeVisible();
     await expect(rows).toHaveCount(0);
     await capture(page, '03-ures-fuvarlista-1440');
 });

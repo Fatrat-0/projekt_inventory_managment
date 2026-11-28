@@ -9,15 +9,15 @@
     <div x-data="rowActions" class="flex justify-end" @resize.window="if (open) position()" @scroll.window.capture="if (open) position()">
         <button type="button" x-ref="trigger" popovertarget="{{ $menuId }}" aria-controls="{{ $menuId }}" aria-haspopup="menu" :aria-expanded="open"
             aria-label="Műveletek: {{ $user->name }}" @keydown.arrow-down.prevent="keyboardOpen()" @keydown.arrow-up.prevent="keyboardOpen(true)"
-            class="inline-flex h-9 w-9 items-center justify-center rounded-md text-xl font-semibold text-gray-600 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-indigo-500"><span aria-hidden="true">⋮</span></button>
+            class="inline-flex h-11 w-11 items-center justify-center rounded-md text-xl font-semibold text-gray-600 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-indigo-500"><span aria-hidden="true">⋮</span></button>
         <div id="{{ $menuId }}" x-ref="menu" popover="auto" role="menu" aria-label="Fiókműveletek" @toggle="changed($event)" @keydown="navigate($event)" @focusout="leave($event)"
             class="m-0 max-h-[calc(100dvh-1rem)] overflow-y-auto rounded-lg border border-gray-200 bg-white p-1 text-sm text-gray-700 shadow-xl" style="position:fixed; inset:auto; width:min(16rem,calc(100vw - 1rem))">
             @if($variant !== 'detail')
-                <a role="menuitem" class="{{ $menuClass }}" href="{{ route('users.show', $user) }}">Adatlap</a>
-                <a role="menuitem" class="{{ $menuClass }}" href="{{ route('users.edit', $user) }}">Szerkesztés</a>
-                <a role="menuitem" class="{{ $menuClass }}" href="{{ route('users.edit', $user) }}#raktari-tagsagok">Raktári jogosultságok</a>
+                <a role="menuitem" class="{{ $menuClass }}" href="{{ route('users.show', ['user' => $user, 'context' => $context ?: null]) }}">Adatlap</a>
+                <a role="menuitem" class="{{ $menuClass }}" href="{{ route('users.edit', ['user' => $user, 'context' => $context ?: null]) }}">Szerkesztés</a>
+                <a role="menuitem" class="{{ $menuClass }}" href="{{ route('users.edit', ['user' => $user, 'context' => $context ?: null]) }}#raktari-tagsagok">Raktári jogosultságok</a>
             @endif
-            <a role="menuitem" class="{{ $menuClass }}" href="{{ route('users.show', $user) }}#jogosultsagi-elozmenyek">Jogosultsági előzmények</a>
+            <a role="menuitem" class="{{ $menuClass }}" href="{{ route('users.show', ['user' => $user, 'context' => $context ?: null]) }}#jogosultsagi-elozmenyek">Jogosultsági előzmények</a>
             @if($mailAvailable && $user->isActive())
                 <button type="button" role="menuitem" class="{{ $menuClass }}" @click="passwordLink = true; $refs.menu.hidePopover(); $nextTick(() => $el.closest('[data-account-actions]').querySelector('dialog').showModal())">Jelszóbeállító link küldése</button>
             @endif

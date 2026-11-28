@@ -121,11 +121,11 @@ test('warehouse members on either side can submit a request even above current s
         await expect(receiver.getByRole('button', { name: 'Jóváhagyás', exact: true })).toHaveCount(0);
         const receiverDetail = new URL(receiver.url()).pathname;
         await receiver.goto(listPath);
-        await expect(receiver.getByText('Zeta teszttermék', { exact: true })).toBeVisible();
-        await expect(receiver.getByText('Alpha teszttermék', { exact: true })).toBeVisible();
+        await expect(receiver.getByText('Zeta teszttermék', { exact: true }).filter({ visible: true })).toBeVisible();
+        await expect(receiver.getByRole('link', { name: 'Alpha teszttermék', exact: true })).toBeVisible();
         expect((await page.goto(receiverDetail)).status()).toBe(403);
         await page.goto(listPath);
-        await expect(page.getByText('Alpha teszttermék', { exact: true })).toBeVisible();
+        await expect(page.getByRole('link', { name: 'Alpha teszttermék', exact: true })).toBeVisible();
         await expect(page.getByText('Zeta teszttermék', { exact: true })).toHaveCount(0);
     } finally {
         await receiverContext.close();
@@ -422,7 +422,7 @@ test('the list, form and workflow states fit desktop through 320 px', async ({ p
         if (width === 1440) {
             const table = page.getByRole('table', { name: 'Átmozgatási igények' });
             const headings = table.getByRole('columnheader');
-            const cells = table.getByRole('rowgroup').getByRole('row').first().getByRole('cell');
+            const cells = table.locator('tbody tr').first().getByRole('cell');
             for (let column = 0; column < 4; column++) {
                 const heading = await headings.nth(column).boundingBox();
                 const cell = await cells.nth(column).boundingBox();
@@ -457,7 +457,7 @@ test('the list, form and workflow states fit desktop through 320 px', async ({ p
         await screenshot('visszavonas', width);
 
         await page.goto(listPath + '?search=egy-nem-letezo-igenyazonosito');
-        await expect(page.getByText('Nincs a szűrésnek megfelelő igény.', { exact: true })).toBeVisible();
+        await expect(page.getByRole('status').filter({ hasText: 'Nincs a szűrésnek megfelelő igény.' })).toBeVisible();
         await screenshot('ures-lista', width);
 
         await page.goto(createPath);

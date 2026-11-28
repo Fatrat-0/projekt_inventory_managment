@@ -2,10 +2,13 @@
     @php
         $balances = $relocation->balances;
         $pieces = fn ($value) => number_format($value, 0, ',', ' ').' db';
+        $global = \App\Support\ListingReturnContext::url('warehouse-relocation-pages.index', request()->query('list_context'));
+        $back = $global !== route('warehouse-relocation-pages.index') ? $global : \App\Support\ListingReturnContext::url(
+            'warehouses.relocations.index', request()->query('list_context'), fallback: ['warehouse' => $warehouse] + $moduleContext);
     @endphp
     <div class="app-page space-y-4 py-4 [overflow-wrap:anywhere]">
         <x-page-toolbar :title="$relocation->reference" description="Raktáron belüli áthelyezés">
-            <a href="{{ route('warehouses.relocations.index', ['warehouse' => $warehouse] + $moduleContext) }}" class="inline-flex min-h-11 items-center rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700">Vissza az előzményekhez</a>
+            <a href="{{ $back }}" class="inline-flex min-h-11 items-center rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700">Vissza az előzményekhez</a>
         </x-page-toolbar>
         <div class="grid min-w-0 gap-4 lg:grid-cols-2">
             <section aria-labelledby="relocation-audit" class="min-w-0 space-y-3 rounded-lg border border-gray-200 bg-white p-4 sm:p-5">

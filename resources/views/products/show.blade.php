@@ -1,9 +1,9 @@
 <x-app-layout>
     <div class="app-page space-y-4 py-4">
-        <a href="{{ route('products.index') }}" class="inline-flex text-sm font-medium text-indigo-700 hover:underline">← Termékek</a>
+        <a href="{{ \App\Support\ListingReturnContext::url('products.index', $context) }}" class="inline-flex text-sm font-medium text-indigo-700 hover:underline">← Termékek</a>
         <x-page-toolbar :title="$product->product_name" :description="$product->sku">
             <a href="{{ route('stock.index', ['product_id' => $product->product_id]) }}" class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-indigo-700">Raktári készlet</a>
-            <a href="{{ route('products.edit', $product) }}" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white">Termék szerkesztése</a>
+            <a href="{{ route('products.edit', ['product' => $product, 'context' => $context]) }}" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white">Termék szerkesztése</a>
         </x-page-toolbar>
         @php
             $physical = (int)($product->stocks_sum_quantity ?? 0);

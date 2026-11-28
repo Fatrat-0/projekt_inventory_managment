@@ -50,8 +50,9 @@ class PrivacyAuditTest extends TestCase
             $this->actingAs($actor)->get('/dashboard')->assertOk();
             $this->get('/stock')->assertOk();
             $this->get('/products')->assertOk();
-            $this->get(route('partners.index', ['search' => $partner->name]))->assertOk()
-                ->assertViewHas('suggestions', fn ($suggestions) => $suggestions->contains(fn ($item) => str_contains($item['detail'], $partner->contact_name)));
+            $this->getJson(route('partners.index', ['search' => $partner->name, 'suggestions' => '1']))->assertOk()
+                ->assertJsonFragment(['value' => (string) $partner->id, 'name' => $partner->name])
+                ->assertJsonPath('items.0.detail', fn ($detail) => str_contains($detail, $partner->contact_name));
             $this->get(route('partners.edit', $partner))->assertOk()->assertSee($partner->email);
             $this->get('/movements')->assertOk();
             $this->get(route('warehouses.floor-plan.show', $source))->assertOk();

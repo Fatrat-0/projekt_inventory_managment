@@ -1,3 +1,4 @@
+import { openFilters, applyFilters, sortList } from './listing-controls';
 import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -70,7 +71,7 @@ test('list, filtering, keyboard and responsive measurement save one audited phys
     await login(page);
     await page.goto(data.index);
     await expect(page.locator('[data-load-row]')).toHaveCount(3);
-    const list = page.getByRole('table', { name: 'Ellenőrzendő rekesztételek' });
+    const list = page.locator('[data-listing-cards]');
     for (const width of [320, 375, 768, 1024, 1440]) {
         await page.setViewportSize({ width, height: 850 });
         const columns = list.getByRole('columnheader').first();
@@ -81,13 +82,15 @@ test('list, filtering, keyboard and responsive measurement save one audited phys
         await expect(caption).toHaveCount(width >= 1024 ? 0 : 3);
     }
     await widths(page);
+    await openFilters(page);
     await page.getByRole('combobox', { name: 'Raktár' }).selectOption(String(data.foreign_id));
-    await page.getByRole('button', { name: 'Keresés', exact: true }).click();
-    await expect(page.getByText('Ebben a raktárban jelenleg nincs ellenőrzésre váró rekeszterhelés.')).toBeVisible();
+    await applyFilters(page);
+    await expect(page.getByRole('status').filter({ hasText: 'Ebben a raktárban jelenleg nincs ellenőrzésre váró rekeszterhelés.' })).toBeVisible();
     await page.goto(data.index);
+    await openFilters(page);
     await page.getByRole('combobox', { name: 'Állapot' }).selectOption('pending');
-    await page.getByRole('searchbox', { name: 'Termék vagy rekeszkód' }).fill(data.sku);
-    await page.getByRole('searchbox', { name: 'Termék vagy rekeszkód' }).press('Enter');
+    await page.getByRole('combobox', { name: 'Termék vagy rekeszkód' }).fill(data.sku);
+    await applyFilters(page);
     const matching = page.locator('[data-load-row]');
     await expect(matching).toHaveCount(2);
     const origin = matching.filter({ has: page.getByText(data.code, { exact: true }) });
@@ -380,6 +383,7 @@ test('a lost save response retries the exact UUID and operators can preview only
     await expect(page.getByText('A mérés rögzíthető és az ellenőrzés lezárható.')).toBeVisible();
     await expect(review(page)).toHaveCount(0);
     await page.goto(data.index);
+    await openFilters(page);
     await expect(page.getByRole('combobox', { name: 'Raktár' }).locator('option')).toHaveCount(1);
     expect((await page.request.get(data.index + '?warehouse_id=' + data.foreign_id)).status()).toBe(403);
     await page.context().clearCookies();

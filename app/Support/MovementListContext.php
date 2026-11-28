@@ -31,8 +31,8 @@ class MovementListContext
                 $decoded = json_decode(Crypt::decryptString($token), true);
                 if (is_array($decoded)) {
                     $quality = ($decoded['view'] ?? null) === 'return_quality';
-                    $keys = $quality ? ['search', 'status', 'product_id', 'warehouse_id', 'partner_id', 'sort_by', 'sort_dir', 'per_page', 'page']
-                        : ['search', 'type', 'kind', 'origin', 'product_id', 'warehouse_id', 'user_id', 'partner_id', 'date_from', 'date_to', 'sort_by', 'sort_dir', 'per_page', 'page'];
+                    $keys = $quality ? ['search', 'status', 'product_id', 'warehouse_id', 'partner_id', 'sort_by', 'sort_dir', 'then_by', 'then_dir', 'per_page', 'page']
+                        : ['search', 'type', 'kind', 'origin', 'product_id', 'warehouse_id', 'user_id', 'partner_id', 'date_from', 'date_to', 'sort_by', 'sort_dir', 'then_by', 'then_dir', 'per_page', 'page'];
                     foreach ($keys as $key) {
                         if (isset($decoded[$key]) && is_scalar($decoded[$key])) $filters[$key] = $decoded[$key];
                     }

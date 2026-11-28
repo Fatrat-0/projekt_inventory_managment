@@ -4,23 +4,36 @@ namespace App\Http\Controllers;
 
 use App\Models\{Shipment, Vehicle};
 use App\Policies\ShipmentPolicy;
+use App\Queries\VehicleListing;
 use App\Services\VehicleRegistry;
-use Illuminate\Http\{JsonResponse, Request, Response};
+use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class VehicleController extends Controller
 {
-    public function page(Request $request): Response
+    public function page(Request $request)
     {
         Gate::authorize('viewAnyPlan', Shipment::class);
 
-        return response()->view('vehicles.index', ['canManageVehicles' => $request->user()->role === 'admin'])
+        $canManage = $request->user()->role === 'admin';
+        try {
+            $filters = VehicleListing::filters($request, $canManage);
+        } catch (ValidationException $exception) {
+            if ($request->expectsJson()) throw $exception;
+            return redirect()->route('vehicle-pages.index')->withErrors(['filters' => 'A járműlista szűrői már nem érvényesek.']);
+        }
+
+        return response()->view('vehicles.index', ['canManageVehicles' => $canManage, 'filters' => $filters])
             ->header('Cache-Control', 'private, no-store');
     }
 
     public function index(Request $request): JsonResponse
     {
         Gate::authorize('viewAnyPlan', Shipment::class);
+        if ($request->boolean('registry')) {
+            return $this->response(VehicleListing::paginate(VehicleListing::filters($request, $request->user()->role === 'admin'))->toArray());
+        }
 
         $vehicles = Vehicle::query()
             ->when($request->user()->role !== 'admin' || $request->boolean('active_only'), fn ($query) => $query->where('active', true))

@@ -3,6 +3,10 @@ export default initial => ({
     loading: false, error: '', more: false, controller: null, timer: null, requestId: 0,
     form: null, filterListener: null, submitListener: null, lastSignature: null, composing: false,
     init() {
+        const input = this.$root.querySelector('input[type="search"]');
+        const editedBeforeInit = input.value !== this.query;
+        // Read the browser's value before x-model writes the server-rendered query back.
+        this.query = input.value;
         this.$nextTick(() => {
             this.form = this.$refs.input.form;
             this.filterListener = event => {
@@ -17,6 +21,7 @@ export default initial => ({
             };
             // Block an unfinished IME submission before the parent enables its loader.
             this.form.addEventListener('submit', this.submitListener, true);
+            if (editedBeforeInit) this.edit(true);
         });
     },
     get matches() { return this.items; },
@@ -43,11 +48,17 @@ export default initial => ({
         this.items = []; this.more = false; this.error = ''; this.lastSignature = null;
         this.open = false; this.active = -1;
     },
-    edit() {
+    edit(changed = false) {
+        if (changed && initial.clearFilterOnEdit) {
+            const selected = this.$refs.input.form.elements.namedItem(initial.filterName);
+            if (selected) selected.value = '';
+        }
         this.cancelPending();
-        this.items = []; this.more = false; this.error = ''; this.active = -1;
+        this.error = ''; this.active = -1;
         if (this.composing) { this.open = false; return; }
         this.open = this.query.trim() !== '';
+        if (this.open && this.lastSignature === this.snapshot()) return;
+        this.items = []; this.more = false; this.lastSignature = null;
         if (!this.open || this.$refs.input.matches(':invalid')) return;
         this.loading = true;
         this.timer = setTimeout(() => this.search(), 200);
@@ -98,6 +109,16 @@ export default initial => ({
     choose(item) {
         if (!item || this.lastSignature !== this.snapshot()) { this.invalidate(); return; }
         const form = this.$refs.input.form;
+        if (initial.filterName) {
+            const url = new URL(form.action);
+            for (const [key, value] of new FormData(form)) url.searchParams.set(key, value);
+            url.searchParams.set(initial.filterName, item.value);
+            url.searchParams.delete('search');
+            url.searchParams.delete('page');
+            this.close();
+            window.location.assign(url);
+            return;
+        }
         this.query = item.value;
         this.close();
         this.$nextTick(() => form.requestSubmit());

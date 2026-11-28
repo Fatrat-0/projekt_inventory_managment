@@ -7,7 +7,7 @@ use App\Models\Partner;
 use App\Queries\PartnerListing;
 use App\Services\PartnerDuplicateCheck;
 use App\Services\MasterDataEditor;
-use App\Support\PartnerListContext;
+use App\Support\{ListingSuggestions, PartnerListContext};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -24,17 +24,21 @@ class PartnerController extends Controller
             return redirect()->route('partners.index')->withErrors(['filters' => 'A keresési feltételek már nem érvényesek. A szűrőket visszaállítottuk.']);
         }
         $filters = $listing->filters;
+        if (ListingSuggestions::requested($request)) {
+            if (!ListingSuggestions::hasQuery($filters)) return ListingSuggestions::response();
+            return ListingSuggestions::response($listing->query(true)->limit(9)->get(['id', 'name', 'email', 'phone', 'contact_name', 'city']),
+                fn ($partner) => ['value' => (string) $partner->id, 'name' => $partner->name,
+                    'detail' => collect([$partner->contact_name, $partner->email, $partner->phone, $partner->city, '#'.$partner->id])
+                        ->map(fn ($value) => \Illuminate\Support\Str::trim($value ?? ''))->reject(fn ($value) => $value === '')->implode(' · ')]);
+        }
         $partners = $listing->query()->paginate($filters['per_page'])->appends($filters);
         if ($request->integer('page', 1) > $partners->lastPage()) {
             return redirect()->route('partners.index', $filters + ($partners->lastPage() > 1 ? ['page' => $partners->lastPage()] : []));
         }
-        $all = $listing->baseQuery()->orderBy('name')->orderBy('id')->get(['id', 'name', 'email', 'phone', 'contact_name', 'city']);
-        $suggestions = $all->map(fn ($partner) => ['value' => (string) $partner->id, 'name' => $partner->name,
-            'detail' => collect([$partner->contact_name, $partner->email, $partner->phone, $partner->city, '#'.$partner->id])
-                ->map(fn ($value) => \Illuminate\Support\Str::trim($value ?? ''))->reject(fn ($value) => $value === '')->implode(' · ')])->values();
         $selectedPartner = $filters['partner_id'] !== '' ? Partner::find($filters['partner_id']) : null;
         $context = PartnerListContext::encode($filters + ['page' => $request->integer('page', 1)]);
-        return view('partners.index', compact('partners', 'filters', 'suggestions', 'selectedPartner', 'context'));
+        return response()->view('partners.index', compact('partners', 'filters', 'selectedPartner', 'context'))
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function create(Request $request) { return $this->form($request); }

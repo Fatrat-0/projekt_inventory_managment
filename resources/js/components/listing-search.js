@@ -3,6 +3,13 @@ export default (initial) => ({
     query: initial.query ?? '',
     open: false,
     active: -1,
+    init() {
+        const input = this.$root.querySelector('input[type="search"]');
+        const editedBeforeInit = input.value !== this.query;
+        // Adopt typing accepted by the browser before Alpine initializes x-model.
+        this.query = input.value;
+        if (editedBeforeInit) this.$nextTick(() => this.edit(true));
+    },
     normalize(text) {
         return text.toLocaleLowerCase('hu').normalize('NFD').replace(/\p{M}/gu, '');
     },

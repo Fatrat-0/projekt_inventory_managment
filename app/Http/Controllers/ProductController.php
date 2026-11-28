@@ -7,6 +7,8 @@ use App\Models\Product;
 use App\Models\Warehouse;
 use App\Services\MasterDataEditor;
 use App\Services\WarehouseStockAvailability;
+use App\Queries\ProductListing;
+use App\Support\{ListingReturnContext, ListingSuggestions};
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -20,12 +22,29 @@ class ProductController extends Controller
      */
     public function index(Request $request)
     {
-        $listing = new \App\Queries\ProductListing($request);
+        try {
+            $listing = new ProductListing($request);
+        } catch (ValidationException $exception) {
+            if ($request->expectsJson()) throw $exception;
+            return redirect()->route('products.index')->withErrors(['filters' => 'A keresési feltételek már nem érvényesek.']);
+        }
         $filters = $listing->filters;
-        $products = $listing->query()->paginate($filters['per_page'])->withQueryString();
+        if (ListingSuggestions::requested($request)) {
+            if (!ListingSuggestions::hasQuery($filters)) return ListingSuggestions::response();
+            return ListingSuggestions::response($listing->query(true)->limit(9)->get(['product_id', 'product_name', 'sku', 'category_id']),
+                fn ($product) => ['value' => (string) $product->product_id, 'name' => $product->product_name,
+                    'detail' => implode(' · ', array_filter([$product->sku, $product->category?->category_name]))]);
+        }
+        $products = $listing->query()->paginate($filters['per_page'])->appends($filters);
+        if ($request->integer('page', 1) > $products->lastPage()) {
+            return redirect()->route('products.index', Arr::except($filters, 'page') + ($products->lastPage() > 1 ? ['page' => $products->lastPage()] : []));
+        }
 
         return view('products.index', [
             'products' => $products,
+            'filters' => $filters,
+            'selectedProduct' => $filters['product_id'] ? Product::find($filters['product_id']) : null,
+            'context' => ListingReturnContext::encode('products.index', $filters),
             'search' => $filters['search'],
             'categoryId' => $filters['category_id'],
             'warehouseId' => $filters['warehouse_id'],
@@ -34,7 +53,7 @@ class ProductController extends Controller
             'sortBy' => $filters['sort_by'],
             'sortDir' => $filters['sort_dir'],
             'categoryOptions' => $listing->categoryOptions(),
-            'selectedCategoryObj' => $listing->categories->firstWhere('category_id', $filters['category_id']),
+            'selectedCategoryObj' => $listing->categories()->firstWhere('category_id', $filters['category_id']),
             'sortOptions' => \App\Queries\ProductListing::SORTS,
             'warehouses' => Warehouse::orderBy('warehouse_name')->get(),
         ]);
@@ -73,22 +92,24 @@ class ProductController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
         $product = Product::with(['category', 'defaultPackaging'])->withSum('stocks', 'quantity')->withSum('stocks', 'quarantined_quantity')
             ->withSum('stocks as total_available', DB::raw(WarehouseStockAvailability::usableStockSql()))
             ->withCount('stocks')->findOrFail($id);
-        return response()->view('products.show', compact('product'))->header('Cache-Control', 'no-store, private');
+        $context = ListingReturnContext::token($request->query('context'));
+        return response()->view('products.show', compact('product', 'context'))->header('Cache-Control', 'no-store, private');
     }
 
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit($id)
+    public function edit(Request $request, $id)
     {
         $product = Product::with(['category', 'defaultPackaging'])->findOrFail($id);
         $categories = Category::orderBy('category_name')->get();
-        return view('products.edit', compact('product', 'categories'));
+        $context = ListingReturnContext::token(old('context', $request->query('context')));
+        return view('products.edit', compact('product', 'categories', 'context'));
     }
 
     /**
@@ -110,11 +131,11 @@ class ProductController extends Controller
         $productData = Arr::except($validated, ['lock_version', 'review_version', 'confirm_edit_conflict']);
 
         DB::transaction(function () use ($product, $request, $productData, $packaging) {
-            $current = MasterDataEditor::update($product, $request, $productData, route('products.edit', $product));
+            $current = MasterDataEditor::update($product, $request, $productData, route('products.edit', ['product' => $product, 'context' => ListingReturnContext::token($request->input('context')) ?: null]));
             $this->savePackaging($current, $packaging);
         }, 3);
 
-        return redirect()->route('products.index')->with('success', 'Termék sikeresen frissítve!');
+        return redirect(ListingReturnContext::url('products.index', $request->input('context')))->with('success', 'Termék sikeresen frissítve!');
     }
 
     private function packagingRules(): array
@@ -170,7 +191,7 @@ class ProductController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
         $product = Product::findOrFail($id);
         try {
@@ -180,6 +201,6 @@ class ProductController extends Controller
             throw ValidationException::withMessages(['product' => 'A termék nem törölhető, mert készlet vagy készletkezelési bizonylat kapcsolódik hozzá.']);
         }
 
-        return redirect()->route('products.index')->with('success', 'Termék sikeresen törölve!');
+        return redirect(ListingReturnContext::url('products.index', $request->input('context'), ['product_id']))->with('success', 'Termék sikeresen törölve!');
     }
 }

@@ -10,7 +10,7 @@ A vevő/beszállító szűrő és az elérhetőségszűrő automatikusan frissí
 
 Asztalon a név, típus, e-mail és telefon oszlopfejléce rendez, az irányt nyíl és `aria-sort` jelzi. Az egyszerű kattintás a még be nem küldött mezőértékeket is figyelembe veszi; módosítóbillentyűvel a szokásos hivatkozásnyitás működik. A típusrendezés növekvő sorrendben Beszállító, Vevő, majd Vevő és beszállító. Az üres elérhetőségek mindkét irányban a lista végére kerülnek. A stabil másodlagos rendezési kulcs az ID.
 
-Mobilon kártyák és rendezésválasztók jelennek meg. A lapméret 15/25/50/100, a vezérlő a lista alatt található; a szűrés és rendezés az első oldalra állítja a listát. Elavult oldalszám az utolsó érvényes oldalra irányít. Hibás HTML-listaparaméter alapnézetre áll vissza érthető hibaüzenettel, JSON-nál 422-es mezőhibát ad.
+Mobilon kártyák és rendezésválasztók jelennek meg. A lapméret 15/25/50/100, a vezérlő a lista alatt található. A szűrés és rendezés az első oldalra állítja a listát. Elavult oldalszám az utolsó érvényes oldalra irányít. A javaslatok a szervertől, az aktuális szűrők alapján érkeznek. A lista HTML-válasza csak a látható oldal partneradatait tartalmazza, és az ajánlásokhoz hasonlóan privát, tárolást tiltó fejlécet küld. Hibás HTML-listaparaméter alapnézetre áll vissza érthető hibaüzenettel, JSON-nál 422-es mezőhibát ad.
 
 ## Létrehozás, szerkesztés, törlés
 

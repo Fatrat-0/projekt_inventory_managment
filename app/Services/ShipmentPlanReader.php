@@ -15,7 +15,8 @@ class ShipmentPlanReader
     public const SORTS = [
         'id' => 'Fuvarazonosító', 'reference' => 'Hivatkozás', 'origin_warehouse' => 'Induló raktár',
         'planned_departure_at' => 'Tervezett indulás', 'vehicle_label' => 'Jármű', 'status' => 'Állapot',
-        'created_at' => 'Létrehozva',
+        'created_at' => 'Létrehozva', 'dispatched_at' => 'Tényleges indulás',
+        'stop_count' => 'Megállók száma', 'assignment_count' => 'Igények száma',
     ];
 
     public function __construct(private ShipmentPlanReadiness $readiness) {}
@@ -74,6 +75,15 @@ class ShipmentPlanReader
                 $query->orderByRaw("$vehicleName IS NULL")->orderByRaw("$vehicleName $direction");
                 continue;
             }
+            if ($sort === 'dispatched_at') {
+                $value = '(SELECT dispatched_at FROM shipment_dispatches WHERE shipment_dispatches.shipment_id = shipments.id)';
+                $query->orderByRaw("$value IS NULL")->orderByRaw("$value $direction");
+                continue;
+            }
+            if (in_array($sort, ['stop_count', 'assignment_count'], true)) {
+                $query->orderBy($sort, $direction);
+                continue;
+            }
             $column = $sort === 'origin_warehouse'
                 ? Warehouse::select('warehouse_name')->whereColumn('warehouses.warehouse_id', 'shipments.origin_warehouse_id')
                 : 'shipments.'.$sort;
@@ -86,7 +96,7 @@ class ShipmentPlanReader
         }
         $query->orderBy('shipments.id', $filters['sort_dir']);
         $plans = $query->select('shipments.*')->selectRaw("$vehicleName AS display_vehicle_name, $vehiclePlate AS display_vehicle_plate")
-            ->with('origin:warehouse_id,warehouse_name')->withCount([
+            ->with(['origin:warehouse_id,warehouse_name', 'dispatch:id,shipment_id,dispatched_at'])->withCount([
             'intentAssignments as assignment_count' => fn (Builder $assignments) => $assignments->active(),
             'stops as stop_count' => fn (Builder $stops) => $stops->whereHas('intentAssignments', fn (Builder $assignments) => $assignments->active()),
         ])->paginate($filters['per_page'] ?? 25, page: $filters['page'] ?? 1)->appends($filters);
@@ -95,6 +105,7 @@ class ShipmentPlanReader
         return $plans->through(fn (Shipment $shipment) => $this->shipment($shipment) + [
             'vehicle_display' => $shipment->display_vehicle_name === null ? null
                 : $shipment->display_vehicle_name.($shipment->display_vehicle_plate ? ' · '.$shipment->display_vehicle_plate : ''),
+            'dispatched_at' => $shipment->dispatch?->dispatched_at?->toISOString(),
             'assignment_count' => $shipment->assignment_count,
             'stop_count' => $shipment->stop_count,
         ] + $summaries[$shipment->id]);

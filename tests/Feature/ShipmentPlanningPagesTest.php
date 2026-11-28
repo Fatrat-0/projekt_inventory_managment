@@ -90,7 +90,7 @@ class ShipmentPlanningPagesTest extends TestCase
         $this->get(route('shipments.index', ['sort_by' => 'origin_warehouse', 'sort_dir' => 'asc', 'per_page' => 2]))
             ->assertOk()->assertViewHas('plans', fn ($rows) => array_column($rows->items(), 'id') === [$second->id, $unknown->id])
             ->assertSee('id="shipment-filters"', false)
-            ->assertSee('href="'.route('shipments.show', $second).'"', false)
+            ->assertSee('href="'.route('shipments.show', $second).'?list_context=', false)
             ->assertDontSee('for="plan-sort"', false)->assertDontSee('Megnyitás ·');
         $this->getJson(route('shipment-plans.index', ['sort_by' => 'origin_warehouse', 'sort_dir' => 'asc', 'per_page' => 2, 'page' => 2]))
             ->assertOk()->assertJsonPath('data.0.id', $first->id)->assertJsonPath('total', 3);

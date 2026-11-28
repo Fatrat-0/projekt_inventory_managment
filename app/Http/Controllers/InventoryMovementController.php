@@ -22,6 +22,11 @@ class InventoryMovementController extends Controller
     {
         $listing = new \App\Queries\MovementListing($request);
         $filters = $listing->filters;
+        if (\App\Support\ListingSuggestions::requested($request)) {
+            if (!\App\Support\ListingSuggestions::hasQuery($filters)) return \App\Support\ListingSuggestions::response();
+
+            return \App\Support\ListingSuggestions::products($filters['search']);
+        }
         $summary = $listing->query()->reorder()->selectRaw("type, SUM(quantity) as total")->groupBy('type')->pluck('total', 'type');
         $context = \App\Support\MovementListContext::encode($filters + ['page' => $request->integer('page', 1)]);
         return view('movements.index', [

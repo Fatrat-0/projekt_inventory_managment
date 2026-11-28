@@ -1,3 +1,4 @@
+import { openFilters, applyFilters, sortList } from './listing-controls';
 import { test, expect } from '@playwright/test';
 
 async function login(page, email = 'browser@example.test') {
@@ -165,12 +166,15 @@ test('list product filter uses suggestions and clearing restores all products', 
     await page.goto('/movements');
     await page.getByRole('button', { name: 'Szűrők', exact: true }).click();
     await chooseProduct(page);
-    await page.getByRole('button', { name: 'Szűrés alkalmazása', exact: true }).click();
+    await openFilters(page);
+    await applyFilters(page);
     await expect(page).toHaveURL(/product_id=1/);
+    await openFilters(page);
     await expect(page.getByRole('combobox', { name: 'Termék', exact: true })).toHaveValue('Alpha teszttermék (ALPHA-001)');
     await page.getByRole('button', { name: 'Termék törlése a mezőből', exact: true }).click();
     await expect(page.getByRole('combobox', { name: 'Termék', exact: true })).toHaveAttribute('aria-expanded', 'false');
-    await page.getByRole('button', { name: 'Szűrés alkalmazása', exact: true }).click();
+    await openFilters(page);
+    await applyFilters(page);
     expect(new URL(page.url()).searchParams.get('product_id')).not.toBe('1');
 });
 
@@ -193,7 +197,7 @@ test('replaying the same form creates one movement and details show its original
     const after = await page.request.get('/movements/stock?product_id=1&warehouse_id=1');
     expect((await after.json()).physical_quantity).toBe(before + 1);
     await page.goto('/movements?search='+reference);
-    await expect(page.getByRole('heading', { name: 'Készletmozgások 1 tétel' })).toBeVisible();
+    await expect(page.locator('[data-page-toolbar] [data-listing-total]')).toHaveText('1 találat');
     await page.getByRole('link', { name: /^MOZ-/ }).click();
     await expect(page.getByRole('heading', { name: /^MOZ-/ })).toBeVisible();
     const balances = page.getByRole('region', { name: 'Készletváltozás' });
@@ -209,7 +213,7 @@ test('movement number search opens details and the product link restores the ful
     const search = page.getByRole('combobox', { name: 'Mozgások keresése' });
     await search.fill('moz-000001 Alpha');
     await search.press('Enter');
-    await expect(page.getByRole('heading', { name: 'Készletmozgások 1 tétel' })).toBeVisible();
+    await expect(page.locator('[data-page-toolbar] [data-listing-total]')).toHaveText('1 találat');
     await page.getByRole('link', { name: 'MOZ-000001', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'MOZ-000001', exact: true })).toBeVisible();
     await page.getByRole('link', { name: 'Termék mozgásai', exact: true }).click();
@@ -222,6 +226,7 @@ test('movement number search opens details and the product link restores the ful
 
 test('quick date filters preserve other filters, reset pagination and accept custom dates', async ({ page }) => {
     await page.goto('/movements?search=Alpha&type=in&product_id=1&sort_by=quantity&sort_dir=asc&per_page=25&page=2');
+    await openFilters(page);
     const presets = page.getByRole('group', { name: 'Gyors dátumszűrők' });
     await presets.getByRole('link', { name: 'Elmúlt 7 nap', exact: true }).click();
     const params = new URL(page.url()).searchParams;
@@ -229,6 +234,7 @@ test('quick date filters preserve other filters, reset pagination and accept cus
     for (const [key, value] of Object.entries({ search: 'Alpha', type: 'in', product_id: '1', sort_by: 'quantity', sort_dir: 'asc', per_page: '25' })) {
         expect(params.get(key)).toBe(value);
     }
+    await openFilters(page);
     await expect(presets.getByRole('link', { name: 'Elmúlt 7 nap', exact: true })).toHaveAttribute('aria-current', 'true');
     const from = await page.getByLabel('Dátumtól', { exact: true }).inputValue();
     const to = await page.getByLabel('Dátumig (beleértve)', { exact: true }).inputValue();
@@ -238,7 +244,8 @@ test('quick date filters preserve other filters, reset pagination and accept cus
 
     await page.getByLabel('Dátumtól', { exact: true }).fill('2020-01-01');
     await page.getByLabel('Dátumig (beleértve)', { exact: true }).fill('2020-01-02');
-    await page.getByRole('button', { name: 'Szűrés alkalmazása', exact: true }).click();
+    await openFilters(page);
+    await applyFilters(page);
     await expect(presets.locator('[aria-current]')).toHaveCount(0);
     await expect(page.getByRole('status').filter({ hasText: 'Nincs a feltételeknek megfelelő készletmozgás.' })).toBeVisible();
 });
@@ -247,6 +254,7 @@ test('quick date filters submit edited fields and respect product picker validat
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/movements?search=Alpha&type=in&product_id=1&per_page=25&page=2');
     await page.getByRole('combobox', { name: 'Mozgások keresése' }).fill('Zeta');
+    await openFilters(page);
     await page.getByLabel('Mozgás típusa', { exact: true }).selectOption('out');
     const product = page.getByRole('combobox', { name: 'Termék', exact: true });
     await product.fill('nincsilyen');
@@ -265,6 +273,7 @@ test('quick date filters submit edited fields and respect product picker validat
     expect(params.get('per_page')).toBe('25');
     expect(params.get('date_from')).toBe(params.get('date_to'));
     expect(params.has('page')).toBe(false);
+    await openFilters(page);
     await expect(today).toHaveAttribute('aria-current', 'true');
     const empty = page.getByRole('status').filter({ hasText: 'Nincs a feltételeknek megfelelő készletmozgás.' });
     await expect(empty).toBeVisible();
@@ -278,9 +287,11 @@ test('quick date filters submit edited fields and respect product picker validat
 
 test('main search offers full product names and SKUs and mouse choice replaces the product filter', async ({ page }) => {
     await page.goto('/movements?product_id=2&type=in&sort_by=quantity&sort_dir=asc&per_page=25&page=2');
+    await openFilters(page);
     await page.getByLabel('Mozgás típusa', { exact: true }).selectOption('out');
     await page.getByLabel('Dátumtól', { exact: true }).fill('2020-01-01');
     await page.getByLabel('Dátumig (beleértve)', { exact: true }).fill('2099-12-31');
+    await applyFilters(page);
     const search = page.getByRole('combobox', { name: 'Mozgások keresése' });
     await search.fill('alpha');
     const suggestions = page.getByRole('listbox', { name: 'Kereső termékjavaslatai' });
@@ -296,7 +307,24 @@ test('main search offers full product names and SKUs and mouse choice replaces t
     }
     expect(params.has('page')).toBe(false);
     expect(params.has('search')).toBe(false);
+    await openFilters(page);
     await expect(page.getByRole('combobox', { name: 'Termék', exact: true })).toHaveValue('Alpha teszttermék (ALPHA-001)');
+});
+
+test('list search keeps an edit made before Alpine starts, even with a previous exact product filter', async ({ page }) => {
+    let releaseScript;
+    const script = new Promise(resolve => { releaseScript = resolve; });
+    await page.route('**/build/assets/app-*.js', async route => { await script; await route.continue(); }, { times: 1 });
+    const search = page.getByRole('combobox', { name: 'Mozgások keresése' });
+    try {
+        await page.goto('/movements?product_id=2&search=korabbi-kereses', { waitUntil: 'commit' });
+        await search.fill('alpha');
+    } finally {
+        releaseScript();
+    }
+    await expect(search).toHaveValue('alpha');
+    await page.getByRole('option', { name: 'Alpha teszttermék ALPHA-001', exact: true }).click();
+    await expect(page).toHaveURL(url => url.searchParams.get('product_id') === '1' && !url.searchParams.has('search'));
 });
 
 test('main search supports accent-insensitive multiword suggestions and keyboard selection', async ({ page }) => {
@@ -332,7 +360,7 @@ test('main search Enter remains free text unless a suggestion is selected and Es
     await search.fill('MOZ-000001');
     await expect(page.getByText('Nincs egyező termékjavaslat. A megadott szövegre továbbra is kereshetsz.')).toBeVisible();
     await search.press('Enter');
-    await expect(page.getByRole('heading', { name: 'Készletmozgások 1 tétel' })).toBeVisible();
+    await expect(page.locator('[data-page-toolbar] [data-listing-total]')).toHaveText('1 találat');
 });
 
 test('main search limits suggestions, supports Tab and outside dismissal, and fits mobile', async ({ page }) => {

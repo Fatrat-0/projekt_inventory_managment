@@ -35,7 +35,7 @@
     <div class="app-page space-y-4 py-4" data-shipment-plan x-data="shipmentPlanDetail(@js($config))"
          @pageshow.window="if ($event.persisted) refreshPlan()">
         <x-page-toolbar :title="$shipment->reference">
-            <a href="{{ route('shipments.index') }}" class="{{ $secondary }}">Vissza a fuvarokhoz</a>
+            <a href="{{ \App\Support\ListingReturnContext::url('shipments.index', request()->query('list_context')) }}" class="{{ $secondary }}">Vissza a fuvarokhoz</a>
         </x-page-toolbar>
 
         <header x-show="!accessLost" class="{{ $panel }} [overflow-wrap:anywhere]" x-ref="planHeading" tabindex="-1" aria-label="A fuvar adatai">

@@ -1,0 +1,1 @@
+<p role="status" class="p-8 text-center text-sm text-gray-600">Nincs a feltételeknek megfelelő készletsor.@if($filterLabels) <a href="{{ route('stock.index') }}" class="ml-1 font-medium text-indigo-700 underline">Szűrők törlése</a>@endif</p>

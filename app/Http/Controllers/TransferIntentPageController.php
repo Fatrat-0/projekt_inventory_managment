@@ -14,7 +14,7 @@ use Illuminate\View\View;
 class TransferIntentPageController extends Controller
 {
     public const SORTS = [
-        'reference' => 'Igényazonosító', 'product_name' => 'Termék', 'from_warehouse' => 'Forrásraktár',
+        'reference' => 'Igényazonosító', 'product_name' => 'Termék', 'sku' => 'Cikkszám', 'from_warehouse' => 'Forrásraktár',
         'to_warehouse' => 'Célraktár', 'quantity' => 'Mennyiség', 'status' => 'Állapot', 'priority' => 'Prioritás',
         'created_at' => 'Létrehozva', 'requested_arrival_at' => 'Határidő',
     ];
@@ -106,7 +106,7 @@ class TransferIntentPageController extends Controller
                 $query->orderByRaw('transfer_intents.'.$sort.' IS NULL');
             }
             $column = match ($sort) {
-                'product_name' => Product::select('product_name')->whereColumn('products.product_id', 'transfer_intents.product_id'),
+                'product_name', 'sku' => Product::select($sort)->whereColumn('products.product_id', 'transfer_intents.product_id'),
                 'from_warehouse' => Warehouse::select('warehouse_name')->whereColumn('warehouses.warehouse_id', 'transfer_intents.from_warehouse_id'),
                 'to_warehouse' => Warehouse::select('warehouse_name')->whereColumn('warehouses.warehouse_id', 'transfer_intents.to_warehouse_id'),
                 default => 'transfer_intents.'.$sort,

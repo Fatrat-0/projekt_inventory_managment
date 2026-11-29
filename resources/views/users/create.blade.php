@@ -13,7 +13,7 @@
         $localRoles = \App\Models\WarehouseMembership::ROLES;
         $defaultDelivery = $mailAvailable ? 'link' : 'temporary';
         $passwordPolicy = \Illuminate\Validation\Rules\Password::defaults()->appliedRules();
-        $returnUrl = $editing ? route('users.show', $user) : route('users.index');
+        $returnUrl = $editing ? route('users.show', ['user' => $user, 'context' => $context ?: null]) : route('users.index');
         $state = [
             'accountName' => is_string(old('name', $user->name)) ? old('name', $user->name) : '',
             'email' => is_string(old('email', $user->email)) ? old('email', $user->email) : '',
@@ -32,9 +32,10 @@
         <form x-data="userForm(@js($state))" method="POST" action="{{ $editing ? route('users.update', $user) : route('users.store') }}"
             class="space-y-5 rounded-lg border border-gray-200 bg-white p-4 sm:p-6" @submit="confirm($event)" @pageshow.window="restore($event, $el)">
             @csrf
+            @if($editing)<input type="hidden" name="context" value="{{ $context }}">@endif
             @if($editing)
                 @method('PATCH')
-                <x-edit-conflict :record="$user" :reload-url="route('users.edit', $user)"
+                <x-edit-conflict :record="$user" :reload-url="route('users.edit', ['user' => $user, 'context' => $context ?: null])"
                     :values="['Név' => $user->name, 'E-mail-cím' => $user->email, 'Globális szerepkör' => $roles[$user->role],
                         'Raktári tagságok' => $user->warehouseMemberships->map(fn ($membership) => $membership->warehouse->warehouse_name.' · '.\App\Models\WarehouseMembership::roleLabels($membership->roleCodes()))->implode('; ')]"
                     :field-map="['Név' => 'name', 'E-mail-cím' => 'email']" />

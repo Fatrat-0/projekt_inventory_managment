@@ -10,7 +10,7 @@ async function login(page) {
 }
 
 const resources = [
-    ['products', 'Terméknév', 'Frissítés', { product_name: 'Concurrent product', sku: 'CONCURRENT-UI', category_id: '1', price: '100' }],
+    ['products', 'Terméknév', 'Módosítások mentése', { product_name: 'Concurrent product', sku: 'CONCURRENT-UI', category_id: '1', price: '100' }],
     ['warehouses', 'Raktár neve', 'Raktár mentése', { warehouse_name: 'Concurrent warehouse', location: 'Cím' }],
     ['categories', 'Kategória neve', 'Kategória mentése', { category_name: 'Concurrent category', default_item_min_stock: '0' }],
     ['partners', 'Név / Cégnév', 'Partner mentése', { name: 'Concurrent partner', type: 'customer', phone: '0', notes: 'N'.repeat(2000) }],

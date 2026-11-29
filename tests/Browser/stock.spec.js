@@ -1,3 +1,4 @@
+import { openFilters, applyFilters, sortList } from './listing-controls';
 import { test, expect } from '@playwright/test';
 import { seedUsableStock } from './movement-fixtures';
 import { randomUUID } from 'node:crypto';
@@ -104,7 +105,9 @@ test('suggestions choose an exact product, editing clears it, and heading sortin
     await expect(page.getByRole('columnheader', { name: 'Kiadható', exact: false })).toHaveAttribute('aria-sort', 'ascending');
     await page.getByRole('columnheader', { name: 'Kiadható', exact: false }).getByRole('link').click();
     await expect(page).toHaveURL(url => url.searchParams.get('sort_dir') === 'desc');
+    await openFilters(page);
     await page.getByLabel('Raktár', { exact: true }).selectOption('4');
+    await applyFilters(page);
     await expect(page.getByRole('status')).toContainText('Nincs a feltételeknek megfelelő készletsor.');
     await expect(page.locator('input[name="expected_minimum"]')).toHaveCount(0);
     expect(errors).toEqual([]);
@@ -183,8 +186,7 @@ test('mobile cards and sorting fit narrow screens and enlarged text with long na
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: 'tests/Browser/.runtime/stock-mobile-large-text.png', fullPage: true });
     await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
-    await page.locator('summary').filter({ hasText: /^Rendezés:/ }).click();
-    await page.locator('[data-stock-card-sort]').getByRole('link', { name: 'Kiadható', exact: false }).click();
+    await sortList(page, 'available', 'asc');
     await expect(page).toHaveURL(url => url.searchParams.get('sort_by') === 'available');
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.screenshot({ path: 'tests/Browser/.runtime/stock-desktop.png', fullPage: true });
@@ -198,10 +200,12 @@ test('native filters mobile sorting and minimum save work without JavaScript', a
         const item = await product(page); await movement(page, item.id, 2);
         await page.goto('/stock?product_id='+item.id+'&warehouse_id=1&per_page=10');
         await page.getByLabel('Készletállapot', { exact: true }).selectOption('low');
-        await page.getByRole('button', { name: 'Szűrés alkalmazása', exact: true }).click();
+        await applyFilters(page);
         await expect(rows(page)).toHaveCount(1);
-        await page.locator('summary').filter({ hasText: /^Rendezés:/ }).click();
-        await page.locator('[data-stock-card-sort]').getByRole('link', { name: 'Kiadható', exact: false }).click();
+        const sort = page.locator('[data-listing-sort-fallback]');
+        await sort.locator('summary').click();
+        await sort.getByLabel('Elsődleges szempont').selectOption('available');
+        await sort.getByRole('button', { name: 'Rendezés alkalmazása' }).click();
         await expect(page).toHaveURL(url => url.searchParams.get('sort_by') === 'available' && url.searchParams.get('stock_status') === 'low');
         await editMinimum(rows(page));
         await rows(page).getByRole('spinbutton').fill('8');

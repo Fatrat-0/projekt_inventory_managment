@@ -12,6 +12,7 @@ use App\Services\MasterDataEditor;
 use App\Services\WarehouseLoadVerificationService;
 use App\Services\WarehouseStockAvailability;
 use App\Support\WarehouseListContext;
+use App\Support\ListingSuggestions;
 use App\Support\WarehouseStockContext;
 use App\Support\WarehouseStatisticsReport;
 use Illuminate\Database\QueryException;
@@ -30,12 +31,19 @@ class WarehouseController extends Controller
             return redirect()->route('warehouses.index')->withErrors(['filters' => 'A keresési feltételek egy része már nem érvényes. A szűrőket visszaállítottuk.']);
         }
         $filters = $listing->filters;
-        $suggestions = Warehouse::orderBy('warehouse_name')->orderBy('warehouse_id')->get(['warehouse_id', 'warehouse_name', 'location']);
+        if (ListingSuggestions::requested($request)) {
+            if (!ListingSuggestions::hasQuery($filters)) return ListingSuggestions::response();
+            return ListingSuggestions::response($listing->query(true)->limit(9)->get(['warehouse_id', 'warehouse_name', 'location']),
+                fn ($warehouse) => ['value' => (string) $warehouse->warehouse_id, 'name' => $warehouse->warehouse_name, 'detail' => $warehouse->location ?? '']);
+        }
+        $warehouses = $listing->query()->paginate($filters['per_page'])->appends($filters);
+        if ($request->integer('page', 1) > $warehouses->lastPage()) {
+            return redirect()->route('warehouses.index', $filters + ($warehouses->lastPage() > 1 ? ['page' => $warehouses->lastPage()] : []));
+        }
         return view('warehouses.index', [
-            'warehouses' => $listing->query()->paginate($filters['per_page'])->withQueryString(),
+            'warehouses' => $warehouses,
             'filters' => $filters,
-            'suggestions' => $suggestions->map(fn($warehouse) => ['value' => (string)$warehouse->warehouse_id, 'name' => $warehouse->warehouse_name, 'detail' => $warehouse->location ?? ''])->values(),
-            'selectedWarehouse' => $suggestions->firstWhere('warehouse_id', $filters['warehouse_id']),
+            'selectedWarehouse' => $filters['warehouse_id'] !== '' ? Warehouse::find($filters['warehouse_id']) : null,
             'context' => WarehouseListContext::encode($filters + ['page' => $request->integer('page', 1)]),
         ]);
     }

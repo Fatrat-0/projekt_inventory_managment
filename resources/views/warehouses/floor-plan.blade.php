@@ -1,5 +1,5 @@
 @php($previewLocation = $putawayTarget ?? $pickingSource)
-<x-warehouse-layout :warehouse="$previewLocation ? null : $warehouse" :$context :$detailContext>
+<x-warehouse-layout :warehouse="$previewLocation ? null : $warehouse" :$context :$detailContext :storage-context="$storageContext ?? ''">
     @if($previewLocation)
         <x-slot:pageActions>
             <x-warehouse-task-tabs />
@@ -11,6 +11,8 @@
                 <a href="{{ $putawayBackUrl }}" class="min-h-10 inline-flex items-center font-medium text-indigo-700 hover:underline">{{ $previewBackLabel }}</a>
             @elseif($pickingSource)
                 <a href="{{ $pickingBackUrl }}" class="min-h-10 inline-flex items-center font-medium text-indigo-700 hover:underline">Vissza a kitárolási feladathoz</a>
+            @elseif($storageContext ?? '')
+                <a href="{{ \App\Support\WarehouseStorageContext::url($warehouse, $storageContext, array_filter(['context' => $context, 'detail_context' => $detailContext])) }}" class="min-h-10 inline-flex items-center font-medium text-indigo-700 hover:underline">Vissza a tárhelylistához</a>
             @endif
             @if($plan['canEdit'])
                 <button type="button" x-cloak x-show="!editing" x-ref="edit" @click="beginEdit()" :disabled="stale"

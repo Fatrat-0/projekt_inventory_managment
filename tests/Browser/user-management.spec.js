@@ -1,3 +1,4 @@
+import { openFilters, applyFilters, sortList } from './listing-controls';
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
@@ -9,6 +10,7 @@ test('admin can review local role edits and use the filter, keyboard menu and re
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.goto('/users');
     await page.getByLabel('Név vagy e-mail-cím', { exact: true }).fill('browser@example.test');
+    await openFilters(page);
     await page.getByLabel('Globális szerepkör', { exact: true }).selectOption('worker');
     await page.getByLabel('Állapot', { exact: true }).selectOption('active');
     await page.getByRole('button', { name: 'Szűrés', exact: true }).click();
@@ -74,7 +76,7 @@ test('admin can review local role edits and use the filter, keyboard menu and re
     await expect(review).toBeHidden();
     await page.getByRole('button', { name: 'Módosítások ellenőrzése' }).click();
     await review.getByRole('button', { name: 'Mentés megerősítése' }).click();
-    await expect(page).toHaveURL(/\/users\/\d+$/);
+    await expect(page).toHaveURL(url => /\/users\/\d+$/.test(url.pathname));
     await expect(page.getByRole('region', { name: 'Raktári hozzáférések' })).toContainText('Északi tesztraktár');
     await expect(page.getByRole('region', { name: 'Raktári hozzáférések' })).toContainText('Átvevő');
     await expect(page.getByRole('region', { name: 'Raktári hozzáférések' })).toContainText('Kitároló');
@@ -87,7 +89,7 @@ test('admin can review local role edits and use the filter, keyboard menu and re
     await expect(review).toContainText('Megszűnő jogosultság · Kitárolás');
     await expect(review).not.toContainText('Megszűnő tagság');
     await review.getByRole('button', { name: 'Mentés megerősítése' }).click();
-    await expect(page).toHaveURL(/\/users\/\d+$/);
+    await expect(page).toHaveURL(url => /\/users\/\d+$/.test(url.pathname));
     await expect(page.getByRole('region', { name: 'Raktári hozzáférések' })).not.toContainText('Kitároló');
     await page.getByRole('link', { name: 'Tagságok szerkesztése' }).click();
     const removeMembership = page.getByRole('button', { name: 'Tagság eltávolítása · Északi tesztraktár' });
@@ -97,7 +99,7 @@ test('admin can review local role edits and use the filter, keyboard menu and re
     await reviewButton.click();
     await expect(review).toContainText('Megszűnő tagság');
     await review.getByRole('button', { name: 'Mentés megerősítése' }).click();
-    await expect(page).toHaveURL(/\/users\/\d+$/);
+    await expect(page).toHaveURL(url => /\/users\/\d+$/.test(url.pathname));
     await expect(page.getByRole('region', { name: 'Raktári hozzáférések' })).not.toContainText('Északi tesztraktár');
 });
 
@@ -107,7 +109,7 @@ test('changing an account email asks for the current password without retaining 
     await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
     await page.getByRole('button', { name: 'Log in', exact: true }).click();
     await page.goto('/profile');
-    const email = page.getByLabel('Email', { exact: true });
+    const email = page.getByLabel('E-mail', { exact: true });
     const password = page.getByLabel('Jelenlegi jelszó e-mail-cím módosításához', { exact: true });
     await expect(password).toBeHidden();
     await expect(password).toBeDisabled();
@@ -115,7 +117,7 @@ test('changing an account email asks for the current password without retaining 
     await expect(password).toBeVisible();
     await expect(password).toHaveAttribute('autocomplete', 'current-password');
     await password.fill('incorrect-local-password');
-    await email.locator('xpath=ancestor::form').getByRole('button', { name: 'Save', exact: true }).click();
+    await email.locator('xpath=ancestor::form').getByRole('button', { name: 'Profil mentése', exact: true }).click();
     await expect(page.getByText('Az e-mail-cím módosításához add meg a jelenlegi jelszavadat.')).toBeVisible();
     await expect(email).toHaveValue('changed@example.test');
     await expect(password).toHaveJSProperty('required', true);
@@ -168,11 +170,10 @@ test('new form compares actual changes and long account cards keep list context 
     await expect(page.getByRole('dialog')).toContainText('Globális szerepkör Raktáros');
     await page.getByRole('dialog').getByRole('button', { name: 'Mentés megerősítése' }).click();
     await expect(page).toHaveURL(/\/users$/);
-    const search = page.getByRole('searchbox', { name: 'Név vagy e-mail-cím' });
+    const search = page.getByRole('combobox', { name: 'Név vagy e-mail-cím' });
     await search.fill(email);
     await page.getByRole('button', { name: 'Kártyás nézet', exact: true }).click();
-    await page.locator('[data-listing-card-sort] summary').click();
-    await page.locator('[data-listing-card-sort]').getByRole('link', { name: /^Név/ }).click();
+    await sortList(page, 'name', 'asc');
     await expect(page).toHaveURL(url => url.searchParams.get('search') === email && url.searchParams.get('sort_by') === 'name');
     await expect(page.getByText('1–1 / 1 találat', { exact: true })).toBeVisible();
     const card = page.locator('[data-listing-cards]').getByRole('article');
@@ -185,6 +186,6 @@ test('new form compares actual changes and long account cards keep list context 
     }
     await page.getByRole('link', { name: /Aktív, tagság nélküli munkatársak/ }).click();
     await expect(page).toHaveURL(url => url.searchParams.get('state') === 'unassigned' && !url.searchParams.has('search'));
-    await expect(page.getByRole('link', { name: 'Összes szűrő törlése' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Szűrők törlése' })).toBeVisible();
     expect(errors).toEqual([]);
 });

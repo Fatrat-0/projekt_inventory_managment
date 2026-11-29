@@ -112,7 +112,7 @@ class TransferIntentPagesTest extends TestCase
             ->assertOk()->assertViewHas('intents', fn ($rows) => $rows->total() === 3 && $rows->pluck('id')->all() === [$high->id]);
         $this->get(route('transfer-intent-pages.index', $base + ['sort_by' => 'quantity', 'sort_dir' => 'asc']))
             ->assertOk()->assertSee('id="intent-filters"', false)
-            ->assertSee('href="'.route('transfer-intent-pages.show', $low).'"', false)
+            ->assertSee('href="'.route('transfer-intent-pages.show', $low).'?list_context=', false)
             ->assertDontSee('Részletek ·')->assertDontSee('>Részletek', false);
         $this->get(route('transfer-intent-pages.index', $base + ['sort_by' => ['quantity'], 'sort_dir' => 'arbitrary']))
             ->assertOk()->assertSee('Válassz érvényes elsődleges rendezési szempontot.')

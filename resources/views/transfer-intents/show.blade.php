@@ -72,7 +72,7 @@
 <x-transfer-layout>
     <div class="app-page mx-auto max-w-6xl space-y-4 py-4 [&_h1]:break-all [&_h1]:font-mono [&_h1]:text-base sm:[&_h1]:text-xl"
          x-data="transferIntentDecision(@js($decisionOptions))">
-        <a href="{{ route('transfer-intent-pages.index') }}" class="inline-flex min-h-9 items-center text-sm font-medium text-indigo-700 hover:underline">← Átmozgatási igények</a>
+        <a href="{{ \App\Support\ListingReturnContext::url('transfer-intent-pages.index', request()->query('list_context')) }}" class="inline-flex min-h-9 items-center text-sm font-medium text-indigo-700 hover:underline">← Átmozgatási igények</a>
 
         <x-page-toolbar :title="$intent->reference">
             <span data-intent-status class="rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset"

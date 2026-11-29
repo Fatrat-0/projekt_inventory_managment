@@ -25,6 +25,8 @@ class WarehouseTaskSortingTest extends TestCase
             $values = $tasks->mapWithKeys(fn ($task) => [$task->id => match ($column) {
                 'reference' => $task->intent->reference,
                 'product_name' => $task->intent->product->product_name,
+                'sku' => $task->intent->product->sku,
+                'expected_quantity', 'staged_quantity' => $task->{$column},
                 'from_warehouse' => $task->intent->fromWarehouse->warehouse_name,
                 'to_warehouse' => $task->intent->toWarehouse->warehouse_name,
                 'remaining_quantity' => $task->expected_quantity - $task->staged_quantity,
@@ -64,7 +66,8 @@ class WarehouseTaskSortingTest extends TestCase
                 'reference' => $row['shipment']['reference'],
                 'origin_warehouse' => $row['shipment']['origin_warehouse_name'],
                 'warehouse_name' => $row['stop']['warehouse_name'],
-                'item_count' => $row['stop']['item_count'],
+                'position', 'item_count', 'received_quantity' => $row['stop'][$column],
+                'planned_departure_at' => $row['shipment']['planned_departure_at'],
                 'remaining_quantity' => $row['stop']['remaining_quantity'],
                 'status' => ['pending' => 0, 'partial' => 1, 'received' => 2][$row['stop']['receiving_status']],
                 'dispatched_at' => $row['dispatch']['dispatched_at'],

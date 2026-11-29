@@ -93,7 +93,8 @@ class PartnerManagementTest extends TestCase
         $before = Partner::orderBy('id')->get()->toArray();
         $response = $this->get(route('partners.index', ['partner_id' => $duplicate->id]))->assertOk();
         $response->assertViewHas('partners', fn ($rows) => $rows->pluck('id')->all() === [$duplicate->id]);
-        $suggestions = $response->viewData('suggestions')->keyBy('value');
+        $suggestions = collect($this->getJson(route('partners.index', ['search' => $duplicate->name, 'suggestions' => '1']))
+            ->assertOk()->json('items'))->keyBy('value');
         $this->assertStringContainsString('#'.$duplicate->id, $suggestions[$duplicate->id]['detail']);
         $this->assertStringContainsString('other@example.test', $suggestions[$duplicate->id]['detail']);
         $this->assertSame($before, Partner::orderBy('id')->get()->toArray());

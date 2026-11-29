@@ -12,7 +12,7 @@
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="font-sans antialiased">
+    <body class="font-sans antialiased" data-listing-user="{{ auth()->id() }}">
         <div class="app-shell min-h-screen bg-gray-100" x-data="appShell" :data-sidebar-collapsed="desktopCollapsed" @pageshow.window="if ($event.persisted) restorePage()" @app-search-opening.window="closeAccount(false); closeTasks()" @app-topbar-menu.window="closeAccount(false)">
             <a href="#main-content" class="app-skip-link sr-only fixed left-4 top-2 z-50 rounded-md bg-indigo-700 px-4 py-3 text-sm font-semibold text-white focus:not-sr-only">Ugrás a tartalomra</a>
             @include('layouts.navigation')

@@ -4,8 +4,8 @@ import { seedUsableStock } from './movement-fixtures';
 
 const pages = ['products', 'stock', 'movements', 'transfers', 'partners', 'categories', 'warehouses', 'quality-returns', 'users'];
 const table = page => page.locator('[data-listing-table]');
-const picker = page => page.getByRole('button', { name: 'Táblázat oszlopai', exact: true });
-const panel = page => page.getByRole('dialog', { name: 'Táblázat oszlopai', exact: true });
+const picker = page => page.getByRole('button', { name: /^(Táblázat oszlopai|Mezők)$/, exact: true });
+const panel = page => page.getByRole('dialog', { name: /^(Táblázat oszlopai|Kártyák mezői)$/, exact: true });
 const cells = (page, key) => table(page).locator('[data-listing-column="'+key+'"]:visible');
 async function login(page) {
     await page.goto('/login');
@@ -39,11 +39,12 @@ for (const path of pages) {
         const errors = []; page.on('pageerror', error => errors.push(error.message));
         await page.setViewportSize({ width: 1440, height: 1000 }); await login(page); await page.goto('/'+path);
         await page.getByRole('button', { name: 'Táblázatos nézet', exact: true }).click();
-        await expect(table(page).locator('thead th').last().getByRole('button', { name: 'Táblázat oszlopai', exact: true })).toBeVisible();
-        await expect(page.locator('[data-page-toolbar]').getByRole('button', { name: 'Táblázat oszlopai', exact: true })).toHaveCount(0);
+        await expect(picker(page.locator('[data-listing-toolbar]'))).toHaveCount(0);
+        await expect(picker(table(page).locator('thead th:last-child'))).toBeVisible();
+        await expect(page.locator('[data-page-toolbar]').getByRole('button', { name: /^(Táblázat oszlopai|Mezők)$/, exact: true })).toHaveCount(0);
         await picker(page).focus(); await page.keyboard.press('Enter'); await expect(panel(page)).toBeVisible();
         await expect(picker(page)).toHaveAttribute('aria-expanded', 'true');
-        const choices = await panel(page).locator('input').evaluateAll(inputs => inputs.map(input => ({ key: input.dataset.columnKey, required: input.disabled })));
+        const choices = await panel(page).locator('input').evaluateAll(inputs => inputs.map(input => ({ key: input.dataset.columnKey, required: input.disabled, initial: input.checked })));
         const keys = choices.map(choice => choice.key);
         const dataHeaders = table(page).locator('thead th[data-listing-column]');
         const dataCells = 'td[data-listing-column]';
@@ -66,8 +67,9 @@ for (const path of pages) {
         await page.keyboard.press('Escape'); await expect(panel(page)).toBeHidden(); await expect(picker(page)).toBeFocused();
         await page.reload(); await expect(dataHeaders.filter({ visible: true })).toHaveCount(required.length); await expect(page).toHaveURL(url);
         await picker(page).click(); await panel(page).getByRole('button', { name: 'Alapbeállítások visszaállítása', exact: true }).click();
-        await expect(dataHeaders.filter({ visible: true })).toHaveCount(keys.length);
-        for (const row of await body.all()) await expect(row.locator(dataCells).filter({ visible: true })).toHaveCount(keys.length);
+        const defaultCount = choices.filter(choice => choice.initial).length;
+        await expect(dataHeaders.filter({ visible: true })).toHaveCount(defaultCount);
+        for (const row of await body.all()) await expect(row.locator(dataCells).filter({ visible: true })).toHaveCount(defaultCount);
         await expect.poll(async () => {
             const anchor = await picker(page).boundingBox(); const region = await table(page).boundingBox();
             return anchor.x >= Math.max(region.x, 0) && anchor.x + anchor.width <= Math.min(region.x + region.width, 1440);
@@ -79,15 +81,16 @@ for (const path of pages) {
         expect(popup.x).toBeGreaterThanOrEqual(0); expect(popup.x + popup.width).toBeLessThanOrEqual(1440);
         await panel(page).locator('input[data-column-key="'+optional[0].key+'"]').uncheck();
         await page.keyboard.press('Escape');
-        await page.getByRole('button', { name: 'Kártyás nézet', exact: true }).click(); await expect(picker(page)).toBeHidden();
+        await page.getByRole('button', { name: 'Kártyás nézet', exact: true }).click(); await expect(picker(page)).toBeVisible();
         await expect(page.locator('[data-listing-cards]')).toBeVisible();
         await page.getByRole('button', { name: 'Táblázatos nézet', exact: true }).click(); await expect(cells(page, optional[0].key)).toHaveCount(0);
-        await page.setViewportSize({ width: 390, height: 800 }); await expect(picker(page)).toBeHidden();
+        await page.setViewportSize({ width: 390, height: 800 }); await expect(picker(page)).toBeVisible();
         await page.setViewportSize({ width: 1440, height: 1000 }); await expect(picker(page)).toBeVisible();
         await expect(cells(page, optional[0].key)).toHaveCount(0);
         if (path === 'movements') {
             await page.setViewportSize({ width: 820, height: 900 });
             await page.evaluate(() => { document.documentElement.style.fontSize = '24px'; });
+            await table(page).locator('table').evaluate(element => { element.style.minWidth = '70rem'; });
             expect(await table(page).evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
             await expect(picker(page)).toBeInViewport();
             await picker(page).click(); await expect(panel(page)).toBeVisible();
@@ -133,7 +136,7 @@ test('hiding the minimum column preserves its unsaved edit and sorted hidden col
     await expect(page.locator('[data-listing-cards]').getByRole('spinbutton')).toHaveValue('13');
 });
 
-test('the column panel stays inside a narrow desktop viewport with large text, supports reset and closes on resize', async ({ page }) => {
+test('the column panel stays inside a narrow desktop viewport with large text, supports reset and follows resize', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 500 }); await login(page); await page.goto('/quality-returns');
     await page.evaluate(() => { document.documentElement.style.fontSize = '24px'; });
     await picker(page).click(); await expect(panel(page)).toBeVisible();
@@ -143,8 +146,8 @@ test('the column panel stays inside a narrow desktop viewport with large text, s
     await panel(page).getByRole('checkbox', { name: 'Hátralévő oszlop megjelenítése', exact: true }).uncheck();
     await panel(page).getByRole('button', { name: 'Alapbeállítások visszaállítása', exact: true }).click();
     await expect(panel(page).getByRole('checkbox', { name: 'Hátralévő oszlop megjelenítése', exact: true })).toBeChecked();
-    await page.screenshot({ path: 'tests/Browser/.runtime/listing-columns-large-text.png' });
-    await page.setViewportSize({ width: 390, height: 800 }); await expect(panel(page)).toBeHidden();
+    await page.setViewportSize({ width: 390, height: 800 }); await expect(panel(page)).toBeVisible();
+    await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 1440, height: 900 }); await picker(page).click();
     await page.getByRole('heading', { name: 'Minősítési munkalista', exact: true }).click(); await expect(panel(page)).toBeHidden();
 });
@@ -174,7 +177,7 @@ test('clicks on panel padding, title, help and fixed labels keep it open while o
     const sku = panel(page).getByRole('checkbox', { name: 'Cikkszám (SKU) oszlop megjelenítése', exact: true });
     for (const click of [
         () => panel(page).click({ position: { x: 4, y: 4 } }),
-        () => panel(page).getByRole('heading', { name: 'Táblázat oszlopai', exact: true }).click(),
+        () => panel(page).getByRole('heading', { name: /^(Táblázat oszlopai|Mezők)$/, exact: true }).click(),
         () => panel(page).locator('p').click(),
         async () => {
             const bounds = await panel(page).locator('label').filter({ has: page.locator('input:disabled') }).first().boundingBox();

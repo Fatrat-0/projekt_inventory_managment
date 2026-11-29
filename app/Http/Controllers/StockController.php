@@ -6,7 +6,7 @@ use App\Models\Stock;
 use App\Models\{Product, Warehouse};
 use App\Models\Category;
 use App\Queries\StockListing;
-use App\Support\{CategoryTree, StockListContext};
+use App\Support\{CategoryTree, ListingSuggestions, StockListContext};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -21,6 +21,11 @@ class StockController extends Controller
             return redirect()->route('stock.index')->withErrors(['filters' => 'A készletszűrők már nem érvényesek. A feltételeket visszaállítottuk.']);
         }
         $filters = $listing->filters;
+        if (ListingSuggestions::requested($request)) {
+            if (!ListingSuggestions::hasQuery($filters)) return ListingSuggestions::response();
+
+            return ListingSuggestions::response($listing->suggestions($filters['search']), fn ($item) => $item);
+        }
         $stocks = $listing->query()->paginate($filters['per_page'])->appends($filters)->onEachSide(1);
         if ($stocks->currentPage() > $stocks->lastPage()) {
             $request->session()->keep(['errors', 'success']);
@@ -30,7 +35,7 @@ class StockController extends Controller
         $tree = new CategoryTree($categories);
         return response()->view('stock.index', [
             'stocks' => $stocks, 'filters' => $filters, 'summary' => $listing->summary(), 'filterLabels' => $listing->labels(),
-            'suggestions' => $listing->suggestions(), 'warehouses' => Warehouse::orderBy('warehouse_name')->orderBy('warehouse_id')->get(),
+            'warehouses' => Warehouse::orderBy('warehouse_name')->orderBy('warehouse_id')->get(),
             'categoryOptions' => $categories->map(fn ($category) => ['id' => $category->category_id, 'label' => $tree->path($category->category_id)]),
             'listContext' => StockListContext::encode($filters + ['page' => $stocks->currentPage()]),
         ])->header('Cache-Control', 'no-store, private');

@@ -31,17 +31,18 @@ test('desktop view buttons preserve filters and unsent search, render a real car
     expect(second.y).toBe(first.y); expect(second.x).toBeGreaterThan(first.x);
     await expect(page.getByRole('combobox', { name: 'Készlet keresése', exact: true })).toHaveValue('Még el nem küldött');
     await expect(page).toHaveURL(url);
-    await page.locator('[data-stock-card-sort] summary').click();
-    await expect(page.locator('[data-stock-card-sort]').getByRole('link', { name: 'Kiadható', exact: false })).toBeVisible();
+    await page.locator('[data-listing-sort-trigger]').click();
+    await expect(page.getByLabel('Elsődleges szempont').locator('option[value=available]')).toHaveText('Közvetlenül kiadható');
+    await page.getByRole('button', { name: 'Mégse', exact: true }).click();
     await page.screenshot({ path: 'tests/Browser/.runtime/stock-desktop-cards.png', fullPage: true });
     await page.reload(); await expect(cards(page)).toHaveAttribute('aria-pressed', 'true');
-    expect(await page.evaluate(() => localStorage.getItem('inventory.stock.view'))).toBe('cards');
+    expect(await page.evaluate(() => localStorage.getItem('inventory.user.'+document.body.dataset.listingUser+'.stock.view'))).toBe('cards');
     await page.goto('/products'); await page.goto(url); await expect(cards(page)).toHaveAttribute('aria-pressed', 'true');
     await rows(page).first().getByRole('button', { name: /^Műveletek:/ }).click();
     await expect(rows(page).first().getByRole('menu', { name: 'Készletsor műveletei', exact: true })).toBeVisible();
     await table(page).click(); await expect(table(page)).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-stock-cards] [popover]:popover-open')).toHaveCount(0);
-    await expect(page.locator('[data-stock-card-sort]')).toBeHidden();
+    await expect(page.locator('[data-listing-sort-trigger]')).toBeVisible();
 });
 
 test('minimum drafts survive switching both views and mobile resizing and Cancel clears the shared draft', async ({ page }) => {
@@ -54,10 +55,12 @@ test('minimum drafts survive switching both views and mobile resizing and Cancel
     await rows(page).getByRole('spinbutton').fill('17'); await table(page).click();
     await expect(rows(page).getByRole('spinbutton')).toHaveValue('17');
     await page.setViewportSize({ width: 390, height: 800 });
-    await expect(page.getByRole('group', { name: 'Készlet megjelenítése', exact: true })).toBeHidden();
+    await expect(page.getByRole('group', { name: 'Készlet megjelenítése', exact: true })).toBeVisible();
+    await cards(page).click();
     await expect(page.locator('[data-stock-table]')).toBeHidden(); await expect(page.locator('[data-stock-cards]')).toBeVisible();
     await expect(rows(page).getByRole('spinbutton')).toHaveValue('17');
-    expect(await page.evaluate(() => localStorage.getItem('inventory.stock.view'))).toBe('table');
+    expect(await page.evaluate(() => localStorage.getItem('inventory.user.'+document.body.dataset.listingUser+'.stock.view'))).toBe('cards');
+    await table(page).click();
     await page.setViewportSize({ width: 1440, height: 1000 }); await expect(page.locator('[data-stock-table]')).toBeVisible();
     await expect(rows(page).getByRole('spinbutton')).toHaveValue('17');
     await rows(page).getByRole('link', { name: 'Mégse', exact: true }).click();
@@ -89,6 +92,6 @@ test('without JavaScript the responsive table and cards remain usable without de
         await expect(page.locator('[data-stock-table]')).toBeVisible(); await expect(page.locator('[data-stock-cards]')).toBeHidden();
         await page.setViewportSize({ width: 390, height: 800 });
         await expect(page.locator('[data-stock-cards]')).toBeVisible(); await expect(page.locator('[data-stock-table]')).toBeHidden();
-        await expect(page.locator('[data-stock-card-sort]')).toBeVisible();
+        await expect(page.locator('[data-listing-sort-fallback]')).toBeVisible();
     } finally { await context.close(); }
 });

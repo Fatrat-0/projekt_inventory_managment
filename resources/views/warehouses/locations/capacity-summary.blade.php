@@ -9,7 +9,7 @@
     </p>
 @endif
 <dl class="grid grid-cols-2 gap-x-3 gap-y-2 text-sm sm:grid-cols-4">
-    <div><dt class="text-xs text-gray-600">{{ $held ? 'Tárolt áru · figyelembe vett tömeg' : 'Tárolt áru' }}</dt><dd class="font-semibold">{{ $data['units'] }} db · {{ $kg($data['occupied']) }} kg</dd></div>
+    <div><dt class="text-xs text-gray-600">{{ $held ? 'Tárolt áru · figyelembe vett tömeg' : 'Tárolt áru' }}</dt><dd class="font-semibold">{{ number_format($data['units'], 0, ',', ' ') }} db · {{ $kg($data['occupied']) }} kg</dd></div>
     <div><dt class="text-xs text-gray-600">Lefoglalt teherbírás</dt><dd class="font-semibold">{{ $kg($data['reserved']) }} kg</dd></div>
     <div><dt class="text-xs text-gray-600">{{ $held ? 'Új elhelyezésre használható' : 'Szabad teherbírás' }}</dt><dd class="font-semibold">{{ $kg($data['free']) }} kg</dd>
         @if($held)<dd class="text-xs text-gray-700">Számított kapacitásmaradék {{ $kg($data['remaining']) }} kg</dd>@endif

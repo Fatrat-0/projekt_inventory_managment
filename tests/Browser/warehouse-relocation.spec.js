@@ -154,7 +154,7 @@ test('partial relocation uses recommendation, explicit zero and site check, foll
     await expect(page.locator('[data-relocation-source-check]')).toHaveText('Utólagos terhelésellenőrzés szükséges');
     await sizes(page);
     await page.getByRole('link', { name: 'Vissza az előzményekhez', exact: true }).click();
-    await expect(page.locator('[data-relocation-row]').filter({ hasText: data.sku })).toHaveCount(1);
+    await expect(page.locator('[data-relocation-row]:visible').filter({ hasText: data.sku })).toHaveCount(1);
     await sizes(page);
 });
 

@@ -2,6 +2,8 @@
 
 namespace App\Queries;
 
+use App\Support\ListingSort;
+
 use App\Models\{InventoryMovement, Partner, Product, Warehouse};
 use App\Support\ListingNumber;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,12 +28,11 @@ class ReturnQualityListing
         $data = $request->validate([
             'search' => 'nullable|string|max:200', 'status' => ['nullable', Rule::in(array_keys(self::STATUSES))],
             'product_id' => 'nullable|integer|exists:products,product_id', 'warehouse_id' => 'nullable|integer|exists:warehouses,warehouse_id',
-            'partner_id' => 'nullable|integer|exists:partners,id', 'sort_by' => ['nullable', Rule::in(array_keys(self::SORTS))],
-            'sort_dir' => 'nullable|in:asc,desc', 'per_page' => ['nullable', 'integer', Rule::in([10,25,50,100])], 'page' => 'nullable|integer|min:1',
+            'partner_id' => 'nullable|integer|exists:partners,id', ...ListingSort::rules(self::SORTS), 'per_page' => ['nullable', 'integer', Rule::in([10,25,50,100])], 'page' => 'nullable|integer|min:1',
         ]);
-        $this->filters = ['search' => trim($data['search'] ?? ''), 'status' => $data['status'] ?? 'open',
+        $this->filters = ListingSort::normalize(['search' => trim($data['search'] ?? ''), 'status' => $data['status'] ?? 'open',
             'product_id' => $data['product_id'] ?? null, 'warehouse_id' => $data['warehouse_id'] ?? null, 'partner_id' => $data['partner_id'] ?? null,
-            'sort_by' => $data['sort_by'] ?? 'created_at', 'sort_dir' => $data['sort_dir'] ?? 'asc', 'per_page' => (int)($data['per_page'] ?? 25)];
+            'per_page' => (int)($data['per_page'] ?? 25)] + array_intersect_key($data, array_flip(['sort_by', 'sort_dir', 'then_by', 'then_dir'])), self::SORTS, 'created_at', 'asc');
     }
 
     public static function baseQuery(): Builder
@@ -75,14 +76,18 @@ class ReturnQualityListing
                 if ($id !== null) $q->orWhere('inventory_movements.id', $id);
             });
         }
-        $sort = match ($f['sort_by']) {
-            'product_name' => Product::select('product_name')->whereColumn('products.product_id', 'inventory_movements.product_id'),
-            'warehouse_name' => Warehouse::select('warehouse_name')->whereColumn('warehouses.warehouse_id', 'inventory_movements.warehouse_id'),
-            'original_quantity' => 'inventory_movements.quarantined_quantity',
-            'released_quantity', 'scrapped_quantity', 'remaining_quantity' => $f['sort_by'],
-            default => 'inventory_movements.created_at',
-        };
-        return $query->orderBy($sort, $f['sort_dir'])->orderBy('inventory_movements.id', $f['sort_dir']);
+        foreach (ListingSort::levels($this->filters, self::SORTS, 'created_at', 'asc') as ['field' => $field, 'direction' => $direction]) {
+            $sort = match ($field) {
+                'product_name' => Product::select('product_name')->whereColumn('products.product_id', 'inventory_movements.product_id'),
+                'warehouse_name' => Warehouse::select('warehouse_name')->whereColumn('warehouses.warehouse_id', 'inventory_movements.warehouse_id'),
+                'original_quantity' => 'inventory_movements.quarantined_quantity',
+                'released_quantity', 'scrapped_quantity', 'remaining_quantity' => $field,
+                default => 'inventory_movements.created_at',
+            };
+            $query->orderBy($sort, $direction);
+        }
+
+        return $query->orderBy('inventory_movements.id', $this->filters['sort_dir']);
     }
 
     public function summary(): array

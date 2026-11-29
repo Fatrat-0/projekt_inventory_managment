@@ -1,3 +1,4 @@
+import { openFilters, applyFilters, sortList } from './listing-controls';
 import { test, expect } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -17,6 +18,7 @@ test('transfer identifier, quick dates and status cards retain exact results and
     await page.getByRole('button',{name:'Átmozgatás indítása',exact:true}).click();
     const number=(await page.getByRole('status').textContent()).match(/ATM-\d+/)[0];
     await page.goto('/transfers?search='+number.toLowerCase()+'&per_page=25&page=2');
+    await openFilters(page);
     await page.getByRole('group',{name:'Gyors dátumszűrők'}).getByRole('link',{name:'Elmúlt 7 nap',exact:true}).click();
     const states=page.getByRole('navigation',{name:'Állapotgyorsszűrők'});
     await states.getByRole('link',{name:'Úton 1',exact:true}).click();

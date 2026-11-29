@@ -4,9 +4,9 @@
         $localRoles = \App\Models\WarehouseMembership::ROLES;
     @endphp
     <div class="app-page mx-auto max-w-5xl space-y-4 py-4">
-        <a class="inline-block text-sm text-gray-500 hover:text-indigo-600" href="{{ route('users.index') }}">← Felhasználók</a>
+        <a class="inline-block text-sm text-gray-500 hover:text-indigo-600" href="{{ \App\Support\ListingReturnContext::url('users.index', $context) }}">← Felhasználók</a>
         <x-page-toolbar title="Felhasználói adatlap">
-            <a class="inline-flex min-h-10 items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500" href="{{ route('users.edit', $user) }}">Szerkesztés</a>
+            <a class="inline-flex min-h-10 items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500" href="{{ route('users.edit', ['user' => $user, 'context' => $context ?: null]) }}">Szerkesztés</a>
         </x-page-toolbar>
         <x-operation-feedback />
         <section aria-labelledby="account-title" class="rounded-lg border border-gray-200 bg-white p-4 sm:p-5">
@@ -22,7 +22,7 @@
             </dl>
         </section>
         <section aria-labelledby="account-warehouses" class="space-y-3 rounded-lg border border-gray-200 bg-white p-4 sm:p-5">
-            <div class="flex flex-wrap justify-between gap-2"><h2 id="account-warehouses" class="font-semibold">Raktári hozzáférések</h2><a class="text-sm font-medium text-indigo-700 underline" href="{{ route('users.edit', $user) }}#raktari-tagsagok">Tagságok szerkesztése</a></div>
+            <div class="flex flex-wrap justify-between gap-2"><h2 id="account-warehouses" class="font-semibold">Raktári hozzáférések</h2><a class="text-sm font-medium text-indigo-700 underline" href="{{ route('users.edit', ['user' => $user, 'context' => $context ?: null]) }}#raktari-tagsagok">Tagságok szerkesztése</a></div>
             @if($user->role === 'admin')
                 <p class="text-sm text-gray-700">Az adminisztrátori szerepkör minden raktárra kiterjed. A megtartott tagságok lefokozáskor ismét meghatározzák a helyi hozzáférést.</p>
             @elseif($user->warehouseMemberships->isEmpty())

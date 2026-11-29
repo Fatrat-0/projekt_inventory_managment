@@ -34,7 +34,9 @@ class PartnerArchiveAndDuplicatesTest extends TestCase
         foreach (['active' => [$this->active->id], 'archived' => [$this->archived->id], 'all' => [$this->active->id, $this->archived->id]] as $status => $expected) {
             $response = $this->get('/partners?status='.$status)->assertOk();
             $this->assertEqualsCanonicalizing($expected, $response->viewData('partners')->pluck('id')->all());
-            $this->assertEqualsCanonicalizing(array_map('strval', $expected), $response->viewData('suggestions')->pluck('value')->all());
+            $suggestions = $this->getJson(route('partners.index', ['suggestions' => 1, 'search' => 'example.test', 'status' => $status]))
+                ->assertOk()->json('items');
+            $this->assertEqualsCanonicalizing(array_map('strval', $expected), array_column($suggestions, 'value'));
         }
         $this->get('/partners')->assertViewHas('partners', fn ($rows) => $rows->pluck('id')->all() === [$this->active->id]);
         $this->get('/partners?status=archived&type=customer')->assertViewHas('partners', fn ($rows) => $rows->isEmpty());

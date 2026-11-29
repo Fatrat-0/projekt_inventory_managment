@@ -1,4 +1,4 @@
-@props(['items' => [], 'filterName' => null, 'endpoint' => null, 'inputClass' => '', 'maxLength' => 200, 'query' => '', 'id' => 'listing-search', 'label' => 'Keresés', 'placeholder' => 'Keresés…', 'selectionHint' => 'Enter: a kijelölt találat kiválasztása', 'resultsLabel' => 'Kereső javaslatai', 'countLabel' => 'találat', 'emptyHint' => 'Nincs egyező javaslat. A megadott szövegre továbbra is kereshetsz.', 'moreHint' => 'Az első 8 találat látható. Pontosítsd a keresést a további találatokhoz.', 'detailClass' => 'block text-xs text-gray-500', 'clearFilterOnEdit' => false])
+@props(['items' => [], 'filterName' => null, 'endpoint' => null, 'inputClass' => '', 'inputHelp' => null, 'maxLength' => 200, 'query' => '', 'id' => 'listing-search', 'label' => 'Keresés', 'placeholder' => 'Keresés…', 'selectionHint' => 'Enter: a kijelölt találat kiválasztása', 'resultsLabel' => 'Kereső javaslatai', 'countLabel' => 'találat', 'emptyHint' => 'Nincs egyező javaslat. A megadott szövegre továbbra is kereshetsz.', 'moreHint' => 'Az első 8 találat látható. Pontosítsd a keresést a további találatokhoz.', 'detailClass' => 'block text-xs text-gray-500', 'clearFilterOnEdit' => false])
 <div {{ $attributes->class('relative min-w-0 flex-1') }} @if($endpoint) data-transfer-list-search @endif
     x-data="{{ $endpoint ? 'listingRemoteSearch' : 'listingSearch' }}({{ Illuminate\Support\Js::from(['items' => $items, 'query' => $query, 'filterName' => $filterName, 'endpoint' => $endpoint, 'clearFilterOnEdit' => $clearFilterOnEdit]) }})"
     @click.outside="{{ $endpoint ? 'close()' : 'open = false; active = -1' }}" @focusout="if (!$el.contains($event.relatedTarget)) { {{ $endpoint ? 'close()' : 'open = false; active = -1' }}; }">
@@ -7,14 +7,16 @@
         :aria-activedescendant="open && active >= 0 ? '{{ $id }}-option-' + active : null"
         x-model="query" value="{{ $query }}" @input="edit(true)" @focus="edit()" @click="{{ $endpoint ? 'if (!open) edit()' : "open = query.trim() !== ''" }}"
         @if($endpoint)
-            @compositionstart="composing = true; invalidate()" @compositionend="composing = false; query = $event.target.value; edit()" :aria-busy="loading"
+            @compositionstart="composing = true; invalidate()" @compositionend="composing = false; query = $event.target.value; edit(true)" :aria-busy="loading"
         @endif
         @keydown.arrow-down.prevent="move(1)" @keydown.arrow-up.prevent="move(-1)" @keydown.enter="enter($event)"
         @keydown.escape.stop.prevent="{{ $endpoint ? 'close()' : 'open = false; active = -1' }}" @keydown.tab="{{ $endpoint ? 'close()' : 'open = false; active = -1' }}"
         autocomplete="off" spellcheck="false" maxlength="{{ $maxLength }}" placeholder="{{ $placeholder }}"
-        class="w-full rounded-md border-gray-300 text-sm pr-10 focus:border-indigo-500 focus:ring-indigo-500 {{ $inputClass }}">
-    <button type="submit" aria-label="Keresés" class="absolute right-3 top-3 text-gray-500"><x-icon name="search" /></button>
-    <div x-show="open" style="display:none;" class="absolute left-0 right-0 top-full z-40 mt-1 rounded-md border border-gray-200 bg-white shadow-lg">
+        @if($inputHelp) title="{{ $inputHelp }}" aria-describedby="{{ $id }}-help" @endif
+        class="min-h-11 w-full rounded-md border-gray-300 pr-10 text-sm focus:border-indigo-500 focus:ring-indigo-500 {{ $inputClass }}">
+    @if($inputHelp)<span id="{{ $id }}-help" class="sr-only">{{ $inputHelp }}</span>@endif
+    <x-listing-search-submit />
+    <div data-listing-search-panel x-show="open" style="display:none;" class="absolute left-0 right-0 top-full z-40 mt-1 rounded-md border border-gray-200 bg-white shadow-lg">
         @if($endpoint)
             <p x-show="loading" role="status" class="px-3 py-2 text-sm text-gray-500">Keresés…</p>
             <p x-show="error" x-text="error" role="status" class="px-3 py-2 text-sm text-gray-600"></p>

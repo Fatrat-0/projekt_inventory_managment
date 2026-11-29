@@ -8,7 +8,16 @@ class CategoryRequest extends FormRequest
 {
     public function authorize(): bool { return true; }
 
-    public function messages(): array { return \App\Services\MasterDataEditor::messages(); }
+    public function messages(): array
+    {
+        return [
+            'category_name.required' => 'Add meg a kategória nevét.',
+            'category_name.*' => 'A kategórianév legfeljebb 100 karakteres szöveg lehet.',
+            'parent_id.*' => 'Válassz létező szülőkategóriát, vagy hagyd üresen a mezőt.',
+            'default_item_min_stock.*' => 'A termékenkénti minimum 0 és 2 147 483 647 közötti egész szám lehet.',
+            'aggregate_min_stock.*' => 'A kategóriaminimum 0 és 2 147 483 647 közötti egész szám lehet.',
+        ] + \App\Services\MasterDataEditor::messages();
+    }
 
     public function rules(): array
     {

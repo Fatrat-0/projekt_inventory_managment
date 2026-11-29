@@ -1,16 +1,10 @@
 <x-transfer-layout>
     @php
-        $sortColumns = [
-            'name' => 'Megnevezés',
-            'registration_number' => 'Rendszám',
-            'payload_capacity_grams' => 'Hasznos teherbírás',
-            'pallet_slots_capacity' => 'Raklaphelykapacitás',
-            'active' => 'Állapot',
-            'note' => 'Megjegyzés',
-        ];
+        $sortColumns = \App\Queries\VehicleListing::SORTS;
         $config = [
             'canManage' => $canManageVehicles,
             'sortColumns' => $sortColumns,
+            'filters' => $filters,
             'urls' => [
                 'index' => route('shipment-plans.vehicles.index'),
                 'update' => route('shipment-plans.vehicles.update', '__vehicle__'),
@@ -24,35 +18,55 @@
         $dialog = 'm-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] overflow-y-auto rounded-lg border border-gray-200 bg-white p-4 text-gray-900 shadow-xl backdrop:bg-gray-900/55 sm:p-5 [overflow-wrap:anywhere]';
     @endphp
 
-    <div class="app-page min-w-0 space-y-4 py-4" data-vehicle-registry
-         x-data="vehicleRegistry(@js($config))" @resize.window="closeRowMenus()">
-        <x-page-toolbar title="Járművek">
+    <div class="app-page min-w-0 space-y-4 py-4" data-vehicle-registry data-standard-list data-listing-page="vehicles" :data-listing-view="viewMode"
+         x-data="vehicleRegistry(@js($config))" @resize.window.debounce.100ms="updateDefaultView(); closeMenus(true)"
+         @popstate.window="restoreList()" @pageshow.window="if ($event.persisted) restoreList()">
+        <x-listing-heading title="Járművek">
+            <x-slot:count><span x-text="total + ' találat'"></span></x-slot:count>
             @if ($canManageVehicles)
-                <button type="button" class="{{ $primary }}" @click="openEditor()">Új jármű</button>
+                <button type="button" x-cloak class="{{ $primary }}" @click="openEditor()">Új jármű</button>
             @endif
-        </x-page-toolbar>
+        </x-listing-heading>
+        <x-operation-feedback />
         @if ($canManageVehicles)
             <p class="text-sm text-gray-600">A járműnapló a létrehozástól védi a járműrekordot a törléstől. A használatból kivont járműveket a műveleti menüben inaktiválhatod. A kapcsolódó fuvarok megmaradnak.</p>
         @endif
 
-        <div class="grid min-w-0 items-end gap-3 rounded-lg border border-gray-200 bg-white p-3 sm:grid-cols-[minmax(0,1fr)_minmax(8rem,12rem)_auto] sm:p-4">
-            <div class="min-w-0">
+        <form id="vehicle-filters" method="get" action="{{ route('vehicle-pages.index') }}" @submit.prevent="submitList($event)">
+            <x-listing-toolbar form="vehicle-filters" :sorts="$sortColumns" :$filters>
+                <x-slot:filterBadge><span x-cloak x-show="status !== 'active'" class="rounded bg-indigo-50 px-1.5 text-xs text-indigo-800">1</span></x-slot:filterBadge>
+                <x-slot:search>
+            <div class="relative min-w-0">
                 <label for="vehicle-search" class="mb-1 block text-sm font-medium text-gray-800">Jármű keresése</label>
-                <input id="vehicle-search" type="search" x-ref="searchInput" x-model.fill="search" autocomplete="off"
-                       placeholder="Megnevezés vagy rendszám" class="{{ $field }}">
+                <input id="vehicle-search" type="search" name="search" aria-label="Jármű keresése" x-ref="searchInput" x-model.fill="search" value="{{ $filters['search'] }}" maxlength="200" autocomplete="off"
+                       @input="search = $event.target.value; if (!$event.isComposing) queueSearch()"
+                       @compositionend="search = $event.target.value; queueSearch()"
+                       placeholder="Megnevezés vagy rendszám…" class="{{ $field }} min-h-11 pr-10">
+                <x-listing-search-submit />
             </div>
+                </x-slot:search>
             @if ($canManageVehicles)
                 <div class="min-w-0">
                     <label for="vehicle-filter-status" class="mb-1 block text-sm font-medium text-gray-800">Állapot</label>
-                    <select id="vehicle-filter-status" x-model.fill="status" class="{{ $field }}">
-                        <option value="all">Összes</option>
-                        <option value="active" selected>Aktív</option>
-                        <option value="inactive">Inaktív</option>
+                    <select id="vehicle-filter-status" name="status" class="{{ $field }}">
+                        <option value="all" @selected($filters['status'] === 'all')>Összes</option>
+                        <option value="active" @selected($filters['status'] === 'active')>Aktív</option>
+                        <option value="inactive" @selected($filters['status'] === 'inactive')>Inaktív</option>
                     </select>
                 </div>
             @endif
-            <button type="button" x-cloak x-show="search || status !== 'active'"
-                    @click="search = ''; status = 'active'; $refs.searchInput.focus()" class="{{ $secondary }}">Szűrők törlése</button>
+            </x-listing-toolbar>
+        </form>
+        <div x-cloak x-show="search || status !== 'active'" class="flex min-w-0 flex-wrap gap-2" aria-label="Aktív szűrők">
+            <button type="button" x-show="search" @click="search = ''; applyFilters()"
+                class="min-h-9 max-w-full rounded-md border border-indigo-100 bg-indigo-50 px-2.5 text-xs text-indigo-800 [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-indigo-500">
+                <span class="sr-only">Keresés törlése</span><span x-text="search"></span> <span aria-hidden="true">×</span>
+            </button>
+            <button type="button" x-show="status !== 'active'" @click="status = 'active'; applyFilters()"
+                class="min-h-9 rounded-md border border-indigo-100 bg-indigo-50 px-2.5 text-xs text-indigo-800 focus-visible:ring-2 focus-visible:ring-indigo-500">
+                <span class="sr-only">Állapotszűrés törlése</span><span x-text="status === 'inactive' ? 'Inaktív' : 'Összes állapot'"></span> <span aria-hidden="true">×</span>
+            </button>
+            <button type="button" @click="clearVehicleFilters()" class="min-h-9 px-1 text-sm text-gray-600 underline focus-visible:ring-2 focus-visible:ring-indigo-500">Szűrők törlése</button>
         </div>
 
         <p x-cloak x-show="notice" role="status" x-text="notice"
@@ -62,27 +76,24 @@
             <p role="alert" x-text="loadError"></p>
             <button type="button" @click="loadVehicles()" class="{{ $secondary }}">Betöltés újrapróbálása</button>
         </div>
-        <p x-cloak x-show="!loading && !loadError && !results.length" role="status"
-           class="rounded-lg border border-gray-200 bg-white p-5 text-sm text-gray-700"
-           x-text="search || status !== 'all' ? 'Nincs a szűrésnek megfelelő jármű.' : 'Még nincs jármű a nyilvántartásban.'"></p>
-
-        <section x-cloak x-show="!loading && !loadError && results.length" aria-label="Járműlista">
-            <p class="mb-2 text-sm text-gray-600"><span x-text="results.length"></span> jármű</p>
-            <div data-listing-card-sort="block" class="mb-3">
-                <details class="rounded-lg border border-gray-200 bg-white p-3">
-                    <summary class="cursor-pointer text-sm font-medium text-gray-700">
-                        Rendezés <span class="text-gray-600" x-text="sortLabel"></span>
-                    </summary>
-                    <div class="mt-2 flex flex-wrap gap-2">
-                        @foreach ($sortColumns as $key => $label)
-                            @include('vehicles.sort-button', ['mobile' => true])
-                        @endforeach
-                    </div>
-                </details>
-            </div>
+        <section x-cloak x-show="!loading && !loadError" aria-label="Járműlista">
             @include('vehicles.table')
             @include('vehicles.cards')
         </section>
+        <div x-cloak x-show="!loading && !loadError" class="flex min-w-0 flex-wrap items-center justify-between gap-3 text-sm text-gray-600">
+            <div class="flex flex-wrap items-center gap-3">
+                <span aria-live="polite" class="tabular-nums" x-text="`${firstItem}–${lastItem} / ${total} találat`"></span>
+                <label for="vehicle-per-page" class="sr-only">Találatok oldalanként</label>
+                <select id="vehicle-per-page" x-model.number="pageSize" @change="pageSize = Number($event.target.value); applyFilters()" class="{{ $field }} !w-auto min-h-10">
+                    @foreach([15, 25, 50, 100] as $size)<option value="{{ $size }}">{{ $size }} / oldal</option>@endforeach
+                </select>
+            </div>
+            <nav x-show="lastPage > 1" aria-label="Lapozás" class="flex flex-wrap items-center gap-2">
+                <button type="button" @click="goToPage(page - 1)" :disabled="page <= 1" class="{{ $secondary }}">Előző</button>
+                <span aria-current="page" class="tabular-nums" x-text="`${page} / ${lastPage}. oldal`"></span>
+                <button type="button" @click="goToPage(page + 1)" :disabled="page >= lastPage" class="{{ $secondary }}">Következő</button>
+            </nav>
+        </div>
 
         @if ($canManageVehicles)
             @include('vehicles.editor')

@@ -1,110 +1,8 @@
 <x-app-layout>
-    <!-- Közös Alpine.js állapot a Nézetváltónak (Lista/Kanban) és az Oszlopválasztónak -->
-    <div data-listing-page="products" :data-listing-view="viewMode" @resize.window.debounce.100ms="closeMenus()" x-data="productListing" @keydown.escape.window="filtersOpen = false">
-
-        <!-- FEJLÉC SÁV (Odoo Control Panel) -->
-        <div class="bg-white border-b border-gray-200 shadow-sm">
-            <div data-page-toolbar class="app-page py-3 space-y-3">
-                @php
-                    $activeFilterCount = collect([$categoryId, $warehouseId, $stockStatus])->filter()->count();
-                    $selectedWarehouseObj = $warehouseId ? $warehouses->firstWhere('warehouse_id', $warehouseId) : null;
-                @endphp
-
-                <!-- 1. FŐ SÁV: Cím + Kereső + Szűrők + Akciógombok + Nézetváltó -->
-                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-
-                    <!-- Bal oldal: Oldalcím és találatszám -->
-                    <div class="flex items-center gap-3">
-                        <h1 class="font-bold text-xl text-gray-900 leading-tight">
-                            <span class="inline-flex items-center gap-2"><x-icon name="box" class="w-5 h-5 text-indigo-600" /> Termékek</span>
-                        </h1>
-                        <span class="bg-gray-100 text-gray-700 text-xs font-bold px-2.5 py-1 rounded-full border border-gray-300">
-                            {{ $products->total() }} tétel
-                        </span>
-                    </div>
-
-                    <!-- Közép: Odoo-stílusú Keresőmező + Szűrők lenyitó gomb -->
-                    <div class="flex-1 max-w-2xl">
-                        <form id="product-filters" action="{{ route('products.index') }}" method="GET">
-
-
-                            <div class="flex items-center gap-2">
-                                <div class="relative flex-1 flex items-center" x-data="{ searchHelpOpen: false }"
-                                    @mouseenter="searchHelpOpen = true" @mouseleave="searchHelpOpen = false"
-                                    @focusin="searchHelpOpen = true" @focusout="searchHelpOpen = false"
-                                    @keydown.escape.stop="searchHelpOpen = false" @input="searchHelpOpen = false">
-                                    <input type="search" aria-label="Termékek keresése" aria-describedby="product-search-help" maxlength="200" name="search" value="{{ $search ?? '' }}"
-                                        placeholder="Termék keresése…"
-                                        class="w-full pl-3 pr-10 py-2 border-gray-300 rounded-md shadow-sm text-sm focus:border-indigo-500 focus:ring-indigo-500">
-                                    <div id="product-search-help" role="tooltip" x-show="searchHelpOpen" style="display: none;"
-                                        class="absolute left-0 top-full z-30 w-full rounded-lg bg-gray-800 px-3 py-2 text-xs leading-relaxed text-white shadow-lg">
-                                        Több szóval is kereshetsz név, SKU vagy kategória alapján. Minden szónak egyeznie kell.
-                                    </div>
-                                    <button type="submit" class="absolute right-2 text-gray-400 hover:text-indigo-600 transition" title="Keresés indítása">
-                                        <x-icon name="search" />
-                                    </button>
-                                </div>
-
-                                <button type="button" @click="filtersOpen = !filtersOpen" :aria-expanded="filtersOpen" aria-controls="product-filter-panel"
-                                    :class="(filtersOpen || {{ $activeFilterCount }} > 0) ? 'bg-indigo-50 border-indigo-300 text-indigo-700' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'"
-                                    class="inline-flex items-center gap-2 px-3.5 py-2 border rounded-md text-sm font-semibold shadow-sm transition whitespace-nowrap">
-                                    <x-icon name="filter" /><span>Szűrők</span>
-                                    @if($activeFilterCount > 0)
-                                        <span class="bg-indigo-600 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">
-                                            {{ $activeFilterCount }}
-                                        </span>
-                                    @endif
-                                    <span x-text="filtersOpen ? '▲' : '▼'" class="text-xs"></span>
-                                </button>
-                            </div>
-
-                            <!-- 2. LENYITHATÓ SZŰRŐPANEL -->
-                            <div id="product-filter-panel" x-show="filtersOpen" x-transition style="display: none;" class="mt-3 pt-3 border-t border-gray-200 bg-gray-50 p-3.5 rounded-md grid grid-cols-1 md:grid-cols-3 gap-3">
-                                <div>
-                                    <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Kategória</label>
-                                    <select name="category_id" title="A kiválasztott kategória összes alkategóriájában is keres." aria-describedby="product-category-help" onchange="this.form.submit()" class="w-full border-gray-300 rounded-md shadow-sm text-sm">
-                                        <option value="">Összes kategória</option>
-                                        @foreach($categoryOptions as $option)
-                                            <option value="{{ $option['id'] }}" @selected((string)$categoryId === (string)$option['id'])>
-                                                {{ str_repeat('— ', $option['depth']) }}{{ $option['name'] }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                    <span id="product-category-help" class="sr-only">A kiválasztott kategória összes alkategóriájában is keres.</span>
-                                </div>
-
-                                <div>
-                                    <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Készleten itt</label>
-                                    <select name="warehouse_id" onchange="this.form.submit()" class="w-full border-gray-300 rounded-md shadow-sm text-sm">
-                                        <option value="">Minden raktár</option>
-                                        @foreach($warehouses as $wh)
-                                            <option value="{{ $wh->warehouse_id }}" {{ (string)$warehouseId === (string)$wh->warehouse_id ? 'selected' : '' }}>
-                                                {{ $wh->warehouse_name }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Összkészlet állapota</label>
-                                    <select name="stock_status" onchange="this.form.submit()" class="w-full border-gray-300 rounded-md shadow-sm text-sm">
-                                        <option value="">Minden állapot</option>
-                                        <option value="low" {{ $stockStatus === 'low' ? 'selected' : '' }}>Minimum alatt</option>
-                                        <option value="out" {{ $stockStatus === 'out' ? 'selected' : '' }}>Nincs kiadható (0 db)</option>
-                                        <option value="ok" {{ $stockStatus === 'ok' ? 'selected' : '' }}>Megfelelő készlet</option>
-                                    </select>
-                                </div>
-
-                            </div>
-                        </form>
-                    </div>
-
-                    <!-- Jobb oldal: Új termék + PDF Leltárív + Odoo Nézetváltó (Lista / Kanban) -->
-                    <div class="flex flex-wrap items-center gap-2">
-                        <a href="{{ route('products.create') }}" class="bg-indigo-600 text-white font-semibold text-sm px-4 py-2 rounded-md hover:bg-indigo-700 shadow-sm transition whitespace-nowrap">
-                            + Új termék
-                        </a>
-
+    <div data-standard-list data-listing-page="products" :data-listing-view="viewMode" x-data="productListing" @resize.window.debounce.100ms="updateDefaultView(); closeMenus(true)" @keydown.escape.window="if (!$event.defaultPrevented && !document.querySelector('dialog[open]')) filtersOpen = false">
+        <div class="app-page min-w-0 space-y-4 pt-4">
+            <x-listing-heading title="Termékek" :rows="$products">
+                <a href="{{ route('products.create') }}" class="inline-flex min-h-11 items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500">+ Új termék</a>
                         <!-- PDF Gomb és Élő Előnézet Modal -->
                         <div x-data="{
                             open: false,
@@ -198,22 +96,58 @@
                             </div>
                         </div>
 
-                        <x-listing-view-toggle />
-                    </div>
-                </div>
+            </x-listing-heading>
+                        @php
+                $selectedWarehouse = $warehouses->firstWhere('warehouse_id', $warehouseId);
+                $stockLabel = ['low' => 'Minimum alatt', 'out' => 'Nincs kiadható készlet', 'ok' => 'Megfelelő készlet'][$stockStatus] ?? null;
+            @endphp
+<form id="product-filters" method="GET" action="{{ route('products.index') }}">
+            <input type="hidden" name="product_id" value="{{ $filters['product_id'] }}">
+            <x-listing-toolbar form="product-filters" :sorts="$sortOptions" :$filters :labels="[
+                'search' => $search, 'product_id' => $selectedProduct?->product_name,
+                'category_id' => $selectedCategoryObj?->category_name, 'warehouse_id' => $selectedWarehouse?->warehouse_name,
+                'stock_status' => $stockLabel,
+            ]">
+                <x-slot:search><label for="product-search" class="mb-1 block text-xs font-medium text-gray-600">Termékek keresése</label>
+                <x-listing-search :endpoint="route('products.index')" :query="$search" id="product-search" label="Termékek keresése"
+                        placeholder="Terméknév, cikkszám vagy kategória…" filter-name="product_id" clear-filter-on-edit
+                        results-label="Termékjavaslatok" input-help="Minden megadott szónak szerepelnie kell a névben, a cikkszámban vagy a kategóriában." input-class="min-h-11" /></x-slot:search>
+                <div>
+                                    <label class="block text-xs font-bold text-gray-600 mb-1" for="product-category_id">Kategória</label>
+                                    <select id="product-category_id" name="category_id" title="A kiválasztott kategória összes alkategóriájában is keres." aria-describedby="product-category-help" class="w-full border-gray-300 rounded-md shadow-sm text-sm">
+                                        <option value="">Összes kategória</option>
+                                        @foreach($categoryOptions as $option)
+                                            <option value="{{ $option['id'] }}" @selected((string)$categoryId === (string)$option['id'])>
+                                                {{ str_repeat('— ', $option['depth']) }}{{ $option['name'] }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <span id="product-category-help" class="sr-only">A kiválasztott kategória összes alkategóriájában is keres.</span>
+                                </div>
 
-                <div data-listing-card-sort class="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3 text-sm">
-                    <label for="product-sort" class="col-span-2 sm:col-span-1 text-gray-500">Rendezés</label>
-                    <select id="product-sort" name="sort_by" form="product-filters" onchange="this.form.requestSubmit()" class="rounded-md border-gray-300 text-sm">
-                        @foreach($sortOptions as $key => $label)
-                            <option value="{{ $key }}" @selected($sortBy === $key)>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                    <select name="sort_dir" form="product-filters" aria-label="Rendezés iránya" onchange="this.form.requestSubmit()" class="rounded-md border-gray-300 text-sm">
-                        <option value="asc" @selected($sortDir === 'asc')>Növekvő ↑</option>
-                        <option value="desc" @selected($sortDir === 'desc')>Csökkenő ↓</option>
-                    </select>
-                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-600 mb-1" for="product-warehouse_id">Készleten itt</label>
+                                    <select id="product-warehouse_id" name="warehouse_id" class="w-full border-gray-300 rounded-md shadow-sm text-sm">
+                                        <option value="">Minden raktár</option>
+                                        @foreach($warehouses as $wh)
+                                            <option value="{{ $wh->warehouse_id }}" {{ (string)$warehouseId === (string)$wh->warehouse_id ? 'selected' : '' }}>
+                                                {{ $wh->warehouse_name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-600 mb-1" for="product-stock_status">Összkészlet állapota</label>
+                                    <select id="product-stock_status" name="stock_status" class="w-full border-gray-300 rounded-md shadow-sm text-sm">
+                                        <option value="">Minden állapot</option>
+                                        <option value="low" {{ $stockStatus === 'low' ? 'selected' : '' }}>Minimum alatt</option>
+                                        <option value="out" {{ $stockStatus === 'out' ? 'selected' : '' }}>Nincs kiadható (0 db)</option>
+                                        <option value="ok" {{ $stockStatus === 'ok' ? 'selected' : '' }}>Megfelelő készlet</option>
+                                    </select>
+                                </div>
+            </x-listing-toolbar>
+        </form>
                 @if($errors->any())
                     <div role="alert" class="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
                         Ellenőrizd a megadott szűrőket. <a class="underline" href="{{ route('products.index') }}">Szűrők visszaállítása</a>
@@ -221,59 +155,26 @@
                     </div>
                 @endif
 
-                <!-- 3. ODOO-STÍLUSÚ AKTÍV SZŰRŐ CÍMKÉK (Search Facets) -->
-                @if($search || $categoryId || $warehouseId || $stockStatus)
-                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100 text-xs">
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            <span class="text-gray-400 font-semibold mr-1">Aktív szűrők:</span>
 
-                            @if($search)
-                                <span class="inline-flex items-center gap-1.5 bg-gray-100 text-gray-800 px-2.5 py-1 rounded-md border border-gray-300 font-medium">
-                                    🔍 "{{ $search }}"
-                                    <a href="{{ request()->fullUrlWithQuery(['page' => null, 'search' => null]) }}" class="text-gray-500 hover:text-red-600 font-bold">✕</a>
-                                </span>
-                            @endif
-
-                            @if($selectedCategoryObj)
-                                <span class="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-800 px-2.5 py-1 rounded-md border border-indigo-200 font-medium">
-                                    {{ $selectedCategoryObj->category_name }}
-                                    <a href="{{ request()->fullUrlWithQuery(['page' => null, 'category_id' => null]) }}" class="text-indigo-500 hover:text-red-600 font-bold">✕</a>
-                                </span>
-                            @endif
-
-                            @if($selectedWarehouseObj)
-                                <span class="inline-flex items-center gap-1.5 bg-blue-50 text-blue-800 px-2.5 py-1 rounded-md border border-blue-200 font-medium">
-                                    {{ $selectedWarehouseObj->warehouse_name }}
-                                    <a href="{{ request()->fullUrlWithQuery(['page' => null, 'warehouse_id' => null]) }}" class="text-blue-500 hover:text-red-600 font-bold">✕</a>
-                                </span>
-                            @endif
-
-                            @if($stockStatus)
-                                <span class="inline-flex items-center gap-1.5 bg-amber-50 text-amber-800 px-2.5 py-1 rounded-md border border-amber-200 font-medium">
-                                    {{ $stockStatus === 'low' ? 'Kritikus hiány' : ($stockStatus === 'out' ? 'Nincs kiadható (0 db)' : 'Megfelelő készlet') }}
-                                    <a href="{{ request()->fullUrlWithQuery(['page' => null, 'stock_status' => null]) }}" class="text-amber-600 hover:text-red-600 font-bold">✕</a>
-                                </span>
-                            @endif
-                        </div>
-
-                        <a href="{{ route('products.index') }}" class="text-red-600 hover:text-red-800 font-semibold hover:underline">
-                            Összes visszaállítása
-                        </a>
-                    </div>
-                @endif
-            </div>
         </div>
-
         <!-- TARTALMI RÉSZ -->
         <div class="py-4">
             <div class="app-page ">
 
                 @php
+                    $sortUrl = function (string $field) use ($filters, $sortBy, $sortDir) {
+                        $next = ['page' => null, 'sort_by' => $field, 'sort_dir' => $sortBy === $field && $sortDir === 'asc' ? 'desc' : 'asc'];
+                        if (($filters['then_by'] ?? null) === $field) {
+                            $next['then_by'] = $next['then_dir'] = null;
+                        }
+                        return request()->fullUrlWithQuery($next);
+                    };
                     $pageTotalQty = 0;
                     $pageTotalAvailable = 0;
                     $pageTotalQuarantined = 0;
                     $pageTotalValue = 0;
                 @endphp
+
 
                 <!-- A) TÁBLÁZATOS (LISTA) NÉZET -->
                 <div data-listing-table class="bg-white shadow-sm sm:rounded-lg border border-gray-200">
@@ -281,28 +182,28 @@
                         <table class="w-full text-sm text-left text-gray-600">
                             <thead class="text-xs text-gray-700 uppercase bg-gray-100 border-b border-gray-200">
                                 <tr>
-                                    <th data-listing-column="sku" x-show="columnVisible('sku')" scope="col" class="px-5 py-3.5">
-                                        <a href="{{ request()->fullUrlWithQuery(['page' => null, 'sort_by' => 'sku', 'sort_dir' => ($sortBy == 'sku' && $sortDir == 'asc') ? 'desc' : 'asc']) }}" class="flex items-center gap-1 hover:text-gray-900">
+                                    <th data-listing-column="sku" x-show="columnVisible('sku')" scope="col" aria-sort="{{ $sortBy === 'sku' ? ($sortDir === 'asc' ? 'ascending' : 'descending') : 'none' }}" class="px-5 py-3.5">
+                                        <a href="{{ $sortUrl('sku') }}" class="flex items-center gap-1 hover:text-gray-900">
                                             Cikkszám
-                                            <span class="{{ $sortBy == 'sku' ? 'text-blue-600 font-bold' : 'text-gray-400' }}">{{ $sortBy == 'sku' ? ($sortDir == 'asc' ? '↑' : '↓') : '↕' }}</span>
+                                            <span class="{{ $sortBy == 'sku' ? 'text-indigo-700 font-bold' : 'text-gray-400' }}">{{ $sortBy == 'sku' ? ($sortDir == 'asc' ? '↑' : '↓') : '↕' }}</span>
                                         </a>
                                     </th>
 
-                                    <th data-listing-column="product_name" x-show="columnVisible('product_name')" scope="col" class="px-5 py-3.5">
-                                        <a href="{{ request()->fullUrlWithQuery(['page' => null, 'sort_by' => 'product_name', 'sort_dir' => ($sortBy == 'product_name' && $sortDir == 'asc') ? 'desc' : 'asc']) }}" class="flex items-center gap-1 hover:text-gray-900">
+                                    <th data-listing-column="product_name" x-show="columnVisible('product_name')" scope="col" aria-sort="{{ $sortBy === 'product_name' ? ($sortDir === 'asc' ? 'ascending' : 'descending') : 'none' }}" class="px-5 py-3.5">
+                                        <a href="{{ $sortUrl('product_name') }}" class="flex items-center gap-1 hover:text-gray-900">
                                             Terméknév
-                                            <span class="{{ $sortBy == 'product_name' ? 'text-blue-600 font-bold' : 'text-gray-400' }}">{{ $sortBy == 'product_name' ? ($sortDir == 'asc' ? '↑' : '↓') : '↕' }}</span>
+                                            <span class="{{ $sortBy == 'product_name' ? 'text-indigo-700 font-bold' : 'text-gray-400' }}">{{ $sortBy == 'product_name' ? ($sortDir == 'asc' ? '↑' : '↓') : '↕' }}</span>
                                         </a>
                                     </th>
 
-                                    <th data-listing-column="category" x-show="columnVisible('category')" scope="col" class="px-5 py-3.5">
-                                        <a href="{{ request()->fullUrlWithQuery(['page' => null, 'sort_by' => 'category_name', 'sort_dir' => ($sortBy == 'category_name' && $sortDir == 'asc') ? 'desc' : 'asc']) }}" class="flex items-center gap-1 hover:text-gray-900">
+                                    <th data-listing-column="category" x-show="columnVisible('category')" scope="col" aria-sort="{{ $sortBy === 'category_name' ? ($sortDir === 'asc' ? 'ascending' : 'descending') : 'none' }}" class="px-5 py-3.5">
+                                        <a href="{{ $sortUrl('category_name') }}" class="flex items-center gap-1 hover:text-gray-900">
                                             Kategória
-                                            <span class="{{ $sortBy == 'category_name' ? 'text-blue-600 font-bold' : 'text-gray-400' }}">{{ $sortBy == 'category_name' ? ($sortDir == 'asc' ? '↑' : '↓') : '↕' }}</span>
+                                            <span class="{{ $sortBy == 'category_name' ? 'text-indigo-700 font-bold' : 'text-gray-400' }}">{{ $sortBy == 'category_name' ? ($sortDir == 'asc' ? '↑' : '↓') : '↕' }}</span>
                                         </a>
                                     </th>
 
-                                    <th data-listing-column="stock" x-show="columnVisible('stock')" scope="col" class="px-5 py-3.5 relative"
+                                    <th data-listing-column="stock" x-show="columnVisible('stock')" scope="col" aria-sort="{{ $sortBy === 'total_stock' ? ($sortDir === 'asc' ? 'ascending' : 'descending') : 'none' }}" class="px-5 py-3.5 relative"
                                         x-data="{ helpOpen: false, helpPinned: false }"
                                         @mouseenter="helpOpen = true" @mouseleave="if (!helpPinned) helpOpen = false"
                                         @focusin="if ($event.target.matches(':focus-visible')) helpOpen = true"
@@ -310,10 +211,10 @@
                                         @click.outside="helpOpen = false; helpPinned = false"
                                         @keydown.escape.stop="helpOpen = false; helpPinned = false">
                                         <div class="flex items-center gap-1.5">
-                                            <a href="{{ request()->fullUrlWithQuery(['page' => null, 'sort_by' => 'total_stock', 'sort_dir' => ($sortBy == 'total_stock' && $sortDir == 'asc') ? 'desc' : 'asc']) }}"
+                                            <a href="{{ $sortUrl('total_stock') }}"
                                                 aria-describedby="total-stock-help" class="flex items-center gap-1 hover:text-gray-900">
                                                 Összkészlet
-                                                <span class="{{ $sortBy == 'total_stock' ? 'text-blue-600 font-bold' : 'text-gray-400' }}">{{ $sortBy == 'total_stock' ? ($sortDir == 'asc' ? '↑' : '↓') : '↕' }}</span>
+                                                <span class="{{ $sortBy == 'total_stock' ? 'text-indigo-700 font-bold' : 'text-gray-400' }}">{{ $sortBy == 'total_stock' ? ($sortDir == 'asc' ? '↑' : '↓') : '↕' }}</span>
                                             </a>
                                             <button type="button" @click.stop="helpPinned = !helpPinned; helpOpen = helpPinned"
                                                 :aria-expanded="helpOpen" aria-controls="total-stock-help" aria-label="Az összkészlet értelmezése"
@@ -325,20 +226,20 @@
                                         </div>
                                     </th>
 
-                                    <th data-listing-column="price" x-show="columnVisible('price')" scope="col" class="px-5 py-3.5 text-right">
-                                        <a href="{{ request()->fullUrlWithQuery(['page' => null, 'sort_by' => 'price', 'sort_dir' => ($sortBy == 'price' && $sortDir == 'asc') ? 'desc' : 'asc']) }}" class="flex items-center justify-end gap-1 hover:text-gray-900">
+                                    <th data-listing-column="price" x-show="columnVisible('price')" scope="col" aria-sort="{{ $sortBy === 'price' ? ($sortDir === 'asc' ? 'ascending' : 'descending') : 'none' }}" class="px-5 py-3.5 text-right">
+                                        <a href="{{ $sortUrl('price') }}" class="flex items-center justify-end gap-1 hover:text-gray-900">
                                             Egységár
-                                            <span class="{{ $sortBy == 'price' ? 'text-blue-600 font-bold' : 'text-gray-400' }}">{{ $sortBy == 'price' ? ($sortDir == 'asc' ? '↑' : '↓') : '↕' }}</span>
+                                            <span class="{{ $sortBy == 'price' ? 'text-indigo-700 font-bold' : 'text-gray-400' }}">{{ $sortBy == 'price' ? ($sortDir == 'asc' ? '↑' : '↓') : '↕' }}</span>
                                         </a>
                                     </th>
 
-                                    <th data-listing-column="value" x-show="columnVisible('value')" scope="col" class="px-5 py-3.5 text-right">
-                                        <a href="{{ request()->fullUrlWithQuery(['page' => null, 'sort_by' => 'stock_value', 'sort_dir' => ($sortBy === 'stock_value' && $sortDir === 'asc') ? 'desc' : 'asc']) }}" class="inline-flex items-center gap-1 hover:text-gray-900">
+                                    <th data-listing-column="value" x-show="columnVisible('value')" scope="col" aria-sort="{{ $sortBy === 'stock_value' ? ($sortDir === 'asc' ? 'ascending' : 'descending') : 'none' }}" class="px-5 py-3.5 text-right">
+                                        <a href="{{ $sortUrl('stock_value') }}" class="inline-flex items-center gap-1 hover:text-gray-900">
                                             Készletérték <span class="{{ $sortBy === 'stock_value' ? 'text-indigo-600' : 'text-gray-400' }}">{{ $sortBy === 'stock_value' ? ($sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span>
                                         </a>
                                     </th>
 
-                                    <th data-listing-column="actions" x-show="columnVisible('actions')" scope="col" class="px-5 py-3.5 text-right"><span class="sr-only">Műveletek</span><x-listing-columns /></th>
+                                    <x-listing-column-heading actions />
                                 </tr>
                             </thead>
                             <tbody>
@@ -357,12 +258,18 @@
                                         $pageTotalQuarantined += $totalQuarantined;
                                         $pageTotalValue += $stockValue;
                                     @endphp
-                                    <tr data-product-id="{{ $product->product_id }}" class="bg-white border-b hover:bg-indigo-50/40 transition">
+                                    <tr data-product-id="{{ $product->product_id }}" class="bg-white border-b align-top hover:bg-indigo-50/40 transition">
                                         <td data-listing-column="sku" x-show="columnVisible('sku')" class="px-5 py-3.5 font-mono font-normal text-gray-600 whitespace-nowrap">
                                             {{ $product->sku }}
                                         </td>
-                                        <td data-listing-column="product_name" x-show="columnVisible('product_name')" class="px-5 py-3.5 font-semibold text-gray-900">
-                                            {{ $product->product_name }}
+                                        <td data-listing-column="product_name" x-show="columnVisible('product_name')" class="px-5 py-3.5 font-semibold text-gray-900 [overflow-wrap:anywhere]">
+                                            <a class="hover:text-indigo-700 hover:underline" href="{{ route('products.show', ['product' => $product, 'context' => $context]) }}">{{ $product->product_name }}</a>
+                                            @if($stockWarning || $totalQuarantined > 0)
+                                                <p x-cloak x-show="!columnVisible('stock')" class="mt-1 text-xs font-medium text-amber-800">
+                                                    {{ $totalStock === 0 ? 'Kifogyott' : ($totalAvailable === 0 ? 'Nem kiadható' : ($isLow ? 'Minimum alatt' : '')) }}
+                                                    @if($totalQuarantined > 0)<span class="block">Elkülönítve {{ $totalQuarantined }} db</span>@endif
+                                                </p>
+                                            @endif
                                         </td>
                                         <td data-listing-column="category" x-show="columnVisible('category')" class="px-5 py-3.5">
                                             @if($product->category && $product->category->parent)
@@ -418,15 +325,8 @@
                                             {{ number_format($stockValue, 0, ',', ' ') }} Ft
                                         </td>
 
-                                        <td data-listing-column="actions" x-show="columnVisible('actions')" class="px-5 py-3.5 text-right whitespace-nowrap">
-                                            <div class="inline-flex items-center gap-3">
-                                                <a href="{{ route('products.edit', $product) }}" class="font-semibold text-blue-600 hover:underline">Szerkesztés</a>
-                                                <form action="{{ route('products.destroy', $product) }}" method="POST" class="inline" onsubmit="return confirm('Biztosan törölni szeretnéd ezt a terméket?');">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="font-semibold text-red-600 hover:underline">Törlés</button>
-                                                </form>
-                                            </div>
+                                        <td data-listing-column="actions" x-show="columnVisible('actions')" class="px-1 py-2">
+                                            @include('products.actions', ['variant' => 'table'])
                                         </td>
                                     </tr>
                                 @empty
@@ -449,7 +349,7 @@
                                         <td data-listing-column="stock" x-show="columnVisible('stock')" class="px-5 py-3 text-indigo-700">{{ number_format($pageTotalQty, 0, ',', ' ') }} db @if($pageTotalQuarantined > 0)<p class="mt-1 max-w-xs whitespace-normal text-[11px] font-normal text-gray-500">Kiadható: {{ number_format($pageTotalAvailable, 0, ',', ' ') }} db · Elkülönítve: {{ number_format($pageTotalQuarantined, 0, ',', ' ') }} db</p>@endif</td>
                                         <td data-listing-column="price" x-show="columnVisible('price')" class="px-5 py-3"></td>
                                         <td data-listing-column="value" x-show="columnVisible('value')" class="px-5 py-3 text-right text-indigo-700">{{ number_format($pageTotalValue, 0, ',', ' ') }} Ft</td>
-                                        <td data-listing-column="actions" x-show="columnVisible('actions')" class="px-5 py-3"></td>
+                                        <td data-listing-column="actions" x-show="columnVisible('actions')" class="px-1 py-2"></td>
                                     </tr>
                                 </tfoot>
                             @endif
@@ -471,22 +371,25 @@
                         <div data-product-id="{{ $product->product_id }}" class="bg-white rounded-lg shadow-sm border {{ $stockWarning ? 'border-l-4 border-l-red-500 border-gray-200' : 'border-gray-200' }} p-4 flex flex-col justify-between hover:shadow-md transition">
                             <div>
                                 <div class="flex flex-wrap justify-between items-start gap-2 mb-2">
-                                    <span class="font-mono text-xs font-bold bg-gray-100 text-gray-800 px-2 py-0.5 rounded border">
+                                    <span data-listing-column="sku" x-show="columnVisible('sku')" class="font-mono text-xs font-bold bg-gray-100 text-gray-800 px-2 py-0.5 rounded border">
                                         {{ $product->sku }}
                                     </span>
-                                    <span class="text-xs font-bold px-2 py-0.5 rounded {{ $stockWarning ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800' }}">
+                                    <span data-listing-column="stock" x-show="columnVisible('stock') || @js($stockWarning)" class="text-xs font-bold px-2 py-0.5 rounded {{ $stockWarning ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800' }}">
                                         {{ $totalStock === 0 ? 'Kifogyott: ' : ($totalAvailable === 0 ? 'Nem kiadható: ' : ($isLow ? 'Minimum alatt: ' : 'Készlet: ')) }}{{ $totalStock }} db (Min: {{ $effectiveMin }})
                                     </span>
                                 </div>
 
                                 @if($totalQuarantined > 0)<p class="mb-2 text-xs text-gray-500">Kiadható: {{ number_format($totalAvailable, 0, ',', ' ') }} db · <a href="{{ route('quality-returns.index', ['status' => 'open', 'product_id' => $product->product_id]) }}" data-quality-link class="font-medium text-indigo-600 underline hover:text-indigo-800">Elkülönítve: {{ number_format($totalQuarantined, 0, ',', ' ') }} db</a></p>@endif
-                                <h3 class="font-semibold text-gray-900 text-base mb-1">{{ $product->product_name }}</h3>
-                                <p class="text-xs text-gray-500 mb-3 leading-relaxed">
+                                <div class="mb-1 flex items-start justify-between gap-2">
+                                    <h3 class="min-w-0 font-semibold text-gray-900"><a class="hover:text-indigo-700 hover:underline" href="{{ route('products.show', ['product' => $product, 'context' => $context]) }}">{{ $product->product_name }}</a></h3>
+                                    @include('products.actions', ['variant' => 'card'])
+                                </div>
+                                <p data-listing-column="category" x-show="columnVisible('category')" class="text-xs text-gray-500 mb-3 leading-relaxed">
                                     {{ optional(optional($product->category)->parent)->category_name ? $product->category->parent->category_name . ' ➔ ' : '' }}{{ optional($product->category)->category_name }}
                                 </p>
 
                                 <!-- Raktári bontás a kártyán -->
-                                <details class="bg-gray-50 rounded-md p-2.5 text-xs space-y-2 border border-gray-100 mb-3">
+                                <details data-listing-column="stock" x-show="columnVisible('stock')" class="bg-gray-50 rounded-md p-2.5 text-xs space-y-2 border border-gray-100 mb-3">
                                     <summary class="cursor-pointer font-medium text-gray-600">Raktári eloszlás · {{ $product->stocks->count() }} raktár</summary>
                                     @forelse($product->stocks as $st)
                                         <div>
@@ -503,17 +406,13 @@
                             </div>
 
                             <div class="flex items-center justify-between pt-3 border-t border-gray-100">
-                                <div>
+                                <div data-listing-column="price" x-show="columnVisible('price')">
                                     <span class="text-xs text-gray-400 block">Egységár</span>
                                     <span class="font-bold text-gray-900 text-sm">{{ number_format($product->price, 0, ',', ' ') }} Ft</span>
                                 </div>
-                                <div class="flex items-center gap-3 text-xs">
-                                    <a href="{{ route('products.edit', $product) }}" class="font-semibold text-blue-600 hover:underline">Szerkesztés</a>
-                                    <form action="{{ route('products.destroy', $product) }}" method="POST" onsubmit="return confirm('Biztosan törölni szeretnéd ezt a terméket?');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="font-semibold text-red-600 hover:underline">Törlés</button>
-                                    </form>
+                                <div data-listing-column="value" x-show="columnVisible('value')" class="text-right">
+                                    <span class="block text-xs text-gray-500">Készletérték</span>
+                                    <span class="text-sm font-bold text-gray-900">{{ number_format($totalStock * $product->price, 0, ',', ' ') }} Ft</span>
                                 </div>
                             </div>
                         </div>
@@ -525,19 +424,7 @@
                     @endforelse
                 </div>
 
-                <!-- Közös lábléc a táblázatos és kártyás nézethez; egyetlen oldalnál is látható. -->
-                <div id="product-list-footer" class="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-                    <div class="flex flex-wrap items-center gap-3 text-sm text-gray-600">
-                        <p aria-live="polite">{{ $products->firstItem() ?? 0 }}–{{ $products->lastItem() ?? 0 }} / {{ $products->total() }} találat</p>
-                        <label for="product-per-page" class="sr-only">Találatok oldalanként</label>
-                        <select id="product-per-page" name="per_page" form="product-filters" onchange="this.form.requestSubmit()" class="rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                            @foreach([10, 25, 50, 100] as $size)
-                                <option value="{{ $size }}" @selected($perPage === $size)>{{ $size }} / oldal</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    {{ $products->onEachSide(1)->links('pagination.inventory') }}
-                </div>
+                <x-listing-footer :rows="$products" form="product-filters" select-id="product-per-page" :sizes="[10, 25, 50, 100]" id="product-list-footer" class="mt-4" />
 
             </div>
         </div>

@@ -1,3 +1,4 @@
+import { openFilters, applyFilters } from './listing-controls';
 import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -41,8 +42,9 @@ test('stock and movement screens separate the protected receipt from direct issu
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
         await page.goto('/movements?' + params);
+        await openFilters(page);
         await page.getByLabel('Mozgás eredete', { exact: true }).selectOption('shipment_receipt');
-        await page.getByRole('button', { name: 'Szűrés alkalmazása', exact: true }).click();
+        await applyFilters(page);
         await expect(page).toHaveURL(url => url.searchParams.get('origin') === 'shipment_receipt');
         const movement = page.locator('[data-movement-id]').filter({ visible: true });
         await expect(movement).toHaveCount(1);

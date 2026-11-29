@@ -83,7 +83,8 @@ test('pallet capacity is reserved and received, and shipment drafts retain the s
 
     await page.goto(transfersUrl);
     const row = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'Alpha teszttermék', exact: true }) }).first();
-    await row.getByRole('button', { name: 'Átvétel', exact: true }).click();
+    await row.getByRole('button', { name: /^Műveletek:/ }).click();
+    await row.getByRole('menuitem', { name: 'Átvétel', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Az átvétel rögzítve');
     await page.goto(locationUrl);
     await expect(capacity).toContainText('2 használt · 0 lefoglalt');

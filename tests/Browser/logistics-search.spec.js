@@ -1,3 +1,4 @@
+import { openFilters, applyFilters, sortList } from './listing-controls';
 import { test, expect } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -13,9 +14,11 @@ for (const config of [
 ]) {
     test(config.path+' search suggestions select an exact product and keep current filter edits', async ({ page }) => {
         await page.goto(config.path+'?search=old&product_id=2&status='+config.status+'&per_page=25&page=2&sort_by=created_at&sort_dir=asc&date_from=2020-01-01&date_to=2099-12-31');
+        await openFilters(page);
         await page.getByLabel(config.originLabel,{exact:true}).selectOption('1');
         await page.getByLabel('Állapot',{exact:true}).selectOption('completed');
         await page.getByLabel('Dátumtól',{exact:true}).fill('2021-01-01');
+        await applyFilters(page);
         const search=page.getByRole('combobox',{name:config.label,exact:true});
         await search.fill('alpha');
         const suggestions=page.getByRole('listbox',{name:'Kereső termékjavaslatai',exact:true});
@@ -28,6 +31,7 @@ for (const config of [
         const params=new URL(page.url()).searchParams;
         for (const [key,value] of Object.entries({product_id:'1',[config.origin]:'1',status:'completed',per_page:'25',sort_by:'created_at',sort_dir:'asc',date_from:'2021-01-01',date_to:'2099-12-31'})) expect(params.get(key)).toBe(value);
         expect(params.has('search')).toBe(false); expect(params.has('page')).toBe(false);
+        await openFilters(page);
         await expect(page.getByRole('combobox',{name:'Termék',exact:true})).toHaveValue('Alpha teszttermék (ALPHA-001)');
     });
 

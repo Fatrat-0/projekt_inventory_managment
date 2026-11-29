@@ -34,6 +34,13 @@ class ProfileUpdateRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['current_password.*' => 'Az e-mail-cím módosításához add meg a jelenlegi jelszavadat.'];
+        return [
+            'name.required' => 'Add meg a nevedet.',
+            'name.*' => 'A név legfeljebb 255 karakteres szöveg lehet.',
+            'email.required' => 'Add meg az e-mail-címedet.',
+            'email.unique' => 'Ez az e-mail-cím már használatban van.',
+            'email.*' => 'Adj meg érvényes, kisbetűs e-mail-címet, legfeljebb 255 karakterrel.',
+            'current_password.*' => 'Az e-mail-cím módosításához add meg a jelenlegi jelszavadat.',
+        ];
     }
 }

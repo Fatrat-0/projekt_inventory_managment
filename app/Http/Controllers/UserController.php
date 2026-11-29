@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\{User, Warehouse, WarehouseMembership};
 use App\Services\UserAccess;
+use App\Support\{ListingReturnContext, ListingSort, ListingSuggestions};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -33,12 +34,11 @@ class UserController extends Controller
                     $fail('Válassz létező raktárat.');
                 }
             }],
-            'sort_by' => ['nullable', Rule::in(array_keys(self::SORTS))],
-            'sort_dir' => 'nullable|in:asc,desc',
+            ...ListingSort::rules(self::SORTS),
             'per_page' => 'nullable|in:10,25,50,100',
+            'page' => 'nullable|integer|min:1|max:2147483647',
         ]) + ['search' => null, 'role' => null, 'state' => null, 'warehouse' => null, 'sort_by' => null, 'sort_dir' => null, 'per_page' => null];
-        $filters['sort_by'] ??= 'created_at';
-        $filters['sort_dir'] ??= 'desc';
+        $filters = ListingSort::normalize($filters, self::SORTS, 'created_at');
         $filters['per_page'] = (int) ($filters['per_page'] ?? 10);
         $query = User::query()->select(['id', 'name', 'email', 'role', 'deactivated_at', 'created_at', 'lock_version', 'password_change_required'])
             ->withCount('warehouseMemberships as memberships_count')
@@ -54,12 +54,25 @@ class UserController extends Controller
         if ($filters['state'] === 'unassigned') $this->unassignedWorkers($query);
         if ($filters['warehouse'] === 'none') $query->doesntHave('warehouseMemberships');
         elseif ($filters['warehouse']) $query->whereHas('warehouseMemberships', fn ($q) => $q->where('warehouse_id', $filters['warehouse']));
-        if ($filters['sort_by'] === 'state') {
-            $query->orderByRaw('CASE WHEN deactivated_at IS NULL THEN 0 ELSE 1 END '.$filters['sort_dir']);
-        } else {
-            $query->orderBy($filters['sort_by'], $filters['sort_dir']);
+        if (ListingSuggestions::requested($request)) {
+            if (!ListingSuggestions::hasQuery($filters)) return ListingSuggestions::response();
+
+            return ListingSuggestions::response($query->reorder('name')->orderBy('id')->limit(9)->get(), fn (User $account) => [
+                'key' => 'user-'.$account->id, 'value' => $account->name, 'name' => $account->name, 'detail' => $account->email,
+            ]);
+        }
+        foreach (ListingSort::levels($filters, self::SORTS, 'created_at') as ['field' => $field, 'direction' => $direction]) {
+            if ($field === 'state') {
+                $query->orderByRaw('CASE WHEN deactivated_at IS NULL THEN 0 ELSE 1 END '.$direction);
+            } else {
+                if ($field === 'created_at') $query->orderByRaw('created_at IS NULL');
+                $query->orderBy($field, $direction);
+            }
         }
         $users = $query->orderBy('id', $filters['sort_dir'])->paginate($filters['per_page'])->withQueryString();
+        if ($request->integer('page', 1) > $users->lastPage()) {
+            return redirect()->route('users.index', array_replace($filters, ['page' => $users->lastPage() > 1 ? $users->lastPage() : null]));
+        }
         $totals = DB::table('users')->selectRaw('COUNT(*) AS total, COUNT(deactivated_at) AS inactive')->first();
         $totals->unassigned = $this->unassignedWorkers(User::query())->count();
         $warehouses = $this->warehouses();
@@ -73,6 +86,7 @@ class UserController extends Controller
 
         return $this->page('users.index', [
             'users' => $users, 'filters' => $filters, 'filterLabels' => $filterLabels, 'warehouses' => $warehouses, 'totals' => $totals,
+            'context' => $request->query() ? ListingReturnContext::encode('users.index', $filters) : '',
             'mailAvailable' => UserAccess::mailAvailable(), 'onlyUsableAdmin' => UserAccess::usableAdmins()->count() === 1,
         ]);
     }
@@ -107,7 +121,7 @@ class UserController extends Controller
             : 'A fiók létrejött. Az első belépéskor kötelező a jelszócsere.');
     }
 
-    public function show(User $user)
+    public function show(Request $request, User $user)
     {
         $user->load(['warehouseMemberships.warehouse:warehouse_id,warehouse_name', 'warehouseMemberships.roleAssignments']);
         $history = $user->accessEvents()->with('actor:id,name')->latest('id')->paginate(15)->fragment('jogosultsagi-elozmenyek');
@@ -117,25 +131,27 @@ class UserController extends Controller
 
         return $this->page('users.show', [
             'user' => $user, 'history' => $history, 'warehouseNames' => $warehouseNames,
+            'context' => ListingReturnContext::token($request->query('context')),
             'mailAvailable' => UserAccess::mailAvailable(), 'onlyUsableAdmin' => UserAccess::usableAdmins()->count() === 1,
         ]);
     }
 
-    public function edit(User $user)
+    public function edit(Request $request, User $user)
     {
-        return $this->form($user);
+        return $this->form($user, context: ListingReturnContext::token(old('context', $request->query('context'))));
     }
 
     public function update(Request $request, User $user, UserAccess $access)
     {
         $data = $this->validateAccount($request, $user);
         $actor = $request->user();
+        $context = ListingReturnContext::token($request->input('context'));
         try {
             $updated = $access->update($actor, $user, $data);
         } catch (ConflictHttpException $error) {
             if ($request->expectsJson()) throw $error;
-            $request->session()->flashInput($data);
-            return $this->form($user->refresh(), 409);
+            $request->session()->flashInput($data + ['context' => $context]);
+            return $this->form($user->refresh(), 409, $context);
         } catch (UniqueConstraintViolationException $error) {
             $this->duplicateEmail($data['email'], $error, $user);
         }
@@ -148,7 +164,7 @@ class UserController extends Controller
             return redirect()->route('login')->with('status', 'A fiók módosításai elmentve. Jelentkezz be újra.');
         }
 
-        return redirect()->route('users.show', $user)->with('success', $updated->wasChanged('lock_version')
+        return redirect()->route('users.show', ['user' => $user, 'context' => $context ?: null])->with('success', $updated->wasChanged('lock_version')
             ? 'A fiók módosításai elmentve.' : 'A fiók adatai változatlanok.');
     }
 
@@ -248,11 +264,11 @@ class UserController extends Controller
         throw $error;
     }
 
-    private function form(User $user, int $status = 200)
+    private function form(User $user, int $status = 200, string $context = '')
     {
         $user->load(['warehouseMemberships.warehouse:warehouse_id,warehouse_name', 'warehouseMemberships.roleAssignments']);
         return $this->page('users.create', [
-            'user' => $user, 'warehouses' => $this->warehouses(), 'mailAvailable' => UserAccess::mailAvailable(),
+            'user' => $user, 'warehouses' => $this->warehouses(), 'mailAvailable' => UserAccess::mailAvailable(), 'context' => $context,
             'lastUsableAdmin' => $user->isUsableAdministrator() && UserAccess::usableAdmins()->count() === 1,
         ], $status);
     }

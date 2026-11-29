@@ -8,22 +8,29 @@
         $link = 'inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600';
         $sorts = \App\Http\Controllers\WarehousePickingPageController::SORTS;
 
-        $columns = 'xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1.25fr)_minmax(0,1.15fr)_minmax(0,0.75fr)]';
+        $columns = \App\Support\ListingColumns::forRoute('warehouse-picking-pages');
+        $quantity = fn ($value) => number_format($value, 0, ',', ' ').' db';
+        $listContext = \App\Support\ListingReturnContext::encode('warehouse-picking-pages.index', array_replace($filters, ['page' => $tasks->currentPage()]));
+        $labels = [
+            'search' => $filters['search'] ?? null,
+            'warehouse_id' => $warehouses->firstWhere('warehouse_id', $filters['warehouse_id'] ?? null)?->warehouse_name,
+            'status' => ($filters['status'] ?? 'open') === 'all' ? 'Minden állapot' : ($statuses[$filters['status'] ?? 'open'] ?? null),
+        ];
     @endphp
-    <div class="app-page space-y-4 py-4" data-picking-task-list>
-        <x-page-toolbar title="Kitárolási feladatok" :count="$tasks->total()" unit="kitárolási feladat" />
+    <div data-standard-list data-listing-page="warehouse-picking-pages" x-data="listingView('warehouse-picking-pages')" :data-listing-view="viewMode"
+        @resize.window.debounce.100ms="updateDefaultView(); closeMenus(true)" class="app-page space-y-4 py-4" data-picking-task-list>
+        <x-listing-heading title="Kitárolási feladatok" :rows="$tasks" />
 
-        <form id="picking-filters" x-data method="get" action="{{ route('warehouse-picking-pages.index') }}" aria-label="Raktári feladatok szűrése"
-              class="relative rounded-lg border border-gray-200 bg-white p-4">
-
-            @if (isset($filters['per_page']))<input type="hidden" name="per_page" value="{{ $filters['per_page'] }}">@endif
-            <div class="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))_auto] xl:items-end">
-                <div class="min-w-0 sm:col-span-2 xl:col-span-1">
+        <form id="picking-filters" x-data method="get" action="{{ route('warehouse-picking-pages.index') }}" aria-label="Raktári feladatok szűrése">
+            <x-listing-toolbar form="picking-filters" :$sorts :$filters :$labels :$columns>
+                <x-slot:search>
+                    <div class="min-w-0 sm:col-span-2 xl:col-span-1">
                     <label for="task-search" class="block text-xs font-medium text-gray-700">Keresés</label>
                     <x-listing-search :endpoint="route('warehouse-picking-pages.index')" :query="$filters['search'] ?? ''"
                         id="task-search" label="Keresés" placeholder="Termék, SKU, igényazonosító…"
                         selection-hint="Enter: a kijelölt javaslatra keresés" input-class="min-h-11" class="mt-1" />
                 </div>
+                </x-slot:search>
                 <div class="min-w-0">
                     <label for="task-status" class="block text-xs font-medium text-gray-700">Állapot</label>
                     <select id="task-status" name="status" class="{{ $field }}">
@@ -43,14 +50,7 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="flex flex-wrap items-center gap-2 sm:col-span-2 xl:col-span-1">
-                    <x-primary-button class="min-h-11">Szűrés</x-primary-button>
-                    <x-listing-sort :sorts="$sorts" :filters="$filters" form="picking-filters" />
-                    @if ($filtered || $filterErrors->any())
-                        <a href="{{ route('warehouse-picking-pages.index') }}" class="{{ $link }}">Szűrők törlése</a>
-                    @endif
-                </div>
-            </div>
+            </x-listing-toolbar>
             @if ($filterErrors->any())
                 <ul role="alert" class="mt-3 list-inside list-disc text-sm text-red-700">
                     @foreach ($filterErrors->all() as $message)<li>{{ $message }}</li>@endforeach
@@ -58,49 +58,32 @@
             @endif
         </form>
 
-        @if ($tasks->isEmpty())
-            <div class="rounded-lg border border-gray-200 bg-white p-6 text-center text-sm text-gray-700" role="status">
-                {{ $filtered ? 'Nincs a szűrésnek megfelelő kitárolási feladat.' : 'Nincs nyitott kitárolási feladat a raktáraidban.' }}
-                @if ($tasks->total())<a href="{{ $tasks->url(1) }}" class="{{ $link }}">Első oldal</a>@endif
-            </div>
-        @else
-
-            <div role="table" aria-label="Kitárolási feladatok" class="min-w-0 rounded-lg border border-gray-200 bg-white text-sm">
-                <div role="row" class="hidden {{ $columns }} gap-4 rounded-t-lg border-b border-gray-200 bg-gray-50 px-3 py-2 text-xs font-semibold text-gray-700 xl:grid">
-                    <span role="columnheader" class="min-w-0 py-1">Igény és termék</span>
-                    <span role="columnheader" class="min-w-0 py-1">Útvonal</span>
-                    <span role="columnheader" class="min-w-0 py-1">Mennyiségek</span>
-                    <span role="columnheader" class="min-w-0 py-1">Állapot és prioritás</span>
+        @php
+            $records = $tasks->map(function ($task) use ($statuses, $styles, $priorities, $quantity, $listContext) {
+                $intent = $task->intent;
+                return [
+                    'id' => $task->id,
+                    'links' => ['reference' => route('warehouse-picking-pages.show', ['transferIntent' => $intent, 'task' => $task->id, 'list_context' => $listContext])],
+                    'badges' => ['status' => $styles[$task->status], 'priority' => $intent->priority === 'normal' ? '' : 'bg-red-50 text-red-800'],
+                    'values' => [
+                        'reference' => $intent->reference, 'product_name' => $intent->product->product_name, 'sku' => $intent->product->sku,
+                        'from_warehouse' => $intent->fromWarehouse->warehouse_name, 'to_warehouse' => $intent->toWarehouse->warehouse_name,
+                        'expected_quantity' => $quantity($task->expected_quantity), 'staged_quantity' => $quantity($task->staged_quantity),
+                        'remaining_quantity' => $quantity(max(0, $task->expected_quantity - $task->staged_quantity)),
+                        'status' => $statuses[$task->status], 'priority' => $priorities[$intent->priority].' prioritás',
+                    ],
+                ];
+            });
+        @endphp
+        <x-listing-results :$records :$sorts :$filters :$columns label="Kitárolási feladatok">
+            <x-slot:empty>
+                <div class="rounded-lg border border-gray-200 bg-white p-6 text-center text-sm text-gray-700" role="status">
+                    {{ $filtered ? 'Nincs a szűrésnek megfelelő kitárolási feladat.' : 'Nincs nyitott kitárolási feladat a raktáraidban.' }}
+                    @if ($tasks->total())<a href="{{ $tasks->url(1) }}" class="{{ $link }}">Első oldal</a>@endif
                 </div>
-                <div role="rowgroup" class="divide-y divide-gray-200">
-                    @foreach ($tasks as $task)
-                        @php($intent = $task->intent)
-                        <div role="row" class="grid min-w-0 gap-3 px-4 py-3 sm:grid-cols-2 {{ $columns }} xl:items-start xl:gap-4">
-                            <div role="cell" class="min-w-0 [overflow-wrap:anywhere]">
-                                <a href="{{ route('warehouse-picking-pages.show', ['transferIntent' => $intent, 'task' => $task->id]) }}"
-                                   class="inline-flex min-h-10 max-w-full items-center rounded font-mono text-xs font-semibold text-indigo-700 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">{{ $intent->reference }}</a>
-                                <p class="font-semibold text-gray-900">{{ $intent->product->product_name }}</p>
-                                <p class="text-xs text-gray-600">{{ $intent->product->sku }}</p>
-                            </div>
-                            <div role="cell" class="min-w-0 text-gray-800 [overflow-wrap:anywhere]">
-                                <p><span class="text-xs text-gray-600">Innen</span> {{ $intent->fromWarehouse->warehouse_name }}</p>
-                                <p><span class="text-xs text-gray-600">Ide</span> {{ $intent->toWarehouse->warehouse_name }}</p>
-                            </div>
-                            <div role="cell" class="min-w-0 text-xs leading-5 text-gray-700">
-                                <p>Kért <span class="font-medium text-gray-900">{{ number_format($task->expected_quantity, 0, ',', ' ') }} db</span></p>
-                                <p>Kitárolva <span class="font-medium text-gray-900">{{ number_format($task->staged_quantity, 0, ',', ' ') }} db</span></p>
-                                <p>Hátralévő <span class="font-semibold text-gray-900">{{ number_format(max(0, $task->expected_quantity - $task->staged_quantity), 0, ',', ' ') }} db</span></p>
-                            </div>
-                            <div role="cell" class="min-w-0">
-                                <span class="inline-flex rounded-md px-2 py-1 text-xs font-semibold {{ $styles[$task->status] }}">{{ $statuses[$task->status] }}</span>
-                                <p class="mt-1 text-xs text-gray-700">{{ $priorities[$intent->priority] }} prioritás</p>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-        @endif
+            </x-slot:empty>
+        </x-listing-results>
 
-        @if ($tasks->hasPages()){{ $tasks->links('pagination.inventory') }}@endif
+        <x-listing-footer :rows="$tasks" form="picking-filters" select-id="picking-filters-size" :sizes="[10, 15, 20, 25, 50, 100]" />
     </div>
 </x-warehouse-task-layout>

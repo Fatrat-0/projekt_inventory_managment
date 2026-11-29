@@ -1,11 +1,11 @@
-@props(['warehouse' => null, 'context' => '', 'detailContext' => ''])
+@props(['warehouse' => null, 'context' => '', 'detailContext' => '', 'storageContext' => ''])
 @inject('relocationPolicy', \App\Policies\WarehouseRelocationPolicy::class)
 
 <x-app-layout>
     @if($warehouse)
         <x-slot:pageActions>
             @php
-                $params = array_filter(['warehouse' => $warehouse, 'context' => $context, 'detail_context' => $detailContext]);
+                $params = array_filter(['warehouse' => $warehouse, 'context' => $context, 'detail_context' => $detailContext, 'storage_context' => $storageContext]);
                 $canManage = in_array(auth()->user()->role, ['admin', 'manager'], true);
                 $overview = $canManage
                     ? \App\Support\WarehouseStockContext::url($warehouse, $detailContext, $context, jumpToStock: false)
@@ -13,7 +13,7 @@
             @endphp
             <nav aria-label="Raktári nézetek" class="flex flex-wrap items-center gap-1">
                 <x-topbar-action :href="$overview" :label="$canManage ? 'Raktári áttekintés' : 'Raktári készlet'" :short-label="$canManage ? 'Áttekintés' : 'Készlet'" icon="warehouse" :current="request()->routeIs('warehouses.show')" />
-                <x-topbar-action :href="route('warehouses.locations.index', $params)" label="Tárhelyek és kapacitás" short-label="Tárhelyek" icon="layers" :current="request()->routeIs('warehouses.locations.*', 'warehouses.storage-systems.*')" />
+                <x-topbar-action :href="\App\Support\WarehouseStorageContext::url($warehouse, $storageContext, \Illuminate\Support\Arr::except($params, ['warehouse', 'storage_context']))" label="Tárhelyek és kapacitás" short-label="Tárhelyek" icon="layers" :current="request()->routeIs('warehouses.locations.*', 'warehouses.storage-systems.*')" />
                 <x-topbar-action :href="route('warehouses.floor-plan.show', $params)" label="Raktári tervrajz" short-label="Tervrajz" icon="grid" :current="request()->routeIs('warehouses.floor-plan.*')" />
                 @if($relocationPolicy->canAccessWarehouse(auth()->user(), (int) $warehouse->getKey()))
                     <x-topbar-action :href="route('warehouses.load-checks.index', $params)" label="Terhelésellenőrzések" short-label="Mérések" icon="document" :current="request()->routeIs('warehouses.load-checks.*')" />

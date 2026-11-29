@@ -1,5 +1,6 @@
 <x-warehouse-task-layout>
     @php
+        $backToTasks = \App\Support\ListingReturnContext::url('warehouse-picking-pages.index', request()->query('list_context'));
         $statuses = ['pending' => 'Várakozik', 'in_progress' => 'Folyamatban', 'picked' => 'Kitárolva', 'cancelled' => 'Visszavonva'];
         $config = [
             'snapshot' => $snapshot,

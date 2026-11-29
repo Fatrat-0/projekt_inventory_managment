@@ -1,3 +1,4 @@
+import { openFilters, applyFilters, sortList } from './listing-controls';
 import { test, expect } from '@playwright/test';
 
 async function createWarehouse(page, name, location = 'Budapest, Teszt utca 1.') {
@@ -24,7 +25,9 @@ test('warehouse search combines words across name and address, preserves literal
     await page.getByRole('button', { name: 'Keresés', exact: true }).click();
     await expect(page.locator('tbody tr')).toHaveCount(1);
     await expect(page.locator('tbody')).toContainText('Literal 100%_! raktár');
+    await openFilters(page);
     await page.getByLabel('Készlet', { exact: true }).selectOption('stocked');
+    await applyFilters(page);
     await expect(page).toHaveURL(url => url.searchParams.get('stock') === 'stocked');
     await expect(page.getByRole('status')).toContainText('Nincs a feltételeknek megfelelő raktár');
     await page.getByRole('link', { name: 'Szűrők törlése', exact: true }).click();
@@ -113,7 +116,7 @@ test('warehouse pagination and column sorting retain filters and fit mobile', as
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await expect(page.getByRole('article')).toHaveCount(16);
     await expect(page.getByRole('article').first().getByRole('button', { name: /^Műveletek:/ })).toBeVisible();
-    await page.getByLabel('Rendezés', { exact: true }).selectOption('total_quantity');
+    await sortList(page, 'total_quantity', 'asc');
     await expect(page).toHaveURL(url => url.searchParams.get('sort_by') === 'total_quantity');
     await expect(page.getByLabel('Készlet', { exact: true })).toHaveValue('empty');
     await page.screenshot({ path: 'tests/Browser/.runtime/warehouses-mobile.png', fullPage: true });
@@ -189,7 +192,9 @@ test('warehouse suggestions distinguish names by address, select exact IDs and c
     await createWarehouse(page, 'Dupla-ajánlat', 'Győr');
     await createWarehouse(page, 'Dupla-ajánlat', 'Debrecen');
     await page.goto('/warehouses?search=old&page=2&per_page=25&sort_by=location&sort_dir=desc');
+    await openFilters(page);
     await page.getByLabel('Készlet', { exact: true }).selectOption('empty');
+    await applyFilters(page);
     await expect(page).toHaveURL(url => url.searchParams.get('stock') === 'empty');
     const input = page.getByRole('combobox', { name: 'Raktárak keresése', exact: true });
     await input.fill('dupla gyor');
@@ -248,15 +253,21 @@ test('warehouse suggestions support multiword accents, keyboard choice, Escape, 
 
 test('changing stock alone refreshes the warehouse list and keeps search, sorting and page size', async ({ page }) => {
     await page.goto('/warehouses?search=Teszt&sort_by=location&sort_dir=desc&per_page=25&page=2');
+    await openFilters(page);
     await page.getByLabel('Készlet', { exact: true }).selectOption('stocked');
+    await applyFilters(page);
     await expect(page).toHaveURL(url => url.searchParams.get('stock') === 'stocked' && !url.searchParams.has('page'));
     let params = new URL(page.url()).searchParams;
     for (const [key, value] of Object.entries({ search: 'Teszt', sort_by: 'location', sort_dir: 'desc', per_page: '25' })) expect(params.get(key)).toBe(value);
     await expect(page.locator('tr[data-warehouse-id="1"]')).toBeVisible();
+    await openFilters(page);
     await page.getByLabel('Készlet', { exact: true }).selectOption('empty');
+    await applyFilters(page);
     await expect(page).toHaveURL(url => url.searchParams.get('stock') === 'empty');
     await expect(page.locator('tr[data-warehouse-id="1"]')).toHaveCount(0);
+    await openFilters(page);
     await page.getByLabel('Készlet', { exact: true }).selectOption('');
+    await applyFilters(page);
     await expect(page).toHaveURL(url => !url.searchParams.get('stock'));
     await expect(page.locator('tr[data-warehouse-id="1"]')).toBeVisible();
     params = new URL(page.url()).searchParams;

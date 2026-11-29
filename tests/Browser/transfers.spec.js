@@ -29,7 +29,8 @@ test('single transfer uses suggestions, stock lookup, replay protection and rece
     const stock = await page.request.get('/movements/stock?product_id=1&warehouse_id=1');
     expect((await stock.json()).quantity).toBe(before - 1);
     const row = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'Alpha teszttermék', exact: true }) }).first();
-    await row.getByRole('button', { name: 'Átvétel', exact: true }).click();
+    await row.getByRole('button', { name: /^Műveletek:/ }).click();
+    await row.getByRole('menuitem', { name: 'Átvétel', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Az átvétel rögzítve');
     const target = await page.request.get('/movements/stock?product_id=1&warehouse_id=2');
     expect((await target.json()).quantity).toBe(targetBefore + 1);

@@ -2,6 +2,8 @@
 
 namespace App\Queries;
 
+use App\Support\ListingSort;
+
 use App\Models\{InventoryTransfer, Product, Warehouse};
 use App\Models\User;
 use App\Policies\InventoryTransferPolicy;
@@ -21,13 +23,12 @@ class TransferListing
             'search' => 'nullable|string|max:200', 'status' => ['nullable', Rule::in(array_keys(InventoryTransfer::STATUSES))],
             'product_id' => 'nullable|integer|exists:products,product_id',
             'from_warehouse_id' => 'nullable|integer|exists:warehouses,warehouse_id', 'to_warehouse_id' => 'nullable|integer|exists:warehouses,warehouse_id',
-            'sort_by' => ['nullable', Rule::in(array_keys(self::SORTS))], 'sort_dir' => 'nullable|in:asc,desc',
+            ...ListingSort::rules(self::SORTS),
             'per_page' => ['nullable', 'integer', Rule::in([10,25,50,100])], 'page' => 'nullable|integer|min:1',
         ]);
         $this->filters = array_replace(array_fill_keys(['search', 'status', 'product_id', 'from_warehouse_id', 'to_warehouse_id', 'date_from', 'date_to'], null), $data);
         $this->filters['search'] = trim($data['search'] ?? '');
-        $this->filters['sort_by'] = $data['sort_by'] ?? 'created_at';
-        $this->filters['sort_dir'] = $data['sort_dir'] ?? 'desc';
+        $this->filters = ListingSort::normalize($this->filters, self::SORTS, 'created_at', 'desc');
         $this->filters['per_page'] = (int)($data['per_page'] ?? 10);
         unset($this->filters['page']);
     }
@@ -56,8 +57,12 @@ class TransferListing
                 if ($shipmentId !== null) $q->orWhereHas('shipmentItem.stop', fn($s) => $s->where('shipment_id', $shipmentId));
             });
         }
-        $sort = $f['sort_by'] === 'product_name' ? Product::select('product_name')->whereColumn('products.product_id', 'inventory_transfers.product_id') : 'inventory_transfers.'.$f['sort_by'];
-        return $query->orderBy($sort, $f['sort_dir'])->orderBy('inventory_transfers.id', $f['sort_dir']);
+        foreach (ListingSort::levels($this->filters, self::SORTS, 'created_at', 'desc') as ['field' => $field, 'direction' => $direction]) {
+            $sort = $field === 'product_name' ? Product::select('product_name')->whereColumn('products.product_id', 'inventory_transfers.product_id') : 'inventory_transfers.'.$field;
+            $query->orderBy($sort, $direction);
+        }
+
+        return $query->orderBy('inventory_transfers.id', $this->filters['sort_dir']);
     }
     public function labels(): array
     {

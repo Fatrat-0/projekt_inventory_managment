@@ -4,7 +4,8 @@ namespace App\Services;
 
 use App\Models\{Product, User, Warehouse, WarehouseLoadVerification, WarehouseLocation, WarehousePlacement};
 use App\Policies\{WarehouseLoadVerificationPolicy, WarehouseRelocationPolicy};
-use App\Support\WarehouseLoadDiscrepancies;
+use App\Http\Controllers\WarehouseLoadVerificationPageController;
+use App\Support\{ListingSort, WarehouseLoadDiscrepancies};
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -36,10 +37,26 @@ class WarehouseLoadVerificationService
         $this->policy->read($actor, $warehouseId);
 
         return DB::transaction(function () use ($warehouse, $warehouseId, $filters) {
-            $page = $this->pendingRows($warehouseId, $filters)
-                ->when($filters['prioritize_discrepancies'] ?? false,
-                    fn ($query) => $query->orderBy('priority'))
-                ->orderBy('id')->paginate($filters['per_page'] ?? 25);
+            $query = $this->pendingRows($warehouseId, $filters)->select('pending_loads.*');
+            if ($filters['listing_order'] ?? false) {
+                $event = $this->discrepancies($warehouseId)->whereColumn('placement_id', 'pending_loads.id')->toBase();
+                $query->leftJoin('warehouse_placements as live_load', 'live_load.id', '=', 'pending_loads.id')
+                    ->leftJoin('warehouse_locations as live_location', 'live_location.id', '=', 'live_load.warehouse_location_id')
+                    ->leftJoin('stocks as live_stock', 'live_stock.id', '=', 'live_load.stock_id')
+                    ->leftJoin('products as live_product', 'live_product.product_id', '=', 'live_stock.product_id');
+                foreach ($this->listingLevels($filters, 'asc') as ['field' => $field, 'direction' => $direction]) {
+                    $column = match ($field) {
+                        'product' => 'COALESCE(live_product.product_name, ('.(clone $event)->select('product_name')->toSql().'))',
+                        'location' => 'COALESCE(live_location.code, ('.(clone $event)->select('location_code')->toSql().'))',
+                        'quantity' => 'COALESCE(live_load.quantity, 0)',
+                        default => 'pending_loads.priority',
+                    };
+                    $query->orderByRaw("$column $direction", in_array($field, ['product', 'location'], true) ? $event->getBindings() : []);
+                }
+            } elseif ($filters['prioritize_discrepancies'] ?? false) {
+                $query->orderBy('priority');
+            }
+            $page = $query->orderBy('pending_loads.id')->paginate($filters['per_page'] ?? 25, page: $filters['page'] ?? null);
             $ids = $page->getCollection()->pluck('id')->all();
             $placements = $this->placements($warehouseId)->whereIntegerInRaw('id', $ids)->get()->keyBy('id');
             $events = $this->discrepancies($warehouseId)->whereIntegerInRaw('placement_id', $ids)
@@ -257,8 +274,14 @@ class WarehouseLoadVerificationService
                 ->whereColumn('resolution.placement_id', 'warehouse_load_verifications.placement_id')
                 ->whereColumn('resolution.id', '>', 'warehouse_load_verifications.id')->where('resolution.result', 'verified')
                 ->oldest('resolution.id')->select('resolution.id')->limit(1);
-            $page = $query->addSelect('warehouse_load_verifications.*')->selectSub($closedBy, 'closed_by')
-                ->latest('id')->paginate($filters['per_page'] ?? 25);
+            $query->addSelect('warehouse_load_verifications.*')->selectSub($closedBy, 'closed_by');
+            if ($filters['listing_order'] ?? false) {
+                foreach ($this->listingLevels($filters, 'desc') as ['field' => $field, 'direction' => $direction]) {
+                    $column = ['product' => 'product_name', 'location' => 'location_code', 'quantity' => 'quantity'][$field] ?? 'id';
+                    $query->orderBy($column, $direction);
+                }
+            }
+            $page = $query->latest('id')->paginate($filters['per_page'] ?? 25, page: $filters['page'] ?? null);
             $resolutions = WarehouseLoadVerification::whereIntegerInRaw('id', $page->getCollection()->pluck('closed_by')->filter()->unique()->all())
                 ->get()->keyBy('id');
 
@@ -283,6 +306,11 @@ class WarehouseLoadVerificationService
         return WarehousePlacement::with(['location.system.zone', 'location.level', 'stock.product'])
             ->whereHas('location', fn ($query) => $query->where('warehouse_id', $warehouseId))
             ->whereHas('stock', fn ($query) => $query->where('warehouse_id', $warehouseId));
+    }
+
+    private function listingLevels(array $filters, string $direction): array
+    {
+        return ListingSort::levels($filters, WarehouseLoadVerificationPageController::SORTS, 'priority', $direction);
     }
 
     private function discrepancies(int $warehouseId, bool $locked = false): Builder

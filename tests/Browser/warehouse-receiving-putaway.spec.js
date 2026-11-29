@@ -19,7 +19,7 @@ const receivingReview = page => page.getByRole('dialog', { name: 'Átvétel mege
 const putawayReview = page => page.getByRole('dialog', { name: 'Betárolás megerősítése', exact: true });
 const line = (page, product) => page.getByTestId('receiving-line').filter({ hasText: product.sku });
 const location = (page, code) => page.locator('[data-putaway-location="' + code + '"]');
-const task = (page, product) => page.locator('[data-putaway-task-row]').filter({ hasText: product.sku });
+const task = (page, product) => page.locator('[data-putaway-task-row]:visible').filter({ hasText: product.sku });
 const receiveConfirmation = 'Ellenőriztem a szállítmányt, és a megadott mennyiségeket ténylegesen átvettem.';
 const putawayConfirmation = 'Ellenőriztem, hogy a megadott mennyiséget ténylegesen ebbe a rekeszbe helyezték.';
 test.use({ actionTimeout: 10000 });
@@ -154,7 +154,7 @@ test('a valóban feladott kétmegállós fuvar teljes átvétele és rekeszes be
     await expect(link(page, 'Betárolás')).toBeVisible();
     await capture(page, '01-raktari-feladatok-1440');
     await link(page, 'Átvétel').click();
-    const adminStopRows = page.getByTestId('receiving-stop-row').filter({ hasText: shipment.number });
+    const adminStopRows = page.getByTestId('receiving-stop-row').filter({ visible: true }).filter({ hasText: shipment.number });
     await expect(adminStopRows).toHaveCount(2);
     await capture(page, '02-erkezo-szallitmanyok-1440');
     await proveResponsive(page, 'Átvételi lista');
@@ -169,23 +169,23 @@ test('a valóban feladott kétmegállós fuvar teljes átvétele és rekeszes be
     try {
         await login(desk, pecs.email);
         await desk.goto(receivingUrl);
-        const rows = desk.getByTestId('receiving-stop-row').filter({ hasText: shipment.number });
+        const rows = desk.getByTestId('receiving-stop-row').filter({ visible: true }).filter({ hasText: shipment.number });
         await expect(rows).toHaveCount(1);
         await expect(rows).toContainText('Pécs');
         expect((await desk.request.get(receiptPage(shipment, gyor))).status()).toBe(403);
         const search = desk.getByRole('combobox', { name: 'Keresés', exact: true });
         await search.fill(products.part.sku);
-        await button(desk, 'Szűrés').click();
+        await search.press('Enter');
         await expect(desk).toHaveURL(url => url.searchParams.get('search') === products.part.sku);
         await expect(rows).toHaveCount(0);
         await expect(search).toHaveAttribute('aria-expanded', 'false');
         await search.fill(products.screw.sku);
-        await button(desk, 'Szűrés').click();
+        await search.press('Enter');
         await expect(desk).toHaveURL(url => url.searchParams.get('search') === products.screw.sku);
         await expect(rows).toHaveCount(1);
         await expect(rows).toContainText('2 tétel');
         await link(rows, shipment.number).click();
-        await expect(desk).toHaveURL(receiptPage(shipment, pecs));
+        await expect(desk).toHaveURL(url => url.pathname === receiptPage(shipment, pecs));
         await expect(line(desk, products.screw)).toContainText(products.screw.intentReference);
         await expect(line(desk, products.part)).toHaveCount(0);
         await expect(button(desk, 'Átvétel rögzítése')).toBeDisabled();
@@ -218,7 +218,7 @@ test('a valóban feladott kétmegállós fuvar teljes átvétele és rekeszes be
         await capture(desk, '06-betarolasra-varo-tetelek-1440');
         await link(task(desk, products.screw), products.screw.name).click();
         const screwItem = afterReceive.receiptItems.find(row => row.product_id === products.screw.id);
-        await expect(desk).toHaveURL(putawayUrl + '/' + screwItem.id);
+        await expect(desk).toHaveURL(url => url.pathname === putawayUrl + '/' + screwItem.id);
         await expect(desk.locator('[data-putaway-workspace]')).toBeVisible();
         await putawayCargo(desk, { quantity: 120, weight: 12 });
         await button(desk, 'Ajánlások frissítése').click();
@@ -372,7 +372,7 @@ test('a valóban feladott kétmegállós fuvar teljes átvétele és rekeszes be
         await gyorContext.close();
     }
     await page.goto(receivingUrl + '?status=received');
-    await expect(page.getByTestId('receiving-stop-row').filter({ hasText: shipment.number })).toHaveCount(2);
+    await expect(page.getByTestId('receiving-stop-row').filter({ visible: true }).filter({ hasText: shipment.number })).toHaveCount(2);
     expect(jsErrors).toEqual([]);
 });
 
@@ -628,7 +628,7 @@ test('részátvett 200 db két külön tételre bomlik, a rekesz kapacitása új
     await expect(nextTask).toHaveCount(1);
     await expect(nextTask).toContainText('80 db');
     await link(nextTask, products.screw.name).click();
-    await expect(page).toHaveURL(putawayUrl + '/' + laterId);
+    await expect(page).toHaveURL(url => url.pathname === putawayUrl + '/' + laterId);
     await putawayCargo(page, { quantity: 80, weight: 8, size: 30 });
     await expect(location(page, 'A-02')).toContainText('Feltételes');
     await expect(location(page, 'A-02').locator('[data-putaway-stock="bin"]')).toHaveText('Ebből a termékből a rekeszben: 50 → 130 db');
@@ -724,7 +724,7 @@ test('élő feladatszámok, tételenkénti átvétel és a legutóbbi sikeres re
     await login(page, pecs.email);
 
     await page.goto(receivingUrl + '?search=nincs-talalat');
-    await expect(page.getByTestId('receiving-stop-row')).toHaveCount(0);
+    await expect(page.getByTestId('receiving-stop-row').filter({ visible: true })).toHaveCount(0);
     await expectTaskCounts(page, 1, 1, 0);
     await link(taskTabs(page), 'Kitárolás').click();
     await expectTaskCounts(page, 1, 1, 0);

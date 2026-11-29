@@ -6,7 +6,7 @@ use App\Models\{ManualReceiptBatch, Shipment, ShipmentReceiptItem, TransferInten
 use App\Policies\WarehouseRelocationPolicy;
 use App\Services\WarehouseFloorPlan;
 use App\Services\{WarehouseCapacity, WarehouseStorageDesigner};
-use App\Support\{WarehouseListContext, WarehouseStockContext, WarehouseStorageOverview};
+use App\Support\{ListingReturnContext, WarehouseListContext, WarehouseStockContext, WarehouseStorageOverview};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{DB, Gate};
 use Illuminate\Support\Collection;
@@ -131,7 +131,8 @@ class WarehouseFloorPlanController extends Controller
     {
         $context = WarehouseListContext::token($request->query('context'));
         $detailContext = WarehouseStockContext::token($request->query('detail_context'));
-        $params = array_filter(['warehouse' => $warehouse, 'context' => $context, 'detail_context' => $detailContext]);
+        $storageContext = ListingReturnContext::token($request->query('storage_context'));
+        $params = array_filter(['warehouse' => $warehouse, 'context' => $context, 'detail_context' => $detailContext, 'storage_context' => $storageContext]);
         $canEdit = in_array($request->user()->role, ['admin', 'manager'], true);
         [$warehouse, $locations, $products, $systems, $zones] = DB::transaction(function () use ($warehouse) {
             $current = Warehouse::whereKey($warehouse->getKey())->sharedLock()->firstOrFail();
@@ -179,7 +180,7 @@ class WarehouseFloorPlanController extends Controller
         })->values();
         $plan['locations'] = $plan['locations']->whereNull('system_id')->values();
 
-        return view('warehouses.floor-plan', compact('warehouse', 'context', 'detailContext', 'plan') + ['pickingSource' => null]);
+        return view('warehouses.floor-plan', compact('warehouse', 'context', 'detailContext', 'storageContext', 'plan') + ['pickingSource' => null]);
     }
 
     private function inventorySummary(Collection $products): array

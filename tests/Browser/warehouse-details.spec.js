@@ -184,6 +184,26 @@ test('local stock headers toggle each sort, preserve current filter edits and ke
     await expect(page.getByRole('article')).toHaveCount(1);
 });
 
+test('local stock search preserves text entered before the frontend loads', async ({ page }) => {
+    const local = await warehouse(page, 'DETAILS-EARLY-SEARCH');
+    await movement(page, local, '1', 3);
+    let releaseScript;
+    const script = new Promise(resolve => { releaseScript = resolve; });
+    await page.route('**/build/assets/app-*.js', async route => { await script; await route.continue(); }, { times: 1 });
+    const input = page.getByRole('combobox', { name: 'Helyi termékek keresése', exact: true });
+    try {
+        await page.goto('/warehouses/' + local + '?search=teszt', { waitUntil: 'commit' });
+        await input.fill('alpha');
+    } finally {
+        releaseScript();
+    }
+    await expect(input).toHaveValue('alpha');
+    await expect(page.getByRole('option', { name: 'Alpha teszttermék ALPHA-001', exact: true })).toBeVisible();
+    await input.press('Escape');
+    await page.getByRole('columnheader', { name: 'Helyi készlet', exact: true }).getByRole('link').click();
+    await expect(page).toHaveURL(url => url.searchParams.get('search') === 'alpha');
+});
+
 test('an out-of-range local stock page recovers and retains filters instead of showing a misleading empty list', async ({ page }) => {
     const local = await warehouse(page, 'DETAILS-STALE-PAGE');
     await movement(page, local, '1', 2);

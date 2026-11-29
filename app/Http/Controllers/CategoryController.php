@@ -6,7 +6,7 @@ use App\Http\Requests\CategoryRequest;
 use App\Models\{Category, Product};
 use App\Queries\CategoryListing;
 use App\Services\MasterDataEditor;
-use App\Support\{CategoryListContext, CategoryTree};
+use App\Support\{CategoryListContext, CategoryTree, ListingSuggestions};
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,15 +22,20 @@ class CategoryController extends Controller
             return redirect()->route('categories.index')->withErrors(['filters' => 'A keresési feltételek már nem érvényesek. A szűrőket visszaállítottuk.']);
         }
         $filters = $listing->filters;
+        if (ListingSuggestions::requested($request)) {
+            if (!ListingSuggestions::hasQuery($filters)) return ListingSuggestions::response();
+            return ListingSuggestions::response($listing->query(true)->limit(9)->get(), fn ($category) => [
+                'value' => (string) $category->category_id, 'name' => $category->category_name,
+                'detail' => ($category->parent?->category_name ?? 'Főkategória').' · #'.$category->category_id,
+            ]);
+        }
         $categories = $listing->query()->paginate($filters['per_page'])->withQueryString();
         if ($request->integer('page', 1) > $categories->lastPage()) return redirect()->route('categories.index', $filters + ($categories->lastPage() > 1 ? ['page' => $categories->lastPage()] : []));
         $all = Category::orderBy('category_name')->orderBy('category_id')->get();
         $tree = new CategoryTree($all);
-        $parents = $all->keyBy('category_id');
-        $suggestions = $all->map(fn ($c) => ['value' => (string) $c->category_id, 'name' => $c->category_name, 'detail' => ($c->parent_id ? $parents->get($c->parent_id)?->category_name : 'Főkategória').' · #'.$c->category_id]);
         $selectedCategory = $all->firstWhere('category_id', $filters['category_id']);
         $context = CategoryListContext::encode($filters + ['page' => $request->integer('page', 1)]);
-        return view('categories.index', compact('filters', 'categories', 'tree', 'suggestions', 'selectedCategory', 'context'));
+        return view('categories.index', compact('filters', 'categories', 'tree', 'selectedCategory', 'context'));
     }
 
     public function create(Request $request) { return $this->form($request); }

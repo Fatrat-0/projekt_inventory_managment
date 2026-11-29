@@ -1,5 +1,31 @@
+function submitSort(form, sort) {
+    const prepare = ({ formData }) => {
+        for (const key of ['sort_by', 'sort_dir', 'then_by', 'then_dir']) {
+            if (sort[key]) formData.set(key, sort[key]);
+            else formData.delete(key);
+        }
+    };
+    form.addEventListener('formdata', prepare);
+    try { form.requestSubmit(); } finally { form.removeEventListener('formdata', prepare); }
+}
+
+export function listingSortLink() {
+    return {
+        submit(event) {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            const link = event.currentTarget;
+            const form = link.closest('[data-standard-list]')?.querySelector('form:has([data-listing-toolbar])');
+            if (!form) return;
+            event.preventDefault();
+            const query = new URL(link.href).searchParams;
+            submitSort(form, Object.fromEntries(query));
+        },
+    };
+}
+
 export default function listingSort(applied, formId) {
     return {
+        applied: { ...applied },
         primary: applied.sort_by,
         direction: applied.sort_dir,
         secondary: applied.then_by || '',
@@ -7,12 +33,23 @@ export default function listingSort(applied, formId) {
         secondaryEnabled: Boolean(applied.then_by),
         isOpen: false,
         previousOverflow: null,
+        updateApplied(sort) {
+            this.applied = { ...sort };
+            if (!this.isOpen) this.resetDraft();
+        },
+        summary(labels) {
+            const direction = value => value === 'desc' ? '↓' : '↑';
+            const sort = this.applied;
+            const primary = labels[sort.sort_by] + '\u00a0' + direction(sort.sort_dir);
+            const secondary = sort.then_by ? ', ' + labels[sort.then_by] + '\u00a0' + direction(sort.then_dir) : '';
+            return 'Rendezés: ' + primary + secondary;
+        },
         resetDraft() {
-            this.primary = applied.sort_by;
-            this.direction = applied.sort_dir;
-            this.secondary = applied.then_by || '';
-            this.secondaryDirection = applied.then_dir || 'asc';
-            this.secondaryEnabled = Boolean(applied.then_by);
+            this.primary = this.applied.sort_by;
+            this.direction = this.applied.sort_dir;
+            this.secondary = this.applied.then_by || '';
+            this.secondaryDirection = this.applied.then_dir || 'asc';
+            this.secondaryEnabled = Boolean(this.applied.then_by);
         },
         restorePage(event) {
             if (!event.persisted) return;
@@ -95,20 +132,7 @@ export default function listingSort(applied, formId) {
             this.close();
             // Keep this document's controls on its applied sort, including in BFCache.
             // Only the next GET should receive the draft.
-            this.$nextTick(() => {
-                const submitSort = ({ formData }) => {
-                    for (const key of ['sort_by', 'sort_dir', 'then_by', 'then_dir']) {
-                        if (sort[key]) formData.set(key, sort[key]);
-                        else formData.delete(key);
-                    }
-                };
-                form.addEventListener('formdata', submitSort);
-                try {
-                    form.requestSubmit();
-                } finally {
-                    form.removeEventListener('formdata', submitSort);
-                }
-            });
+            this.$nextTick(() => submitSort(form, sort));
         },
         destroy() { this.close(); },
     };

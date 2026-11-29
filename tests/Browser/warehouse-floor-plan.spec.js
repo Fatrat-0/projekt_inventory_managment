@@ -303,7 +303,10 @@ test('warehouse designer creates twelve bins and reopens the rack for editing', 
     const compact = page.locator('[data-storage-summary]').filter({ hasText: 'A-01 · Kéziszerszám-állvány' });
     await expect(compact).toContainText('400 kg szabad teherbírás');
     await expect(compact.getByRole('link', { name: 'Megnyitás', exact: true })).toBeVisible();
-    await expect(compact.getByRole('link', { name: 'Megjelenítés a tervrajzon' })).toHaveAttribute('href', /floor-plan\?system=\d+$/);
+    const placementUrl = new URL(await compact.getByRole('link', { name: 'Megjelenítés a tervrajzon' }).getAttribute('href'));
+    expect(placementUrl.pathname).toBe('/warehouses/4/floor-plan');
+    expect(placementUrl.searchParams.get('system')).toBe(new URL(planUrl).searchParams.get('system'));
+    expect(placementUrl.searchParams.get('storage_context')).toBeTruthy();
     await page.locator('summary').filter({ hasText: 'A-01 · Kéziszerszám-állvány' }).click();
     await page.locator('summary').filter({ hasText: '2. szint · 4 tárhely' }).click();
     await page.locator('summary').filter({ hasText: 'A-01-02-03' }).click();

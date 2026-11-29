@@ -1,3 +1,4 @@
+import { openFilters, applyFilters, sortList } from './listing-controls';
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
@@ -56,13 +57,19 @@ test('type and contact filters refresh without Enter and combine with current se
     const missing = await create(page, 'P-FILTER Missing');
     await page.goto('/partners');
     await page.getByRole('combobox', { name: 'Partnerek keresése', exact: true }).fill('P-FILTER');
+    await openFilters(page);
     await page.getByLabel('Partner típusa', { exact: true }).selectOption('customer');
+    await applyFilters(page);
     await expect(page).toHaveURL(url => url.searchParams.get('search') === 'P-FILTER');
     await expect(page.locator('tr[data-partner-id]')).toHaveCount(2);
+    await openFilters(page);
     await page.getByLabel('Elérhetőség', { exact: true }).selectOption('missing');
+    await applyFilters(page);
     await expect(page.locator('tr[data-partner-id]')).toHaveCount(1);
     await expect(page.locator('tr[data-partner-id]')).toHaveAttribute('data-partner-id', missing);
+    await openFilters(page);
     await page.getByLabel('Elérhetőség', { exact: true }).selectOption('complete');
+    await applyFilters(page);
     await expect(page.locator('tr[data-partner-id]')).toHaveCount(1);
     await expect(page.locator('tr[data-partner-id]')).toContainText('P-FILTER Complete');
     await page.getByRole('link', { name: 'Szűrők törlése', exact: true }).click();
@@ -180,7 +187,9 @@ test('mobile cards form suggestions and action menus fit the viewport and retain
     await page.getByRole('link', { name: 'Mégse', exact: true }).click();
     await expect(page).toHaveURL(url => url.searchParams.get('partner_id') === id && url.searchParams.get('per_page') === '25');
     const search = page.getByRole('combobox', { name: 'Partnerek keresése', exact: true });
-    await search.fill('P-MOBILE'); await search.press('ArrowDown'); await search.press('Enter');
+    await search.fill('P-MOBILE');
+    await expect(page.getByRole('listbox', { name: 'Partnerjavaslatok' }).getByRole('option', { name: new RegExp('^' + name) })).toBeVisible();
+    await search.press('ArrowDown'); await search.press('Enter');
     await expect(page).toHaveURL(url => url.searchParams.get('partner_id') === id);
 });
 
@@ -233,11 +242,15 @@ test('archive cancellation, archive filtering and restoration preserve the origi
     await search.fill('P-ARCHIVE');
     await expect(page.getByRole('listbox', { name: 'Partnerjavaslatok', exact: true }).getByRole('option')).toHaveCount(0);
     await search.press('Escape');
+    await openFilters(page);
     await page.getByLabel('Állapot', { exact: true }).selectOption('archived');
+    await applyFilters(page);
     const row = page.locator('tr[data-partner-id="'+id+'"]');
     await expect(row).toContainText('Archivált');
     await expect(row).toContainText('archive@example.test');
+    await openFilters(page);
     await page.getByLabel('Állapot', { exact: true }).selectOption('all');
+    await applyFilters(page);
     await expect(row).toBeVisible();
     await trigger.click();
     await menu.getByRole('menuitem', { name: 'Visszaállítás', exact: true }).click();
@@ -266,7 +279,9 @@ test('archived form can be edited and restored on mobile without losing list con
     await page.getByRole('button', { name: 'Visszaállítás', exact: true }).click();
     await expect(page.getByLabel('Állapot', { exact: true })).toHaveValue('archived');
     await expect(page.locator('article[data-partner-id]')).toHaveCount(0);
+    await openFilters(page);
     await page.getByLabel('Állapot', { exact: true }).selectOption('active');
+    await applyFilters(page);
     await expect(page.locator('article[data-partner-id="'+id+'"]')).toContainText('987654');
 });
 
@@ -437,13 +452,20 @@ test('contact completeness distinguishes email-only phone-only empty and complet
     await create(page, 'P-CONTACT-EDGE Üres', { type: 'both' });
     const complete = await create(page, 'P-CONTACT-EDGE Teljes', { type: 'both', email: 'contact-edge-full@example.test', phone: '0' });
     await page.goto('/partners?search=P-CONTACT-EDGE&type=supplier');
+    await openFilters(page);
     await page.getByLabel('Elérhetőség', { exact: true }).selectOption('complete');
+    await applyFilters(page);
+    await openFilters(page);
     await expect(page.getByRole('option', { name: 'E-mail és telefon is megadva', exact: true })).toBeAttached();
     await expect(page.locator('tr[data-partner-id]')).toHaveCount(1);
     await expect(page.locator('tr[data-partner-id]')).toHaveAttribute('data-partner-id', complete);
+    await openFilters(page);
     await page.getByLabel('Elérhetőség', { exact: true }).selectOption('missing');
+    await applyFilters(page);
     await expect(page.locator('tr[data-partner-id]')).toHaveCount(3);
+    await openFilters(page);
     await page.getByLabel('Partner típusa', { exact: true }).selectOption('customer');
+    await applyFilters(page);
     await expect(page.locator('tr[data-partner-id]')).toHaveCount(3);
     await page.setViewportSize({ width: 320, height: 800 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

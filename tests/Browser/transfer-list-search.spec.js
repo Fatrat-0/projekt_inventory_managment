@@ -1,3 +1,4 @@
+import { openFilters, applyFilters, sortList } from './listing-controls';
 import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -34,6 +35,7 @@ const suggestionRequest = request => {
 };
 
 async function lookup(page, input, query) {
+    if (await input.inputValue() === query) await input.fill('');
     const ready = page.waitForResponse(response => suggestionRequest(response.request())
         && new URL(response.url()).searchParams.get('search') === query);
     await input.fill(query);
@@ -74,32 +76,32 @@ test('az öt lista gépelés közben javasol, választáskor megőrzi a friss sz
             edits: [['priority', 'normal']],
             retained: { warehouse_id: source, status: 'approved', priority: 'normal' },
             sort: ['priority', 'requested_arrival_at'],
-            rows: '[data-transfer-intent-list] [role="rowgroup"] > [role="row"]', expected: shipment.products.screw.sku,
+            rows: '[data-transfer-intent-list] [data-listing-record]:visible', expected: shipment.products.screw.sku,
         },
         {
             path: '/shipments', input: '#plan-search', form: '#shipment-filters', query: shipment.reference,
             initial: {}, edits: [['origin_warehouse_id', source], ['status', 'in_transit']],
             retained: { origin_warehouse_id: source, status: 'in_transit' },
-            sort: ['reference', 'created_at'], rows: '[data-plan-id]', expected: shipment.number,
+            sort: ['reference', 'created_at'], rows: '[data-plan-id]:visible', expected: shipment.number,
         },
         {
             path: workUrl, input: '#task-search', form: '#picking-filters', query: shipment.products.screw.sku,
             initial: { warehouse_id: source, status: 'all' }, edits: [['status', 'picked']],
             retained: { warehouse_id: source, status: 'picked' },
             sort: ['remaining_quantity', 'reference'],
-            rows: '[data-picking-task-list] [role="rowgroup"] > [role="row"]', expected: shipment.products.screw.sku,
+            rows: '[data-picking-task-list] [data-listing-record]:visible', expected: shipment.products.screw.sku,
         },
         {
             path: receivingUrl, input: '#receiving-search', form: '#receiving-filters', query: shipment.products.screw.sku,
             initial: { status: 'all' }, edits: [['warehouse_id', destination]],
             retained: { warehouse_id: destination, status: 'all' },
-            sort: ['shipment_id', 'remaining_quantity'], rows: '[data-testid="receiving-stop-row"]', expected: shipment.pecs.name,
+            sort: ['shipment_id', 'remaining_quantity'], rows: '[data-testid="receiving-stop-row"]:visible', expected: shipment.pecs.name,
         },
         {
             path: putawayUrl, input: '#putaway-task-search', form: '#putaway-filters', query: shipment.products.screw.sku,
             initial: { status: 'open', receipt_id: receiptId }, edits: [['warehouse_id', destination]],
             retained: { warehouse_id: destination, status: 'open', receipt_id: String(receiptId) },
-            sort: ['pending_putaway_quantity', 'product_name'], rows: '[data-putaway-task-row]', expected: shipment.products.screw.sku,
+            sort: ['pending_putaway_quantity', 'product_name'], rows: '[data-putaway-task-row]:visible', expected: shipment.products.screw.sku,
         },
     ];
     for (const [index, view] of views.entries()) {
@@ -107,11 +109,13 @@ test('az öt lista gépelés közben javasol, választáskor megőrzi a friss sz
         const query = new URLSearchParams({ ...view.initial, per_page: '1', page: '2', sort_by: view.sort[0], sort_dir: 'desc', then_by: view.sort[1], then_dir: 'asc' });
         await page.goto(view.path + '?' + query);
         const form = page.locator(view.form);
+        await openFilters(page);
         for (const [name, value] of view.edits) await form.locator('select[name="' + name + '"]').selectOption(value);
+        await applyFilters(page);
         const input = page.locator(view.input);
         await expect(input).toHaveAttribute('role', 'combobox');
         const data = await lookup(page, input, view.query);
-        expect(new URL(page.url()).searchParams.get('page')).toBe('2');
+        expect(new URL(page.url()).searchParams.has('page')).toBe(false);
         const option = suggestions(page).getByRole('option').first();
         await expect(option).toContainText(data.items[0].name);
         await option.scrollIntoViewIfNeeded();
@@ -222,7 +226,7 @@ test('a késői válasz nem írja felül az új keresést, a törlést vagy a be
         await input.fill(query);
         await arrival;
         if (action === 'clear') await input.fill('');
-        else if (action === 'filter') await page.locator('#intent-filter-status').selectOption('approved');
+        else if (action === 'filter') { await openFilters(page); await page.locator('#intent-filter-status').selectOption('approved'); }
         else await input.press(action === 'escape' ? 'Escape' : 'Tab');
         release();
         await completion;
@@ -279,6 +283,6 @@ test('a beviteli kompozíció után a kész szöveg kereshető, a mobil javaslat
     await option.click();
     await expect(page).not.toHaveURL(urlBefore);
     await page.waitForLoadState('load');
-    await expect(page.locator('[data-transfer-intent-list] [role="rowgroup"] > [role="row"]')).toHaveCount(1);
+    await expect(page.locator('[data-transfer-intent-list] [data-listing-record]:visible')).toHaveCount(1);
     healthy();
 });

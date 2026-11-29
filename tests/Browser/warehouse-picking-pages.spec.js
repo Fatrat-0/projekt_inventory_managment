@@ -227,9 +227,9 @@ test('the supervisor secures stock and opens a task, then a dispatcher uses advi
         await login(dispatcher, dispatcherEmail);
         await dispatcher.goto(moduleUrl + '?search=' + product.sku);
         await expect(dispatcher.getByRole('heading', { name: /^Kitárolási feladatok\b/, level: 1 })).toBeVisible();
-        await expect(dispatcher.getByText(product.sku, { exact: true })).toBeVisible();
+        await expect(dispatcher.getByText(product.sku, { exact: true }).filter({ visible: true }).first()).toBeVisible();
         await dispatcher.getByRole('link', { name: intent.reference, exact: true }).click();
-        await expect(dispatcher).toHaveURL(new RegExp(taskPage(intent.id) + '(?:\\?task=\\d+)?$'));
+        await expect(dispatcher).toHaveURL(url => url.pathname === taskPage(intent.id) && Boolean(url.searchParams.get('task')));
         await expect(byName(dispatcher, 'Ajánlott forráshelyek')).toBeVisible();
         await expect(visibleSource(dispatcher, rackCode)).toBeVisible();
         await expect(visibleSource(dispatcher, standaloneCode)).toBeVisible();
@@ -529,7 +529,7 @@ test('task list, long names, partial work, confirmation and completed work fit a
     for (const width of widths) {
         await page.setViewportSize({ width, height: width <= 375 ? 800 : 960 });
         await page.goto(moduleUrl + '?search=' + product.sku);
-        const row = page.getByRole('row').filter({ hasText: product.sku });
+        const row = page.locator('[data-listing-record]:visible').filter({ hasText: product.sku });
         await expect(row.getByText(longSource)).toBeVisible();
         await expect(row.getByText(longTarget)).toBeVisible();
         await captureWidth('01-feladatlista', width);
@@ -575,7 +575,7 @@ test('task list, long names, partial work, confirmation and completed work fit a
         await expect(page.locator('[data-picking-history]')).toContainText(standaloneCode);
         await captureWidth('04-kitarolva', width);
         await page.goto(moduleUrl + '?search=nincs-ilyen-kitárolási-feladat');
-        await expect(page.getByText('Nincs a szűrésnek megfelelő kitárolási feladat.', { exact: true })).toBeVisible();
+        await expect(page.getByRole('status').filter({ hasText: 'Nincs a szűrésnek megfelelő kitárolási feladat.' })).toBeVisible();
         await captureWidth('05-ures-lista', width);
     }
     expect(pageErrors).toEqual([]);

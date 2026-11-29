@@ -5,17 +5,17 @@
     if (!empty($filters['then_by'])) $summary .= ', '.$sorts[$filters['then_by']]."\u{00A0}".($filters['then_dir'] === 'asc' ? '↑' : '↓');
     $field = 'mt-1 min-h-11 w-full min-w-0 rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500';
 @endphp
-<div data-listing-sort x-data="listingSort(@js($applied), @js($form))" @pageshow.window="restorePage($event)" {{ $attributes->class('min-w-0 max-w-full text-sm') }}>
-    <input type="hidden" name="sort_by" value="{{ $filters['sort_by'] }}" disabled :disabled="false">
-    <input type="hidden" name="sort_dir" value="{{ $filters['sort_dir'] }}" disabled :disabled="false">
-    <input type="hidden" name="then_by" value="{{ $filters['then_by'] ?? '' }}" disabled :disabled="@js(empty($filters['then_by']))">
-    <input type="hidden" name="then_dir" value="{{ $filters['then_dir'] ?? '' }}" disabled :disabled="@js(empty($filters['then_by']))">
+<div data-listing-sort x-data="listingSort(@js($applied), @js($form))" @pageshow.window="restorePage($event)" @listing-sort-state.window="if ($event.detail.form === @js($form)) updateApplied($event.detail.sort)" {{ $attributes->class('min-w-0 max-w-full text-sm') }}>
+    <input type="hidden" name="sort_by" value="{{ $filters['sort_by'] }}" :value="applied.sort_by" disabled :disabled="false">
+    <input type="hidden" name="sort_dir" value="{{ $filters['sort_dir'] }}" :value="applied.sort_dir" disabled :disabled="false">
+    <input type="hidden" name="then_by" value="{{ $filters['then_by'] ?? '' }}" :value="applied.then_by || ''" disabled :disabled="!applied.then_by">
+    <input type="hidden" name="then_dir" value="{{ $filters['then_dir'] ?? '' }}" :value="applied.then_dir || ''" disabled :disabled="!applied.then_by">
 
     <button type="button" x-cloak x-ref="trigger" data-listing-sort-trigger @click="openDialog()"
         aria-haspopup="dialog" aria-controls="{{ $form }}-sort-dialog" :aria-expanded="isOpen"
-        class="flex min-h-11 max-w-full items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-2 text-left text-gray-700 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
+        class="flex min-h-11 max-w-full items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-0 text-left text-gray-700 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
         <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 5h14M5 10h10M7 15h6"/></svg>
-        <span class="min-w-0 break-words sm:max-w-56">Rendezés: {{ $summary }}</span>
+        <span x-text="summary(@js($sorts))" class="min-w-0 break-words sm:max-w-56">Rendezés: {{ $summary }}</span>
     </button>
 
     <dialog id="{{ $form }}-sort-dialog" x-ref="dialog" data-listing-sort-dialog aria-labelledby="{{ $form }}-sort-title" aria-modal="true"

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 class PutawayTaskListing
 {
-    public const SORTS = ShipmentReceivingReader::PUTAWAY_SORTS + ['origin' => 'Eredet'];
+    public const SORTS = ShipmentReceivingReader::PUTAWAY_SORTS + ['origin' => 'Eredet', 'sku' => 'Cikkszám', 'reference' => 'Hivatkozás'];
 
     public function __construct(private ShipmentPolicy $policy) {}
 
@@ -37,6 +37,7 @@ class PutawayTaskListing
         if (!empty($filters['search'])) $this->search($query, trim($filters['search']));
         $levels = ListingSort::levels($filters, self::SORTS, 'id');
         foreach ($levels as ['field' => $field, 'direction' => $direction]) {
+            if ($field === 'reference') $query->orderByRaw('reference IS NULL');
             $query->orderBy($field, $direction);
         }
 

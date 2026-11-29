@@ -1,3 +1,4 @@
+import { openFilters, applyFilters, sortList } from './listing-controls';
 import { test, expect } from '@playwright/test';
 
 async function create(page, name, parent = '') {
@@ -36,10 +37,14 @@ test('category search suggests exact categories and clearing the selected name r
     await search.press('Escape'); await search.press('Enter');
     await expect(page).toHaveURL(url => !url.searchParams.get('category_id') && url.searchParams.get('search') === 'CAT-SEARCH');
     await expect(page.locator('tr[data-category-id]')).toHaveCount(2);
+    await openFilters(page);
     await page.getByLabel('Kategória típusa', { exact: true }).selectOption('root');
+    await applyFilters(page);
     await expect(page.locator('tr[data-category-id]')).toHaveCount(1);
     await expect(page.locator('tr[data-category-id]')).toHaveAttribute('data-category-id', root);
+    await openFilters(page);
     await page.getByLabel('Kategória típusa', { exact: true }).selectOption('');
+    await applyFilters(page);
     await page.screenshot({ path: 'tests/Browser/.runtime/categories-desktop.png', fullPage: true });
 });
 
@@ -77,7 +82,7 @@ test('column sort submits current edits and pagination size, with no desktop sor
     await page.getByRole('columnheader', { name: 'Termékenkénti minimum', exact: true }).getByRole('link').click();
     await expect(page).toHaveURL(url => url.searchParams.get('search') === 'CAT-SORT' && url.searchParams.get('sort_by') === 'default_item_min_stock' && url.searchParams.get('per_page') === '25');
     await expect(page.locator('tr[data-category-id]')).toHaveCount(2);
-    await expect(page.getByLabel('Rendezés', { exact: true })).not.toBeVisible();
+    await expect(page.locator('[data-listing-sort-trigger]')).toBeVisible();
     await page.getByRole('columnheader', { name: /Termékenkénti minimum/ }).getByRole('link').click();
     await expect(page).toHaveURL(url => url.searchParams.get('sort_dir') === 'desc');
 });
@@ -107,7 +112,7 @@ test('category cards and form fit mobile and show ancestor paths', async ({ page
     await page.goto('/categories?category_id='+id);
     const card = page.locator('article[data-category-id="'+id+'"]');
     await expect(card).toBeVisible(); await expect(card).toContainText('CAT-MOBILE Szülő /');
-    await expect(page.getByLabel('Rendezés', { exact: true })).toBeVisible();
+    await expect(page.locator('[data-listing-sort-trigger]')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: 'tests/Browser/.runtime/categories-mobile.png', fullPage: true });
     await card.getByRole('button', { name: /^Műveletek:/ }).click();

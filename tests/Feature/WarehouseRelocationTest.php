@@ -339,14 +339,14 @@ class WarehouseRelocationTest extends TestCase
         $id = $this->postJson($this->url('store'), $command)->assertCreated()->json('relocation.id');
         $this->get(route('warehouse-relocation-pages.index', ['search' => 'B-01', 'sort_by' => 'quantity', 'sort_dir' => 'asc', 'per_page' => 1]))
             ->assertOk()->assertViewHas('rows', fn ($rows) => $rows->count() === 1 && $rows->items()[0]->id === $id)
-            ->assertSee('<span role="columnheader">Raktár</span>', false);
+            ->assertSee('data-listing-column="warehouse_name"', false);
         $detail = route('warehouses.relocations.show', [$this->warehouse, $id]);
         $this->get(route('warehouse-relocation-pages.show', $id))->assertRedirect($detail);
         $this->get($detail)->assertOk()->assertSeeText('A-01')->assertSeeText('B-01')->assertSee($plan);
         $this->get(route('warehouse-relocation-pages.plan', [$this->warehouse, $this->to]))->assertOk();
         $this->get(route('warehouses.relocations.index', ['warehouse' => $this->warehouse, 'search' => 'B-01', 'per_page' => 1]))
             ->assertOk()->assertViewHas('rows', fn ($rows) => $rows->count() === 1 && $rows->items()[0]->id === $id)
-            ->assertDontSee('<span role="columnheader">Raktár</span>', false);
+            ->assertDontSee('data-listing-column="warehouse_name"', false);
         $this->actingAs($this->admin)->get(route('warehouses.relocations.show', [$remote, $id]))->assertNotFound();
         $this->actingAs($this->member('requester', $this->warehouse));
         $this->get(route('warehouse-relocation-pages.index'))->assertForbidden();

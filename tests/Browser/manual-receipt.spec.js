@@ -92,7 +92,7 @@ test('manual receipt from zero moves through the common queue, partial and compl
     await widths(page);
     const task = await page.getByRole('link', { name: /^MOZ-.* bevételezés/ }).textContent();
     await page.goto(list + '?' + new URLSearchParams({ origin: 'manual', search: task.trim().split(' ')[0] }));
-    const row = page.locator('[data-putaway-task-row]');
+    const row = page.locator('[data-putaway-task-row]:visible');
     await expect(row).toHaveCount(1);
     await expect(row).toContainText('Kézi bevételezés');
     await row.getByRole('link').filter({ hasText: 'Kézi bevételezési próba' }).click();

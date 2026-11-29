@@ -14,7 +14,7 @@ class CategoryListContext
         $filters = [];
         try {
             $data = json_decode(Crypt::decryptString(self::token($token)), true);
-            if (is_array($data)) foreach (['search', 'category_id', 'type', 'sort_by', 'sort_dir', 'per_page', 'page'] as $key) {
+            if (is_array($data)) foreach (['search', 'category_id', 'type', 'sort_by', 'sort_dir', 'then_by', 'then_dir', 'per_page', 'page'] as $key) {
                 if (isset($data[$key]) && is_scalar($data[$key])) $filters[$key] = $data[$key];
             }
         } catch (DecryptException $e) {}

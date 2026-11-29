@@ -117,6 +117,17 @@ class WarehouseStorageDesignerTest extends TestCase
         $this->assertSame(1, (int) $bins[2]->placements()->sum('quantity'));
     }
 
+    public function test_storage_listing_suggests_the_displayed_code_of_an_older_uncoded_system(): void
+    {
+        $id = $this->postJson(route('warehouses.floor-plan.systems.store', $this->warehouse), $this->rack())->assertCreated()->json('id');
+        $system = $this->warehouse->storageSystems()->findOrFail($id);
+        $system->update(['code' => null]);
+        $code = $system->displayCode();
+        $url = route('warehouses.locations.index', ['warehouse' => $this->warehouse, 'search' => $code]);
+        $this->get($url)->assertOk()->assertViewHas('systems', fn ($rows) => $rows->getCollection()->sole()->id === $id);
+        $this->getJson($url.'&suggestions=1')->assertOk()->assertJsonPath('items.0.value', $code)->assertJsonCount(1, 'items');
+    }
+
     public function test_floor_storage_has_pallet_positions_without_levels_and_other_warehouses_cannot_edit_it(): void
     {
         $url = route('warehouses.floor-plan.systems.store', $this->warehouse);

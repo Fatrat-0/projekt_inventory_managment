@@ -1,9 +1,8 @@
 import intentSubmission from './transfer-intent-submission';
+import listingView from './listing-view';
 
 const displayNumber = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 3 });
-const textOrder = new Intl.Collator('hu-HU', { numeric: true });
 const editNumber = new Intl.NumberFormat('hu-HU', { useGrouping: false, maximumFractionDigits: 3 });
-const searchText = value => String(value ?? '').toLocaleLowerCase('hu').normalize('NFD').replace(/\p{M}/gu, '');
 
 async function getJson(url, signal) {
     let response;
@@ -26,13 +25,23 @@ async function getJson(url, signal) {
     throw new Error(result?.message || 'Az adatok betöltése sikertelen.');
 }
 
-export default ({ urls, canManage, sortColumns }) => ({
+export default ({ urls, canManage, sortColumns, filters }) => ({
     ...intentSubmission(result => Boolean(result?.vehicle?.id)),
+    ...listingView('vehicles'),
     vehicles: [],
     search: '',
     status: canManage ? '' : 'active',
-    sortBy: 'name',
-    sortDirection: 'ascending',
+    sortBy: filters.sort_by,
+    thenBy: filters.then_by || '',
+    thenDirection: filters.then_dir || 'asc',
+    sortDirection: filters.sort_dir === 'asc' ? 'ascending' : 'descending',
+    page: filters.page,
+    pageSize: filters.per_page,
+    firstItem: 0,
+    lastItem: 0,
+    total: 0,
+    lastPage: 1,
+    searchTimer: null,
     loading: true,
     loadError: '',
     listRequest: null,
@@ -47,45 +56,135 @@ export default ({ urls, canManage, sortColumns }) => ({
     relatedRequest: null,
     relatedError: '',
 
-    init() { this.loadVehicles(); },
+    init() {
+        listingView('vehicles').init.call(this);
+        this.$nextTick(() => {
+            // Adopt edits the browser accepted while the frontend bundle was loading.
+            this.search = this.$refs.searchInput.value;
+            this.status = this.statusField()?.value ?? 'active';
+            if (this.search !== filters.search || this.status !== filters.status) this.applyFilters('replace');
+            else this.loadVehicles();
+        });
+    },
     destroy() {
+        clearTimeout(this.searchTimer);
         this.listRequest?.abort();
         this.listRequest = null;
         this.relatedRequest?.abort();
         this.relatedRequest = null;
     },
 
-    get results() {
-        const words = searchText(this.search).trim().split(/\s+/).filter(Boolean);
-        const matches = this.vehicles.filter(vehicle => {
-            if (this.status !== 'all' && (this.status === 'active') !== vehicle.active) return false;
-            const text = searchText([vehicle.name, vehicle.registration_number].join(' '));
-            return words.every(word => text.includes(word));
-        });
-
-        const key = this.sortBy;
-        const direction = this.sortDirection === 'ascending' ? 1 : -1;
-        return matches.sort((first, second) => {
-            const left = key === 'active' ? Number(!first.active) : first[key];
-            const right = key === 'active' ? Number(!second.active) : second[key];
-            // Keep unknown values after known values in either direction.
-            const missing = Number(left == null) - Number(right == null);
-            if (missing) return missing;
-            const order = left == null ? 0 : typeof left === 'number' ? left - right : textOrder.compare(left, right);
-            return direction * order || textOrder.compare(first.name, second.name) || first.id - second.id;
-        });
-    },
+    get results() { return this.vehicles; },
     get sortLabel() { return `· ${sortColumns[this.sortBy]} ${this.sortArrow(this.sortBy)}`; },
     setSort(key) {
         this.sortDirection = this.sortBy === key && this.sortDirection === 'ascending' ? 'descending' : 'ascending';
         this.sortBy = key;
+        if (this.thenBy === key) this.thenBy = '';
+        this.publishSort();
+        this.applyFilters();
     },
     sortArrow(key) {
+        if (this.thenBy === key) return this.thenDirection === 'desc' ? '₂↓' : '₂↑';
         if (this.sortBy !== key) return '↕';
         return this.sortDirection === 'ascending' ? '↑' : '↓';
     },
-    closeRowMenus() {
-        this.$root.querySelectorAll('[popover]:popover-open').forEach(menu => menu.hidePopover());
+    sortParameters() {
+        return {
+            sort_by: this.sortBy, sort_dir: this.sortDirection === 'ascending' ? 'asc' : 'desc',
+            ...(this.thenBy ? { then_by: this.thenBy, then_dir: this.thenDirection } : {}),
+        };
+    },
+    publishSort() {
+        this.$dispatch('listing-sort-state', { form: 'vehicle-filters', sort: this.sortParameters() });
+    },
+    statusField() {
+        return this.$root.querySelector('#vehicle-filter-status');
+    },
+    submitList(event) {
+        const data = new FormData(event.currentTarget);
+        this.search = data.get('search') ?? '';
+        this.status = canManage ? (data.get('status') ?? 'active') : 'active';
+        this.sortBy = data.get('sort_by') || 'name';
+        this.sortDirection = data.get('sort_dir') === 'desc' ? 'descending' : 'ascending';
+        this.thenBy = data.get('then_by') || '';
+        this.thenDirection = data.get('then_dir') === 'desc' ? 'desc' : 'asc';
+        const field = this.statusField();
+        if (field) {
+            for (const option of field.options) option.defaultSelected = option.value === this.status;
+            field.value = this.status;
+        }
+
+        this.$dispatch('listing-filters-applied', 'vehicle-filters');
+        this.publishSort();
+        this.applyFilters();
+    },
+    queueSearch() {
+        clearTimeout(this.searchTimer);
+        this.listRequest?.abort();
+        this.searchTimer = setTimeout(() => this.applyFilters(), 240);
+    },
+    applyFilters(historyMode = 'push') {
+        this.page = 1;
+        this.navigateList(historyMode);
+    },
+    goToPage(page) {
+        if (page < 1 || page > this.lastPage || page === this.page) return;
+        this.page = page;
+        this.navigateList('push');
+    },
+    navigateList(historyMode) {
+        clearTimeout(this.searchTimer);
+        this.updateListUrl(historyMode);
+        this.loadVehicles();
+    },
+    listParameters() {
+        const values = {
+            search: this.search.trim(), status: this.status, ...this.sortParameters(),
+            per_page: this.pageSize, page: this.page,
+        };
+        for (const [key, value] of Object.entries({search: '', status: 'active', sort_by: 'name', sort_dir: 'asc', per_page: 15, page: 1})) {
+            if (values[key] === value) delete values[key];
+        }
+        return new URLSearchParams(values);
+    },
+    updateListUrl(mode) {
+        const url = new URL(location.href);
+        url.search = this.listParameters().toString();
+        if (url.href === location.href) return;
+        if (mode === 'replace') history.replaceState(history.state, '', url);
+        else history.pushState(history.state, '', url);
+    },
+    restoreList() {
+        clearTimeout(this.searchTimer);
+        const query = new URLSearchParams(location.search);
+        this.search = (query.get('search') ?? '').slice(0, 200);
+        this.status = canManage && ['all', 'active', 'inactive'].includes(query.get('status')) ? query.get('status') : 'active';
+        this.sortBy = Object.hasOwn(sortColumns, query.get('sort_by')) ? query.get('sort_by') : 'name';
+        this.sortDirection = query.get('sort_dir') === 'desc' ? 'descending' : 'ascending';
+        const thenBy = query.get('then_by');
+        this.thenBy = Object.hasOwn(sortColumns, thenBy) && thenBy !== this.sortBy ? thenBy : '';
+        this.thenDirection = query.get('then_dir') === 'desc' ? 'desc' : 'asc';
+        const state = this.statusField();
+        if (state) {
+            for (const option of state.options) option.defaultSelected = option.value === this.status;
+            state.value = this.status;
+        }
+        this.publishSort();
+        this.page = Math.max(1, Math.min(2147483647, Number.parseInt(query.get('page'), 10) || 1));
+        const size = Number(query.get('per_page'));
+        this.pageSize = [15, 25, 50, 100].includes(size) ? size : 15;
+        this.loadVehicles();
+    },
+    clearVehicleFilters() {
+        this.search = '';
+        this.status = 'active';
+        const field = this.statusField();
+        if (field) {
+            for (const option of field.options) option.defaultSelected = option.value === this.status;
+            field.value = this.status;
+        }
+        this.applyFilters();
+        this.$refs.searchInput.focus();
     },
     get commandLocked() { return this.submitting || this.pending !== null || this.needsRefresh; },
     get editorDeactivates() { return this.editor?.wasActive === true && !this.editor.active; },
@@ -105,10 +204,22 @@ export default ({ urls, canManage, sortColumns }) => ({
         this.loading = true;
         this.loadError = '';
         try {
-            const result = await getJson(urls.index, request.signal);
-            if (this.listRequest === request) this.vehicles = result.data;
+            const url = new URL(urls.index);
+            url.search = this.listParameters().toString();
+            url.searchParams.set('registry', '1');
+            const result = await getJson(url, request.signal);
+            if (this.listRequest !== request || request.signal.aborted) return;
+            this.vehicles = result.data;
+            this.firstItem = result.from ?? 0;
+            this.lastItem = result.to ?? 0;
+            this.total = result.total;
+            this.lastPage = result.last_page;
+            if (this.page !== result.current_page) {
+                this.page = result.current_page;
+                this.updateListUrl('replace');
+            }
         } catch (error) {
-            if (this.listRequest === request) this.loadError = error.message;
+            if (this.listRequest === request && error.name !== 'AbortError') this.loadError = error.message;
         } finally {
             if (this.listRequest === request) {
                 this.listRequest = null;

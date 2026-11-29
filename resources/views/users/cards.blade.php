@@ -3,16 +3,16 @@
         <article data-user-id="{{ $user->id }}" class="min-w-0 space-y-3 rounded-lg border border-gray-200 bg-white p-4">
             <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
-                    <h2 class="[overflow-wrap:anywhere] font-semibold"><a href="{{ route('users.show', $user) }}" class="text-indigo-700 hover:underline">{{ $user->name }}</a></h2>
-                    <p class="mt-1 break-all text-sm text-gray-600">{{ $user->email }}</p>
+                    <h2 class="[overflow-wrap:anywhere] font-semibold"><a href="{{ route('users.show', ['user' => $user, 'context' => $context ?: null]) }}" class="text-indigo-700 hover:underline">{{ $user->name }}</a></h2>
+                    <p data-listing-column="email" x-show="columnVisible('email')" class="mt-1 break-all text-sm text-gray-600">{{ $user->email }}</p>
                 </div>
                 @include('users.actions', ['variant' => 'card'])
             </div>
             <dl class="grid grid-cols-2 gap-3 border-t border-gray-100 pt-3 text-sm">
                 <div><dt class="text-xs text-gray-500">Globális szerepkör</dt><dd>{{ \App\Models\User::ROLES[$user->role] }}</dd></div>
                 <div><dt class="text-xs text-gray-500">Állapot</dt><dd>@include('users.status')</dd></div>
-                <div class="col-span-2"><dt class="text-xs text-gray-500">Raktári hozzáférés</dt><dd class="[overflow-wrap:anywhere]">@include('users.warehouse-summary')</dd></div>
-                <div class="col-span-2"><dt class="text-xs text-gray-500">Fiók létrehozása</dt><dd>{{ $user->created_at?->format('Y.m.d. H:i') ?? '–' }}</dd></div>
+                <div class="col-span-2" data-listing-column="memberships_count" x-show="columnVisible('memberships_count')"><dt class="text-xs text-gray-500">Raktári hozzáférés</dt><dd class="[overflow-wrap:anywhere]">@include('users.warehouse-summary')</dd></div>
+                <div class="col-span-2" data-listing-column="created_at" x-show="columnVisible('created_at')"><dt class="text-xs text-gray-500">Fiók létrehozása</dt><dd>{{ $user->created_at?->format('Y.m.d. H:i') ?? '–' }}</dd></div>
             </dl>
             @if($onlyUsableAdmin && $user->isUsableAdministrator())
                 <p class="border-t border-gray-100 pt-3 text-xs text-gray-600">Az utolsó használható adminisztrátori fiók.</p>

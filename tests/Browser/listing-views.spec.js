@@ -1,3 +1,4 @@
+import { sortList } from './listing-controls';
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { seedUsableStock } from './movement-fixtures';
@@ -64,11 +65,13 @@ for (const [path, attr] of listings) {
         await page.goto('/dashboard'); await page.goto(url); await expect(toggle(page, 'cards')).toHaveAttribute('aria-pressed', 'true');
         await toggle(page, 'table').click();
         await page.setViewportSize({ width: 320, height: 800 });
-        await expect(page.locator('[data-listing-toggle]')).toBeHidden();
+        await expect(page.locator('[data-listing-toggle]')).toBeVisible();
+        await toggle(page, 'cards').click();
         await expect(page.locator('[data-listing-cards]')).toBeVisible(); await expect(page.locator('[data-listing-table]')).toBeHidden();
         expect(await ids(page, attr)).toEqual(before);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path+' must fit mobile').toBe(true);
-        expect(await page.evaluate(key => localStorage.getItem('inventory.'+key+'.view'), path)).toBe('table');
+        expect(await page.evaluate(key => localStorage.getItem('inventory.user.'+document.body.dataset.listingUser+'.'+key+'.view'), path)).toBe('cards');
+        await toggle(page, 'table').click();
         await page.setViewportSize({ width: 1440, height: 950 }); await expect(toggle(page, 'table')).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('[data-listing-table]')).toBeVisible();
         expect(errors).toEqual([]);
@@ -99,9 +102,7 @@ test('card sorting on movements and transfers submits draft search and preserves
         await page.goto('/'+path+'?sort_by=created_at&sort_dir=desc&per_page=25'); await toggle(page, 'cards').click();
         const search = page.getByRole('combobox', { name: input, exact: true });
         await search.fill('LIST-VIEW'); await search.press('Escape');
-        const sortPanel = page.locator('[data-listing-card-sort]'); await expect(sortPanel).toBeVisible();
-        await sortPanel.locator('summary').click();
-        await sortPanel.getByRole('link', { name: label, exact: false }).click();
+        await sortList(page, sort, 'asc');
         await expect(page).toHaveURL(url => url.searchParams.get('search') === 'LIST-VIEW' && url.searchParams.get('sort_by') === sort && url.searchParams.get('per_page') === '25');
         await expect(toggle(page, 'cards')).toHaveAttribute('aria-pressed', 'true');
     }
@@ -112,13 +113,14 @@ test('card actions preserve transfer context and receipt behavior and protect th
     await page.goto('/transfers?search=LIST-VIEW&sort_by=quantity&sort_dir=asc&per_page=25');
     await toggle(page, 'cards').click();
     const card = page.locator('[data-transfer-id="'+fixtureTransfer+'"]:visible');
-    await expect(card.getByRole('link', { name: 'Szállítólevél (PDF)', exact: true })).toBeVisible();
+    await card.getByRole('button', { name: /^Műveletek:/ }).click();
+    await expect(card.getByRole('menuitem', { name: 'Szállítólevél (PDF)', exact: true })).toBeVisible();
     let confirmation = false; page.once('dialog', async dialog => { confirmation = true; await dialog.accept(); });
-    await card.getByRole('button', { name: 'Átvétel', exact: true }).click();
+    await card.getByRole('menuitem', { name: 'Átvétel', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Az átvétel rögzítve');
     expect(confirmation).toBe(true);
     await expect(card).toContainText('Megérkezett');
-    await expect(card.getByRole('button', { name: 'Átvétel', exact: true })).toHaveCount(0);
+    await expect(card.getByRole('menuitem', { name: 'Átvétel', exact: true })).toHaveCount(0);
     await expect(page).toHaveURL(url => url.searchParams.get('search') === 'LIST-VIEW' && url.searchParams.get('sort_by') === 'quantity' && url.searchParams.get('per_page') === '25');
     await expect(toggle(page, 'cards')).toHaveAttribute('aria-pressed', 'true');
     await page.goto('/users?search=warehouse-admin%40example.test'); await toggle(page, 'cards').click();

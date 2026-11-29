@@ -218,6 +218,8 @@ class MovementListingTest extends TestCase
     public function test_movement_number_search_matches_exact_id_in_list_and_pdf(string $search, bool $matches): void
     {
         $wanted = $this->movement();
+        // The provider deliberately searches MOZ-1; MySQL does not reset AUTO_INCREMENT on rollback.
+        $wanted->forceFill(['id' => 1])->save();
         // A prefix match must not accidentally include movement 10.
         $other = $this->movement();
         $other->forceFill(['id' => 10])->save();

@@ -1,3 +1,4 @@
+import { openFilters, applyFilters, sortList } from './listing-controls';
 import { expect, test } from '@playwright/test';
 import { seedUsableStock } from './movement-fixtures';
 import { execFileSync } from 'node:child_process';
@@ -832,11 +833,15 @@ test('vehicle registry searches, edits and records downtime without altering in-
     expect((await statusResponse.json()).event.status_change).toMatchObject({ previous_active: true, active: false, reason: 'Szervizben' });
     await expect(inactivate).toBeHidden();
     await expect(row).toHaveCount(0);
+    await openFilters(page);
     await filter.selectOption('inactive');
+    await applyFilters(page);
     await expect(row).toBeVisible();
     await expect(row).toContainText('Inaktív');
     expect(await json(page, historyUrl)).toEqual(snapshot);
+    await openFilters(page);
     await filter.selectOption('all');
+    await applyFilters(page);
     await expect(row).toBeVisible();
 
     await useRegistryAction(page, row, 'Szerkesztés');
@@ -871,7 +876,11 @@ test('vehicle registry searches, edits and records downtime without altering in-
         await action(picker, 'Mégse').click();
         await page.getByRole('link', { name: 'Járműtörzs kezelése', exact: true }).click();
 
+        await openFilters(page);
+
         await filter.selectOption('inactive');
+
+        await applyFilters(page);
         await registrySearch(page).fill(vehicle.registration_number);
         await useRegistryAction(page, row, 'Újraaktiválás');
         const reactivate = dialog(page, 'Jármű újraaktiválása');
@@ -879,7 +888,9 @@ test('vehicle registry searches, edits and records downtime without altering in-
         await expect(reactivate).toBeHidden();
         await expect(page.getByRole('status').filter({ hasText: 'Jármű újraaktiválva' })).toBeVisible();
         await expect(row).toHaveCount(0);
+        await openFilters(page);
         await filter.selectOption('active');
+        await applyFilters(page);
         await expect(row).toBeVisible();
         await action(draftPage, 'Járműállapot frissítése').click();
         await expect(action(draftPage, 'Fuvar feladása')).toBeEnabled();
@@ -899,6 +910,7 @@ test('vehicle registry searches, edits and records downtime without altering in-
         const operator = await viewer.newPage();
         await login(operator, 'picking-dispatch@example.test');
         await operator.goto(registryUrl);
+        await registrySearch(operator).fill(vehicle.registration_number);
         await expect(registryRow(operator, vehicle.registration_number)).toBeVisible();
         await expect(action(operator, 'Új jármű')).toHaveCount(0);
         await registryMenuTrigger(registryRow(operator, vehicle.registration_number)).click();
@@ -911,7 +923,7 @@ test('vehicle registry searches, edits and records downtime without altering in-
     }
 });
 
-test('vehicle filters retain a search and status entered before Alpine starts', async ({ page }) => {
+test('vehicle filters retain a search entered before Alpine starts and preserve the applied status', async ({ page }) => {
     await login(page);
     const token = randomUUID().slice(0, 8);
     const plate = `START-${token}`;
@@ -925,13 +937,17 @@ test('vehicle filters retain a search and status entered before Alpine starts', 
     });
     try {
         await page.goto(registryUrl, { waitUntil: 'commit' });
-        await page.getByLabel('Állapot', { exact: true }).selectOption('inactive');
         await registrySearch(page).fill(plate);
+        await expect(page.locator('[data-listing-filter-trigger]')).toBeHidden();
     } finally {
         releaseScript();
     }
-    await expect(registryRow(page, plate)).toBeVisible();
     await expect(registrySearch(page)).toHaveValue(plate);
+    await openFilters(page);
+    await page.getByLabel('Állapot', { exact: true }).selectOption('inactive');
+    await applyFilters(page);
+    await expect(registryRow(page, plate)).toBeVisible();
+    await openFilters(page);
     await expect(page.getByLabel('Állapot', { exact: true })).toHaveValue('inactive');
 });
 
@@ -973,10 +989,24 @@ test('vehicle headers and mobile cards sort filtered rows with unknown capacitie
     await geometry(page, 375);
     await expect(weightHeader).toBeHidden();
     await expectRowOrder([heavy, light, zero, unknownA, unknownB]);
-    const mobileSort = page.locator('[data-vehicle-registry] [data-listing-card-sort] details');
-    await mobileSort.locator('summary').click();
-    await mobileSort.getByRole('button', { name: /^Raklaphelykapacitás/ }).click();
+    await sortList(page, 'pallet_slots_capacity', 'asc');
     await expectRowOrder([zero, heavy, light, unknownA, unknownB]);
     await expect(registrySearch(page)).toHaveValue(token);
     await expect(filter).toHaveValue('active');
+    await expect(page).toHaveURL(url => url.searchParams.get('search') === token
+        && url.searchParams.get('sort_by') === 'pallet_slots_capacity');
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole('button', { name: 'Táblázat oszlopai' }).click();
+    await page.getByRole('checkbox', { name: 'Raklaphelykapacitás oszlop megjelenítése' }).uncheck();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('columnheader', { name: /^Raklaphelykapacitás/ })).toBeHidden();
+    await expect(page.locator('[data-listing-sort-trigger]')).toContainText('Raklaphelykapacitás');
+    await page.reload();
+    await expectRowOrder([zero, heavy, light, unknownA, unknownB]);
+    await expect(page.getByRole('columnheader', { name: /^Raklaphelykapacitás/ })).toBeHidden();
+    await page.goBack();
+    await expectRowOrder([heavy, light, zero, unknownA, unknownB]);
+    await page.goForward();
+    await expectRowOrder([zero, heavy, light, unknownA, unknownB]);
 });

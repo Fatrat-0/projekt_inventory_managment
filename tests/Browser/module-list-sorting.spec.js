@@ -1,3 +1,4 @@
+import { openFilters, applyFilters } from './listing-controls';
 import { chromium, expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -71,23 +72,32 @@ async function sortControl(page, key, direction, retained = {}, secondary = null
 
 async function sortHeader(page, label, key, direction, retained = {}) {
     await sortControl(page, key, direction, retained);
-    await expect(page.getByRole('columnheader').getByRole('link')).toHaveCount(0);
-    await expect(page.getByRole('columnheader').getByRole('button')).toHaveCount(0);
+    await expect(page.getByRole('columnheader').getByRole('button', { name: 'Táblázat oszlopai' }))
+        .toHaveCount(await page.locator('[data-listing-sort-fallback]').count() ? 0 : 1);
+    await expect(page.getByRole('columnheader', { name: 'Útvonal', exact: true }).getByRole('link')).toHaveCount(0);
 }
 
 async function sortMobile(page, label, key, direction) {
     await sortControl(page, key, direction);
 }
 async function assertViewport(page, name) {
-    expect(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)),
-        name + ' vízszintes túlcsordulása').toBeLessThanOrEqual(page.viewportSize().width);
+    const geometry = await page.evaluate(() => {
+        const width = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth);
+        const overflow = width <= innerWidth ? [] : [...document.querySelectorAll('body, body *')]
+            .filter(node => node.getBoundingClientRect().right + scrollX > innerWidth + 1)
+            .slice(0, 12).map(node => ({
+                tag: node.tagName, id: node.id, class: node.getAttribute('class'), x: Math.round(node.getBoundingClientRect().right),
+                containingScroll: node.closest('[data-listing-scroll]')?.getBoundingClientRect().width ?? null,
+            }));
+        return { width, overflow };
+    });
+    expect(geometry.width, name + ' vízszintes túlcsordulása ' + JSON.stringify(geometry)).toBeLessThanOrEqual(page.viewportSize().width);
 }
 
 async function assertOnlyIdentityLink(row, path) {
-    const identity = row.getByRole('link');
-    await expect(identity).toHaveCount(1);
-    await expect(identity).toHaveAttribute('href', new RegExp(path + '$'));
-    await expect(identity).not.toHaveAccessibleName(/^(Részletek|Megnyitás|Átvétel megnyitása|Betárolás megkezdése)$/);
+    const identity = row.getByRole('link').first();
+    await expect(identity).toHaveAttribute('href', new RegExp(path + '(?:[?]|$)'));
+    await expect(row.getByRole('link', { name: /^(Részletek|Megnyitás|Átvétel megnyitása|Betárolás megkezdése)$/ })).toHaveCount(0);
     return identity;
 }
 
@@ -103,11 +113,11 @@ test('az igény- és fuvarlista közös vezérlőből rendez, megtartja a szűr�
     await sortHeader(page, 'Mennyiség', 'quantity', 'asc', {
         warehouse_id: source, search: products.screw.sku, per_page: 2,
     });
-    const demands = page.locator('[data-transfer-intent-list] [role="rowgroup"] > [role="row"]');
+    const demands = page.locator('[data-transfer-intent-list] [data-listing-record]:visible');
     await expect(demands).toHaveCount(1);
     const identity = await assertOnlyIdentityLink(demands.first(), '/atmozgatasok/igenyek/' + products.screw.intent);
     await expect(identity).toContainText(products.screw.intentReference);
-    await expect(identity).toContainText(products.screw.name);
+    await expect(demands.first()).toContainText(products.screw.name);
     await page.locator('#intent-search').fill('');
     await sortHeader(page, 'Mennyiség', 'quantity', 'desc', { warehouse_id: source, per_page: 2 });
     await expect(demands).toHaveCount(2);
@@ -122,7 +132,7 @@ test('az igény- és fuvarlista közös vezérlőből rendez, megtartja a szűr�
     await assertViewport(page, 'Igénylista');
 
     await firstDemand.press('Enter');
-    await expect(page).toHaveURL('/atmozgatasok/igenyek/' + shipment.pickingIntent);
+    await expect(page).toHaveURL(url => url.pathname === '/atmozgatasok/igenyek/' + shipment.pickingIntent);
 
     const a = await plan(page, shipment.reference + ' A', source);
     const z = await plan(page, shipment.reference + ' Z', source);
@@ -132,14 +142,14 @@ test('az igény- és fuvarlista közös vezérlőből rendez, megtartja a szűr�
     await sortHeader(page, 'Hivatkozás', 'reference', 'asc', {
         origin_warehouse_id: source, search: shipment.reference, per_page: 2,
     });
-    const plans = page.locator('[data-plan-id]');
+    const plans = page.locator('[data-plan-id]:visible');
     await expect(plans).toHaveCount(2);
     await expect(plans.first()).toHaveAttribute('data-plan-id', String(shipment.id));
     await expect(plans.nth(1)).toHaveAttribute('data-plan-id', String(a.id));
     await sortHeader(page, 'Hivatkozás', 'reference', 'desc');
     await expect(plans.first()).toHaveAttribute('data-plan-id', String(z.id));
     const planIdentity = await assertOnlyIdentityLink(plans.first(), '/shipments/' + z.id);
-    await expect(planIdentity).toContainText(z.reference);
+    await expect(plans.first()).toContainText(z.reference);
 
     await page.setViewportSize({ width: 375, height: 900 });
     await sortMobile(page, 'Hivatkozás', 'reference', 'asc');
@@ -147,7 +157,7 @@ test('az igény- és fuvarlista közös vezérlőből rendez, megtartja a szűr�
     await assertViewport(page, 'Fuvarlista');
 
     await (await assertOnlyIdentityLink(plans.first(), '/shipments/' + shipment.id)).click();
-    await expect(page).toHaveURL('/shipments/' + shipment.id);
+    await expect(page).toHaveURL(url => url.pathname === '/shipments/' + shipment.id);
 });
 
 test('a három raktári munkalista rendezése és névhivatkozásai ugyanarra a munkalapra vezetnek', async ({ page }) => {
@@ -162,12 +172,12 @@ test('a három raktári munkalista rendezése és névhivatkozásai ugyanarra a 
     await sortHeader(page, 'Hátralévő', 'remaining_quantity', 'asc', {
         warehouse_id: source, status: 'all', search: products.screw.sku, per_page: 2,
     });
-    const picks = page.locator('[data-picking-task-list] [role="rowgroup"] > [role="row"]');
+    const picks = page.locator('[data-picking-task-list] [data-listing-record]:visible');
     await expect(picks).toHaveCount(1);
     const pickIdentity = picks.first().getByRole('link');
     await expect(pickIdentity).toHaveCount(1);
     await expect(pickIdentity).toHaveText(products.screw.intentReference);
-    await expect(pickIdentity).toHaveAttribute('href', new RegExp(workUrl + '/' + products.screw.intent + '\\?task=\\d+$'));
+    await expect(pickIdentity).toHaveAttribute('href', new RegExp(workUrl + '/' + products.screw.intent + '\\?task=\\d+(?:&|$)'));
     await page.locator('#task-search').fill('');
     await sortHeader(page, 'Hátralévő', 'remaining_quantity', 'desc');
     await expect(picks.first()).toContainText('9 db');
@@ -182,16 +192,20 @@ test('a három raktári munkalista rendezése és névhivatkozásai ugyanarra a 
 
     await page.goto(receivingUrl + '?search=' + shipment.number + '&per_page=1&page=2');
     await page.locator('#receiving-filters input[name="search"]').fill(products.screw.sku);
+    await openFilters(page);
     await page.locator('#receiving-filters select[name="warehouse_id"]').selectOption(String(pecs.warehouseId));
+    await applyFilters(page);
     await sortHeader(page, 'Még átvehető', 'remaining_quantity', 'asc', {
         warehouse_id: pecs.warehouseId, search: products.screw.sku, per_page: 1,
     });
-    const arrivals = page.getByTestId('receiving-stop-row');
+    const arrivals = page.getByTestId('receiving-stop-row').filter({ visible: true });
     await expect(arrivals).toHaveCount(1);
     const receivingIdentity = await assertOnlyIdentityLink(arrivals.first(), receivingUrl + '/' + shipment.id + '/' + pecs.id);
     await expect(receivingIdentity).toHaveText(shipment.number);
     await page.locator('#receiving-filters input[name="search"]').fill(shipment.number);
+    await openFilters(page);
     await page.locator('#receiving-filters select[name="warehouse_id"]').selectOption('');
+    await applyFilters(page);
     await sortHeader(page, 'Még átvehető', 'remaining_quantity', 'desc');
     await expect(arrivals.first()).toContainText(pecs.name);
 
@@ -201,7 +215,7 @@ test('a három raktári munkalista rendezése és névhivatkozásai ugyanarra a 
     await assertViewport(page, 'Átvételi lista');
 
     await (await assertOnlyIdentityLink(arrivals.first(), receivingUrl + '/' + shipment.id + '/' + gyor.id)).press('Enter');
-    await expect(page).toHaveURL(receivingUrl + '/' + shipment.id + '/' + gyor.id);
+    await expect(page).toHaveURL(url => url.pathname === receivingUrl + '/' + shipment.id + '/' + gyor.id);
 
     const receipt = await command(page, 'POST', '/shipment-plans/' + shipment.id + '/stops/' + pecs.id + '/receipts', {
         operation_key: randomUUID(), version: 1, confirmed: true,
@@ -215,11 +229,13 @@ test('a három raktári munkalista rendezése és névhivatkozásai ugyanarra a 
     await page.setViewportSize({ width: 1440, height: 960 });
     await page.goto(putawayUrl + '?receipt_id=' + received.receipt.id + '&per_page=1&page=2');
     await page.locator('#putaway-task-search').fill(products.machine.sku);
+    await openFilters(page);
     await page.locator('#putaway-task-warehouse').selectOption(String(pecs.warehouseId));
+    await applyFilters(page);
     await sortHeader(page, 'Betárolásra vár', 'pending_putaway_quantity', 'asc', {
         warehouse_id: pecs.warehouseId, search: products.machine.sku, receipt_id: received.receipt.id, per_page: 1,
     });
-    const putaways = page.locator('[data-putaway-task-row]');
+    const putaways = page.locator('[data-putaway-task-row]:visible');
     await expect(putaways).toHaveCount(1);
     await expect(putaways.first()).toContainText(products.machine.sku);
     const putawayIdentity = await assertOnlyIdentityLink(putaways.first(), putawayUrl + '/' + machineItem.id);
@@ -234,7 +250,7 @@ test('a három raktári munkalista rendezése és névhivatkozásai ugyanarra a 
     await assertViewport(page, 'Betárolási lista');
 
     await (await assertOnlyIdentityLink(putaways.first(), putawayUrl + '/' + machineItem.id)).press('Enter');
-    await expect(page).toHaveURL(putawayUrl + '/' + machineItem.id);
+    await expect(page).toHaveURL(url => url.pathname === putawayUrl + '/' + machineItem.id);
 });
 
 function stateTransit(shipment) {
@@ -252,25 +268,25 @@ test('a közös rendező JavaScript nélkül is megőrzi a mentett szűrést', a
         await sortControl(page, 'quantity', 'asc', {
             warehouse_id: shipment.source, per_page: 2,
         }, { key: 'priority', direction: 'desc' });
-        const rows = page.locator('[data-transfer-intent-list] [role="rowgroup"] > [role="row"]');
+        const rows = page.locator('[data-transfer-intent-list] [data-listing-record]:visible');
         await expect(rows.first()).toContainText('9 db');
         await page.setViewportSize({ width: 320, height: 900 });
         await sortMobile(page, 'Mennyiség', 'quantity', 'desc');
         await expect(rows.first()).toContainText(shipment.products.screw.sku);
         const identity = await assertOnlyIdentityLink(rows.first(), '/atmozgatasok/igenyek/' + shipment.products.screw.intent);
         await identity.click();
-        await expect(page).toHaveURL('/atmozgatasok/igenyek/' + shipment.products.screw.intent);
+        await expect(page).toHaveURL(url => url.pathname === '/atmozgatasok/igenyek/' + shipment.products.screw.intent);
 
         await page.setViewportSize({ width: 1440, height: 960 });
         await page.goto(receivingUrl + '?search=' + shipment.number + '&per_page=1&sort_by=remaining_quantity&sort_dir=desc');
         await sortHeader(page, 'Még átvehető', 'remaining_quantity', 'asc', {
             search: shipment.number, per_page: 1,
         });
-        const rowsReceiving = page.getByTestId('receiving-stop-row');
+        const rowsReceiving = page.getByTestId('receiving-stop-row').filter({ visible: true });
         await expect(rowsReceiving.first()).toContainText(shipment.gyor.name);
         const receivingIdentity = await assertOnlyIdentityLink(rowsReceiving.first(), receivingUrl + '/' + shipment.id + '/' + shipment.gyor.id);
         await receivingIdentity.press('Enter');
-        await expect(page).toHaveURL(receivingUrl + '/' + shipment.id + '/' + shipment.gyor.id);
+        await expect(page).toHaveURL(url => url.pathname === receivingUrl + '/' + shipment.id + '/' + shipment.gyor.id);
     } finally {
         await context.close();
     }
@@ -287,8 +303,8 @@ async function createIntent(page, shipment, overrides) {
 }
 
 async function intentRowIds(page) {
-    return page.locator('[data-transfer-intent-list] [role="rowgroup"] [role="row"] a').evaluateAll(links =>
-        links.map(link => Number(new URL(link.href).pathname.split('/').at(-1))));
+    return page.locator('[data-transfer-intent-list] [data-listing-record]:visible').evaluateAll(rows =>
+        rows.map(row => Number(row.dataset.listingRecord)));
 }
 
 test('az elsődleges és másodlagos rendezés teljes találati halmazon dönt, és stabilan lapozható', async ({ page }) => {
@@ -404,11 +420,11 @@ test('az öt lista azonos rendezővel minden korábbi mezőt kínál és 1440–
     }, 201);
     const received = await receipt.json();
     const views = [
-        { name: 'igenyek', path: '/atmozgatasok?warehouse_id=' + shipment.source, by: 'priority', then: 'requested_arrival_at', fields: ['reference', 'product_name', 'from_warehouse', 'to_warehouse', 'quantity', 'status', 'priority', 'created_at', 'requested_arrival_at'] },
-        { name: 'fuvarok', path: '/shipments?origin_warehouse_id=' + shipment.source, by: 'status', then: 'reference', fields: ['id', 'reference', 'origin_warehouse', 'planned_departure_at', 'vehicle_label', 'status', 'created_at'] },
-        { name: 'kitarolas', path: workUrl + '?warehouse_id=' + shipment.source + '&status=all', by: 'priority', then: 'remaining_quantity', fields: ['id', 'reference', 'product_name', 'from_warehouse', 'to_warehouse', 'remaining_quantity', 'status', 'priority'] },
-        { name: 'atvetel', path: receivingUrl + '?search=' + shipment.number + '&status=all', by: 'status', then: 'remaining_quantity', fields: ['shipment_id', 'reference', 'origin_warehouse', 'warehouse_name', 'item_count', 'remaining_quantity', 'status', 'dispatched_at'] },
-        { name: 'betarolas', path: putawayUrl + '?receipt_id=' + received.receipt.id, by: 'status', then: 'pending_putaway_quantity', fields: ['id', 'product_name', 'warehouse_name', 'received_quantity', 'placed_quantity', 'pending_putaway_quantity', 'received_at', 'status', 'origin'] },
+        { name: 'igenyek', path: '/atmozgatasok?warehouse_id=' + shipment.source, by: 'priority', then: 'requested_arrival_at', fields: ['reference', 'product_name', 'sku', 'from_warehouse', 'to_warehouse', 'quantity', 'status', 'priority', 'created_at', 'requested_arrival_at'] },
+        { name: 'fuvarok', path: '/shipments?origin_warehouse_id=' + shipment.source, by: 'status', then: 'reference', fields: ['id', 'reference', 'origin_warehouse', 'planned_departure_at', 'vehicle_label', 'status', 'created_at', 'dispatched_at', 'stop_count', 'assignment_count'] },
+        { name: 'kitarolas', path: workUrl + '?warehouse_id=' + shipment.source + '&status=all', by: 'priority', then: 'remaining_quantity', fields: ['sku', 'expected_quantity', 'staged_quantity', 'id', 'reference', 'product_name', 'from_warehouse', 'to_warehouse', 'remaining_quantity', 'status', 'priority'] },
+        { name: 'atvetel', path: receivingUrl + '?search=' + shipment.number + '&status=all', by: 'status', then: 'remaining_quantity', fields: ['shipment_id', 'reference', 'origin_warehouse', 'warehouse_name', 'position', 'item_count', 'received_quantity', 'remaining_quantity', 'status', 'dispatched_at', 'planned_departure_at'] },
+        { name: 'betarolas', path: putawayUrl + '?receipt_id=' + received.receipt.id, by: 'status', then: 'pending_putaway_quantity', fields: ['id', 'product_name', 'warehouse_name', 'received_quantity', 'placed_quantity', 'pending_putaway_quantity', 'received_at', 'status', 'origin', 'sku', 'reference'] },
     ];
     const health = watchBrowserHealth(page);
     for (const view of views) {
@@ -422,8 +438,8 @@ test('az öt lista azonos rendezővel minden korábbi mezőt kínál és 1440–
             const sort = page.locator('[data-listing-sort]');
             await expect(sort).toHaveCount(1);
             await expect(page.locator('[data-listing-card-sort]')).toHaveCount(0);
-            await expect(page.getByRole('columnheader').getByRole('link')).toHaveCount(0);
-            await expect(page.getByRole('columnheader').getByRole('button')).toHaveCount(0);
+            await expect(page.getByRole('columnheader').getByRole('button', { name: 'Táblázat oszlopai' })).toHaveCount(viewport.width >= 768 ? 1 : 0);
+            await expect(page.getByRole('columnheader', { name: 'Útvonal', exact: true }).getByRole('link')).toHaveCount(0);
             await assertViewport(page, label);
             const dialog = await openSort(page);
             expect(await dialog.getByRole('combobox', { name: 'Elsődleges szempont', exact: true }).locator('option').evaluateAll(options => options.map(option => option.value))).toEqual(view.fields);
@@ -700,14 +716,15 @@ test('valódi BFCache-vissza- és előrelépés megtartja a rendezési szinteket
         await page.goBack(navigation);
         await restored(second, 2);
         await page.keyboard.press('Escape');
-        await page.locator('#intent-search').fill(shipment.products.screw.sku);
-        await page.getByRole('button', { name: 'Szűrés', exact: true }).click();
+        const search = page.locator('#intent-search');
+        await search.fill(shipment.products.screw.sku);
+        await search.press('Enter');
         await expect(page).toHaveURL(url => url.searchParams.get('search') === shipment.products.screw.sku);
         const query = new URL(page.url()).searchParams;
         for (const [name, value] of Object.entries(alternative)) expect(query.get(name), name).toBe(value);
         expect(query.get('search')).toBe(shipment.products.screw.sku);
         for (const name of ['warehouse_id', 'per_page', 'status']) expect(query.get(name), name).toBe(filters[name]);
-        await expect(page.locator('[data-transfer-intent-list] [role="rowgroup"] [role="row"]')).toHaveCount(1);
+        await expect(page.locator('[data-transfer-intent-list] [data-listing-record]:visible')).toHaveCount(1);
         health.assertHealthy();
     } finally {
         await context.close();

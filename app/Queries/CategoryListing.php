@@ -3,38 +3,47 @@
 namespace App\Queries;
 
 use App\Models\Category;
+use App\Support\{ListingSort, ListingText};
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class CategoryListing
 {
-    public const SORTS = ['category_name' => 'Kategória neve', 'default_item_min_stock' => 'Termékenkénti minimum', 'aggregate_min_stock' => 'Kategória minimum'];
+    public const SORTS = ['category_name' => 'Kategória neve', 'default_item_min_stock' => 'Termékenkénti minimum',
+        'aggregate_min_stock' => 'Kategória minimum', 'products_count' => 'Közvetlen termékek', 'children_count' => 'Alkategóriák'];
     public array $filters;
 
     public function __construct(Request $request)
     {
         $data = $request->validate([
             'search' => 'nullable|string|max:200', 'category_id' => 'nullable|integer|exists:categories,category_id',
-            'type' => 'nullable|in:root,child', 'sort_by' => ['nullable', Rule::in(array_keys(self::SORTS))],
-            'sort_dir' => 'nullable|in:asc,desc', 'per_page' => ['nullable', 'integer', Rule::in([15,25,50,100])], 'page' => 'nullable|integer|min:1',
+            'type' => 'nullable|in:root,child', ...ListingSort::rules(self::SORTS), 'per_page' => ['nullable', 'integer', Rule::in([15,25,50,100])], 'page' => 'nullable|integer|min:1',
         ]);
-        $this->filters = ['search' => trim($data['search'] ?? ''), 'category_id' => $data['category_id'] ?? '', 'type' => $data['type'] ?? '',
-            'sort_by' => $data['sort_by'] ?? 'category_name', 'sort_dir' => $data['sort_dir'] ?? 'asc', 'per_page' => (int) ($data['per_page'] ?? 15)];
+        $this->filters = ListingSort::normalize(['search' => trim($data['search'] ?? ''), 'category_id' => $data['category_id'] ?? '', 'type' => $data['type'] ?? '',
+            'sort_by' => $data['sort_by'] ?? 'category_name', 'sort_dir' => $data['sort_dir'] ?? 'asc',
+            'per_page' => (int) ($data['per_page'] ?? 15)] + array_intersect_key($data, array_flip(['sort_by', 'sort_dir', 'then_by', 'then_dir'])), self::SORTS, 'category_name', 'asc');
     }
 
-    public function query()
+    public function query(bool $suggestions = false)
     {
         $f = $this->filters;
-        $query = Category::with('parent')->withCount(['products', 'children']);
+        $query = Category::with('parent');
+        if (!$suggestions) $query->withCount(['products', 'children']);
         if ($f['category_id'] !== '') $query->where('category_id', $f['category_id']);
         if ($f['type'] === 'root') $query->whereNull('parent_id');
         if ($f['type'] === 'child') $query->whereNotNull('parent_id');
         foreach (preg_split('/\s+/u', $f['search'], -1, PREG_SPLIT_NO_EMPTY) as $word) {
-            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $word).'%';
-            $query->where(fn ($q) => $q->whereRaw("category_name LIKE ? ESCAPE '!'", [$pattern])
-                ->orWhereHas('parent', fn ($p) => $p->whereRaw("category_name LIKE ? ESCAPE '!'", [$pattern])));
+            $query->where(fn ($q) => ListingText::contains($q, 'category_name', $word)
+                ->orWhereHas('parent', fn ($p) => ListingText::contains($p, 'category_name', $word)));
         }
-        if ($f['sort_by'] !== 'category_name') $query->orderByRaw($f['sort_by'].' IS NULL');
-        return $query->orderBy($f['sort_by'], $f['sort_dir'])->orderBy('category_id');
+        if ($suggestions) return $query->orderBy('category_name')->orderBy('category_id');
+        foreach (ListingSort::levels($this->filters, self::SORTS, 'category_name', 'asc') as ['field' => $field, 'direction' => $direction]) {
+            if (in_array($field, ['default_item_min_stock', 'aggregate_min_stock'], true)) {
+                $query->orderByRaw($field.' IS NULL');
+            }
+            $query->orderBy($field, $direction);
+        }
+
+        return $query->orderBy('category_id');
     }
 }

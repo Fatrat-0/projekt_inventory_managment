@@ -2,8 +2,11 @@
 
 namespace App\Queries;
 
+use App\Support\ListingSort;
+
 use App\Services\WarehouseStockAvailability;
 use App\Models\Warehouse;
+use App\Support\ListingText;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -18,35 +21,37 @@ class WarehouseListing
             'search' => 'nullable|string|max:200',
             'warehouse_id' => 'nullable|integer|exists:warehouses,warehouse_id',
             'stock' => 'nullable|in:stocked,empty',
-            'sort_by' => ['nullable', Rule::in(array_keys(self::SORTS))],
-            'sort_dir' => 'nullable|in:asc,desc',
+            ...ListingSort::rules(self::SORTS),
             'per_page' => ['nullable', 'integer', Rule::in([15,25,50,100])],
             'page' => 'nullable|integer|min:1',
         ]);
-        $this->filters = [
+        $this->filters = ListingSort::normalize([
             'search' => trim($data['search'] ?? ''), 'stock' => $data['stock'] ?? '',
             'warehouse_id' => $data['warehouse_id'] ?? '',
-            'sort_by' => $data['sort_by'] ?? 'warehouse_name', 'sort_dir' => $data['sort_dir'] ?? 'asc',
             'per_page' => (int) ($data['per_page'] ?? 15),
-        ];
+        ] + array_intersect_key($data, array_flip(['sort_by', 'sort_dir', 'then_by', 'then_dir'])), self::SORTS, 'warehouse_name', 'asc');
     }
 
-    public function query()
+    public function query(bool $suggestions = false)
     {
         $available = WarehouseStockAvailability::usableStockSql();
-        $query = Warehouse::withUsage()
+        $query = $suggestions ? Warehouse::query() : Warehouse::withUsage()
             ->withCount(['stocks as products_count' => fn($stock) => $stock->where('quantity', '>', 0)])
             ->selectRaw('(SELECT COALESCE(SUM(quantity), 0) FROM stocks WHERE stocks.warehouse_id = warehouses.warehouse_id) as total_quantity')
             ->selectRaw('(SELECT COALESCE(SUM(quarantined_quantity), 0) FROM stocks WHERE stocks.warehouse_id = warehouses.warehouse_id) as total_quarantined')
             ->selectRaw("(SELECT COALESCE(SUM({$available}), 0) FROM stocks WHERE stocks.warehouse_id = warehouses.warehouse_id) as total_available");
         if ($this->filters['warehouse_id'] !== '') $query->whereKey($this->filters['warehouse_id']);
         foreach (preg_split('/\s+/u', $this->filters['search'], -1, PREG_SPLIT_NO_EMPTY) as $word) {
-            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $word).'%';
-            $query->where(fn($q) => $q->whereRaw("warehouse_name LIKE ? ESCAPE '!'", [$pattern])
-                ->orWhereRaw("location LIKE ? ESCAPE '!'", [$pattern]));
+            $query->where(fn ($q) => ListingText::contains(ListingText::contains($q, 'warehouse_name', $word), 'location', $word, 'or'));
         }
         if ($this->filters['stock'] === 'stocked') $query->whereHas('stocks', fn($q) => $q->where('quantity', '>', 0));
         if ($this->filters['stock'] === 'empty') $query->whereDoesntHave('stocks', fn($q) => $q->where('quantity', '>', 0));
-        return $query->orderBy($this->filters['sort_by'], $this->filters['sort_dir'])->orderBy('warehouses.warehouse_id');
+        if ($suggestions) return $query->orderBy('warehouse_name')->orderBy('warehouse_id');
+        foreach (ListingSort::levels($this->filters, self::SORTS, 'warehouse_name', 'asc') as ['field' => $field, 'direction' => $direction]) {
+            if ($field === 'location') $query->orderByRaw("CASE WHEN location IS NULL OR TRIM(location) = '' THEN 1 ELSE 0 END");
+            $query->orderBy($field, $direction);
+        }
+
+        return $query->orderBy('warehouses.warehouse_id');
     }
 }

@@ -265,7 +265,7 @@ test('a boxed transfer confirms the calculated weight and reserves and receives 
     const edit = await page.context().newPage();
     await edit.goto('/products/' + product + '/edit');
     await edit.getByLabel('Bruttó tömeg (kg)', { exact: true }).fill('6.5');
-    await edit.getByRole('button', { name: 'Frissítés', exact: true }).click();
+    await edit.getByRole('button', { name: 'Módosítások mentése', exact: true }).click();
     await expect(edit).toHaveURL(/\/products$/);
     await edit.close();
 

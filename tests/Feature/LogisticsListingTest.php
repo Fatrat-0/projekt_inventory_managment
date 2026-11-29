@@ -67,13 +67,15 @@ class LogisticsListingTest extends TestCase
     public function test_number_search_is_exact_case_insensitive_and_overflow_safe(string $route, string $prefix): void
     {
         $wanted = $this->transfer();
-        for ($i=0; $i<9; $i++) $route === 'shipments.index' ? $this->shipment() : $this->transfer();
+        for ($i=0; $i<9; $i++) $other = $route === 'shipments.index' ? $this->shipment() : $this->transfer();
+        // Exercise exact matching against a longer ID with the same prefix on both database engines.
+        $other->forceFill(['id' => $wanted->id * 10])->save();
         $key = 'transfers';
-        foreach ([$prefix.'-000001', strtolower($prefix).'-1'] as $term) {
+        foreach ([$prefix.'-'.str_pad((string) $wanted->id, 6, '0', STR_PAD_LEFT), strtolower($prefix).'-'.$wanted->id] as $term) {
             $response = $this->get(route($route, ['search'=>$term]))->assertOk();
             $this->assertSame([$wanted->id], $response->viewData($key)->pluck('id')->all());
         }
-        foreach ([$prefix.'-999999999999999999999999999999', $prefix.'-00000%', $prefix.'-1 nincsilyen'] as $term) $this->get(route($route, ['search'=>$term]))->assertOk()->assertViewHas($key, fn($rows) => $rows->total() === 0);
+        foreach ([$prefix.'-999999999999999999999999999999', $prefix.'-00000%', $prefix.'-'.$wanted->id.' nincsilyen'] as $term) $this->get(route($route, ['search'=>$term]))->assertOk()->assertViewHas($key, fn($rows) => $rows->total() === 0);
     }
     #[DataProvider('listingRoutes')]
     public function test_date_range_includes_full_last_day_and_quick_links_keep_filters_but_reset_page(string $route, string $prefix): void

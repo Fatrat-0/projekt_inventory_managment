@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\{Warehouse, WarehouseLocation, WarehousePlacement, WarehouseStorageSystem};
 use App\Policies\WarehouseRelocationPolicy;
 use App\Services\{TransferWorkflowOperations, WarehouseCapacity, WarehouseLoadVerificationService};
-use App\Support\{ListingSort, ListingSuggestions, ListingText, WarehouseListContext, WarehouseStockContext, WarehouseStorageOverview};
+use App\Support\{ListingReturnContext, ListingSort, ListingSuggestions, ListingText, WarehouseListContext, WarehouseStockContext, WarehouseStorageOverview};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -63,17 +63,20 @@ class WarehouseLocationController extends Controller
         $systems = $systemsQuery->paginate($size, pageName: 'system_page')->withQueryString();
         $summaries = WarehouseStorageOverview::systemSummaries($systems->getCollection());
         $locations = $locationsQuery->paginate($size, pageName: 'location_page')->withQueryString();
+        $availability = WarehouseStorageOverview::locationAvailability($locations->getCollection());
+        $storageContext = ListingReturnContext::encode('warehouses.locations.index',
+            ['warehouse' => (int) $warehouse->getKey()] + $filters);
         $products = $locations->isEmpty() ? collect() : WarehouseStorageOverview::products($warehouse->getKey(), locationIds: $locations->getCollection()->modelKeys());
         $unassignedIncoming = $warehouse->incomingTransfers()->where('status', 'pending')->whereNull('to_location_id')->count();
 
         return view('warehouses.locations.index', $this->viewData($request, $warehouse)
-            + compact('locations', 'systems', 'summaries', 'products', 'unassignedIncoming', 'filters'));
+            + compact('locations', 'systems', 'summaries', 'products', 'unassignedIncoming', 'filters', 'availability', 'storageContext'));
     }
 
     public function show(
         Request $request, Warehouse $warehouse, WarehouseLocation $warehouseLocation, WarehouseRelocationPolicy $access, WarehouseLoadVerificationService $checks,
     ) {
-        $location = $warehouse->storageLocations()->withCapacityUsage()->findOrFail($warehouseLocation->id);
+        $location = $warehouse->storageLocations()->with(['system.zone', 'level'])->withCapacityUsage()->findOrFail($warehouseLocation->id);
         $capacity = WarehouseStorageOverview::locationAvailability($location->newCollection([$location]))[$location->id];
         $sharedFreeWeight = $location->system_id === null ? [] : [$location->id => $capacity['weight']];
         $placements = $location->placements()->with('stock.product')->latest('id')->paginate(20)->withQueryString();
@@ -165,6 +168,7 @@ class WarehouseLocationController extends Controller
         return array_filter([
             'context' => WarehouseListContext::token($request->query('context')),
             'detail_context' => WarehouseStockContext::token($request->query('detail_context')),
+            'storage_context' => ListingReturnContext::token($request->query('storage_context')),
         ], fn ($value) => $value !== '');
     }
 

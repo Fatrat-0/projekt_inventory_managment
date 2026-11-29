@@ -46,7 +46,7 @@ test('product suggestions ignore a late answer and selecting a product keeps the
     await expect(row).toHaveCount(1);
     await row.getByRole('button', { name: /Műveletek: Alpha/ }).click();
     await page.getByRole('menuitem', { name: 'Szerkesztés', exact: true }).click();
-    await page.getByRole('button', { name: 'Frissítés', exact: true }).click();
+    await page.getByRole('button', { name: 'Módosítások mentése', exact: true }).click();
     await expect(page).toHaveURL(url => url.pathname === '/products' && url.searchParams.get('product_id') === selected
         && url.searchParams.get('sort_by') === 'price' && url.searchParams.get('per_page') === '25');
 });

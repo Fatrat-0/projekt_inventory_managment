@@ -5,7 +5,7 @@
     $stateAction = $user->isActive() ? 'Inaktiválás' : 'Újraaktiválás';
     $menuClass = 'block w-full rounded-md px-3 py-2 text-left hover:bg-indigo-50 focus:bg-indigo-50 focus:outline-none';
 @endphp
-<div x-data="{ passwordLink: false, saving: false }" data-account-actions class="shrink-0">
+<div x-data="{ passwordLink: false, saving: false }" @pageshow.window="if ($event.persisted) { saving = false; $el.querySelector('dialog').close() }" data-account-actions class="shrink-0">
     <div x-data="rowActions" class="flex justify-end" @resize.window="if (open) position()" @scroll.window.capture="if (open) position()">
         <button type="button" x-ref="trigger" popovertarget="{{ $menuId }}" aria-controls="{{ $menuId }}" aria-haspopup="menu" :aria-expanded="open"
             aria-label="Műveletek: {{ $user->name }}" @keydown.arrow-down.prevent="keyboardOpen()" @keydown.arrow-up.prevent="keyboardOpen(true)"
@@ -28,7 +28,7 @@
             @endif
         </div>
     </div>
-    <dialog aria-labelledby="{{ $menuId }}-confirm" class="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-gray-200 bg-white p-5 shadow-xl backdrop:bg-gray-950/40" @close="saving = false; $el.closest('[data-account-actions]').querySelector('[popovertarget]').focus()">
+    <dialog :aria-busy="saving" aria-labelledby="{{ $menuId }}-confirm" class="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-gray-200 bg-white p-5 shadow-xl backdrop:bg-gray-950/40 [overflow-wrap:anywhere]" @cancel="if (saving) $event.preventDefault()" @close="saving = false; $el.closest('[data-account-actions]').querySelector('[popovertarget]').focus()">
         <h2 id="{{ $menuId }}-confirm" class="font-semibold"><span x-show="!passwordLink">{{ $stateAction }}</span><span x-show="passwordLink">Jelszóbeállító link küldése</span></h2>
         <div class="mt-3 space-y-1 rounded-md bg-gray-50 p-3 text-sm [overflow-wrap:anywhere]">
             <p class="font-semibold">{{ $user->name }}</p>
@@ -56,8 +56,9 @@
             </div>
         @endif
         <p x-show="passwordLink" class="mt-3 text-sm text-gray-700">Egyszer használható hivatkozást küldünk a fiók e-mail-címére. A korábban elküldött link az új link kiadásakor érvényét veszti.</p>
+        <p x-cloak x-show="saving" role="status" class="mt-3 text-sm font-medium text-indigo-700">A művelet folyamatban van…</p>
         <div class="mt-4 flex flex-wrap justify-end gap-2">
-            <form method="dialog"><x-secondary-button variant="neutral" type="submit" autofocus>Mégse</x-secondary-button></form>
+            <form method="dialog"><x-secondary-button variant="neutral" type="submit" x-bind:disabled="saving" autofocus>Mégse</x-secondary-button></form>
             <form x-show="!passwordLink" method="POST" action="{{ route('users.access', $user) }}" @submit="if (saving) $event.preventDefault(); else saving = true">
                 @csrf @method('PATCH')
                 <input type="hidden" name="active" value="{{ $user->isActive() ? '0' : '1' }}">

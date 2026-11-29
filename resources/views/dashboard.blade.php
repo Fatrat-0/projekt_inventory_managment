@@ -12,7 +12,8 @@
                 <a href="{{ route('movements.create') }}" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Új készletmozgás</a>
             </div>
         </header>
-        <x-operation-feedback />
+        {{-- Az elrendezés mentése sikeres marad egy ettől független szűrési hiba mellett is. --}}
+        <x-operation-feedback :success-independent="true" />
         @if(!$dashboardLayout['visible'])
             <section data-dashboard-empty class="rounded-lg border border-dashed border-gray-300 bg-white p-8 text-center">
                 <h2 class="font-semibold text-gray-900">Jelenleg minden blokk el van rejtve</h2>

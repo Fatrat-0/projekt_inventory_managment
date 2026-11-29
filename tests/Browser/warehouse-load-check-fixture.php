@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\{Category, Product, Stock, User, Warehouse, WarehousePlacement};
-use App\Services\{InventoryService, WarehouseStorageDesigner};
+use App\Services\{InventoryService, WarehouseLoadVerificationService, WarehouseStorageDesigner};
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -67,6 +67,22 @@ if (($argv[2] ?? '') === 'duplicates') {
 $operator = User::factory()->create(['role' => 'worker', 'email' => 'load-'.strtolower($key).'@example.test',
     'password' => Hash::make('browser-test-password')]);
 $operator->addWarehouseMembership($warehouse->getKey(), ['dispatch_operator']);
+if (($argv[2] ?? '') === 'workspace') {
+    $warehouse->update(['warehouse_name' => str_repeat('Hosszúraktárnév', 6)]);
+    $bin->update(['code' => str_repeat('REKESZ', 5), 'name' => str_repeat('Hosszútárhelynév', 6)]);
+    $bin->system->update(['name' => str_repeat('Hosszúállványnév', 6)]);
+    $second->stock->update(['quantity' => 123456791]);
+    $second->update(['quantity' => 123456789]);
+    $safeBin->update(['name' => str_repeat('Önállótárhelynév', 6)]);
+    $critical = $safeBin->placements()->create(['stock_id' => $first->stock_id, 'quantity' => 2, 'cargo_weight_grams' => 2000,
+        'pallet_slots' => 0, 'load_requires_verification' => true]);
+    $checks = app(WarehouseLoadVerificationService::class);
+    $snapshot = $checks->show($admin, $warehouse, $critical->id);
+    $checks->confirm($admin, $warehouse, $critical->id, [
+        'revision' => $snapshot['placement']['revision'], 'cargo_weight_kg' => 40, 'pallet_slots' => 0,
+        'measurement_confirmed' => true, 'operation_key' => (string) Str::uuid(),
+    ]);
+}
 $args = [$warehouse, $first->id];
 echo json_encode([
     'id' => $first->id, 'other_id' => $second->id, 'sku' => $product->sku, 'other_sku' => $other->sku,
@@ -78,7 +94,7 @@ echo json_encode([
     'api' => route('warehouse-load-verifications.show', $args, false),
     'preview' => route('warehouse-load-verifications.preview', $args, false),
     'other_api' => route('warehouse-load-verifications.show', [$warehouse, $second->id], false),
-    'product_id' => $product->getKey(), 'warehouse_id' => $warehouse->getKey(), 'source_id' => $bin->id,
+    'product_id' => $product->getKey(), 'warehouse_id' => $warehouse->getKey(), 'source_id' => $bin->id, 'system_id' => $bin->system_id,
     'safe_id' => $safeBin->id, 'safe_code' => $safeBin->code,
     'place' => route('warehouses.locations.place', [$warehouse, $bin], false),
     'relocate' => route('warehouse-relocations.store', [], false),

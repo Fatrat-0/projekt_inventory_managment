@@ -34,6 +34,7 @@ import listingFilters from './components/listing-filters';
 import listingView from './components/listing-view';
 import listingColumns from './components/listing-columns';
 import userForm from './components/user-form';
+import formState from './components/form-state';
 import warehouseFloorPlan from './components/warehouse-floor-plan';
 import warehouseCapacityTree from './components/warehouse-capacity-tree';
 
@@ -43,6 +44,7 @@ Alpine.data('listingView', listingView);
 Alpine.data('listingFilters', listingFilters);
 Alpine.data('listingColumns', listingColumns);
 Alpine.data('userForm', userForm);
+Alpine.data('formState', formState);
 
 Alpine.data('productListing', () => ({
     ...listingView('products'),

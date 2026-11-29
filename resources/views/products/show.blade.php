@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="app-page space-y-4 py-4">
+    <div class="app-page space-y-4 py-4 [overflow-wrap:anywhere]">
         <a href="{{ \App\Support\ListingReturnContext::url('products.index', $context) }}" class="inline-flex text-sm font-medium text-indigo-700 hover:underline">← Termékek</a>
         <x-page-toolbar :title="$product->product_name" :description="$product->sku">
             <a href="{{ route('stock.index', ['product_id' => $product->product_id]) }}" class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-indigo-700">Raktári készlet</a>
@@ -22,10 +22,10 @@
             <div><dt class="text-xs text-gray-500">Termék saját globális minimuma</dt><dd class="mt-1 text-sm text-gray-900">{{ $product->min_stock_override === null ? 'Nincs felülbírálva' : number_format($product->min_stock_override, 0, ',', ' ').' db' }}</dd></div>
         </dl>
         @if($packaging = $product->defaultPackaging)
-            <section class="space-y-3 rounded-lg border border-gray-200 bg-white p-5" aria-labelledby="product-packaging-title">
+            <section class="min-w-0 space-y-3 rounded-lg border border-gray-200 bg-white p-5" aria-labelledby="product-packaging-title">
                 <h2 id="product-packaging-title" class="font-semibold text-gray-900">Alapértelmezett csomagolás</h2>
                 <dl class="grid gap-3 text-sm sm:grid-cols-2">
-                    <div><dt class="text-xs text-gray-500">Csomagolás</dt><dd class="break-words">{{ $packaging->name }}</dd></div>
+                    <div class="min-w-0"><dt class="text-xs text-gray-500">Csomagolás</dt><dd class="break-words">{{ $packaging->name }}</dd></div>
                     <div><dt class="text-xs text-gray-500">Darab csomagolásonként</dt><dd>{{ number_format($packaging->pieces_per_package, 0, ',', ' ') }} db</dd></div>
                     @if($packaging->gross_weight_kg !== null)
                         <div><dt class="text-xs text-gray-500">Bruttó tömeg</dt><dd>{{ number_format($packaging->gross_weight_kg, 3, ',', ' ') }} kg</dd></div>

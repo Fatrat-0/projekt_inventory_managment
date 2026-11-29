@@ -5,7 +5,7 @@
 <dl class="grid grid-cols-2 gap-2 sm:grid-cols-3 text-sm">
     <div><dt class="text-xs text-gray-600">{{ $severity ? 'Figyelembe vett terhelés' : 'Tárhelyen' }}</dt><dd class="font-semibold">{{ $kg($location->effectiveOccupiedWeight()) }} kg</dd></div>
     <div><dt class="text-xs text-gray-500">Lefoglalva</dt><dd class="font-semibold">{{ $kg((int) $location->reserved_weight) }} kg</dd></div>
-    <div><dt class="text-xs text-gray-600">{{ $severity ? 'Új elhelyezésre használható' : 'Szabad' }}</dt><dd class="font-semibold">{{ $kg($location->active ? ($sharedFreeWeight[$location->id] ?? max(0, $location->freeWeight())) : 0) }} kg</dd></div>
+    <div><dt class="text-xs text-gray-600">{{ $severity ? 'Új elhelyezésre használható' : 'Szabad' }}</dt><dd class="font-semibold">{{ $kg($capacity['weight'] ?? ($location->active ? ($sharedFreeWeight[$location->id] ?? max(0, $location->freeWeight())) : 0)) }} kg</dd></div>
 </dl>
 @if($severity)
     <p @class(['flex items-start gap-2 text-sm font-medium', 'text-rose-900' => $severity === 'critical', 'text-amber-950' => $severity === 'warning'])>

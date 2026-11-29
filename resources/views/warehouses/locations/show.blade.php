@@ -1,5 +1,5 @@
 @inject('relocationPolicy', \App\Policies\WarehouseRelocationPolicy::class)
-<x-warehouse-layout :$warehouse :context="$params['context'] ?? ''" :detail-context="$params['detail_context'] ?? ''">
+<x-warehouse-layout :$warehouse :context="$params['context'] ?? ''" :detail-context="$params['detail_context'] ?? ''" :storage-context="$params['storage_context'] ?? ''">
     @php
         $locationParams = $params + ['warehouseLocation' => $location];
         $kg = \App\Models\WarehouseLocation::formatWeight(...);
@@ -8,8 +8,19 @@
         if ($errors->has('request_key') || !\Illuminate\Support\Str::isUuid($requestKey)) $requestKey = (string) \Illuminate\Support\Str::uuid();
     @endphp
     <div class="app-page space-y-4 py-4">
-        <a href="{{ route('warehouses.locations.index', $params) }}" class="text-sm font-medium text-indigo-700 hover:underline">← Tárhelyek és kapacitás</a>
-        <x-page-toolbar :title="$location->name" :description="$warehouse->warehouse_name.' · '.$location->code.' · '.\App\Models\WarehouseLocation::KINDS[$location->kind].($location->active ? '' : ' · Kikapcsolt')" />
+        <a href="{{ \App\Support\WarehouseStorageContext::url($warehouse, $params['storage_context'] ?? '', \Illuminate\Support\Arr::except($params, ['warehouse', 'storage_context'])) }}" class="inline-flex min-h-10 items-center text-sm font-medium text-indigo-700 hover:underline">← Tárhelyek és kapacitás</a>
+        <x-page-toolbar :title="$location->name" :description="$warehouse->warehouse_name.' · '.$location->code.' · '.\App\Models\WarehouseLocation::KINDS[$location->kind].($location->active ? '' : ' · Kikapcsolt')">
+            @if($location->system)
+                <a href="{{ route('warehouses.storage-systems.show', $params + ['system' => $location->system_id, 'bin' => $location->id]) }}#rack-bin" class="inline-flex min-h-11 items-center text-sm font-semibold text-indigo-700 hover:underline">Tárolórendszer megnyitása</a>
+            @elseif($location->floor_x !== null)
+                <a href="{{ route('warehouses.floor-plan.show', $params + ['location' => $location->id]) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-indigo-700 hover:underline">Megjelenítés a tervrajzon</a>
+            @endif
+        </x-page-toolbar>
+        @if($location->system)
+            <p data-storage-hierarchy class="break-words text-sm text-gray-700">Zóna: {{ $location->system->zone->name }} · Tárolórendszer: {{ $location->system->displayCode() }} · {{ $location->system->name }}@if($location->level) · {{ $location->level->number }}. szint @endif · Tárhely: {{ $location->code }}</p>
+        @else
+            <p class="text-sm text-gray-600">Tárolórendszerhez nem rendelt, önálló tárhely.</p>
+        @endif
         <x-operation-feedback />
         <section aria-label="Tárhelykapacitás" class="space-y-3 rounded-lg border border-gray-200 bg-white p-4">
             @include('warehouses.locations.capacity')

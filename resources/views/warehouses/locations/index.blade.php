@@ -1,5 +1,8 @@
 @inject('relocationPolicy', \App\Policies\WarehouseRelocationPolicy::class)
-<x-warehouse-layout :$warehouse :context="$params['context'] ?? ''" :detail-context="$params['detail_context'] ?? ''">
+@php
+    $params = array_replace($params, ['storage_context' => $storageContext]);
+@endphp
+<x-warehouse-layout :$warehouse :context="$params['context'] ?? ''" :detail-context="$params['detail_context'] ?? ''" :$storageContext>
     @php
         $kg = \App\Models\WarehouseLocation::formatWeight(...);
         $tones = ['critical' => 'bg-rose-100 text-rose-900', 'discrepancy' => 'bg-amber-100 text-amber-950', 'available' => 'bg-emerald-100 text-emerald-900', 'near' => 'bg-amber-100 text-amber-900',
@@ -17,11 +20,13 @@
                     'capacity' => $kg($capacity['free']).' kg',
                 ]];
         });
+        $locationSummaries = $locations->mapWithKeys(fn ($location) => [$location->id => \App\Support\WarehouseStorageOverview::location($location, collect())]);
         $locationRecords = $locations->map(fn ($location) => [
             'id' => 'location-'.$location->id, 'links' => ['code' => route('warehouses.locations.show', $params + ['warehouseLocation' => $location])],
+            'badges' => ['status' => $tones[\App\Support\WarehouseStorageOverview::tone($locationSummaries[$location->id])]],
             'values' => ['code' => $location->code, 'name' => $location->name, 'kind' => \App\Models\WarehouseLocation::KINDS[$location->kind] ?? null,
-                'capacity' => $kg($location->active ? max(0, $location->freeWeight()) : 0).' kg',
-                'status' => $location->active ? 'Aktív' : 'Kikapcsolt'],
+                'capacity' => $kg($availability[$location->id]['weight']).' kg',
+                'status' => \App\Support\WarehouseStorageOverview::STATES[\App\Support\WarehouseStorageOverview::tone($locationSummaries[$location->id])]],
         ]);
     @endphp
     <div data-standard-list data-listing-page="warehouse-storage" x-data="listingView('warehouse-storage', { defaultView: 'cards' })"
@@ -38,7 +43,7 @@
             </p>
         @endif
         <form id="locations-filters" method="get" action="{{ route('warehouses.locations.index', $warehouse) }}">
-            @foreach(\Illuminate\Support\Arr::except($params, ['warehouse']) as $key => $value)
+            @foreach(\Illuminate\Support\Arr::except($params, ['warehouse', 'storage_context']) as $key => $value)
                 <input type="hidden" name="{{ $key }}" value="{{ $value }}">
             @endforeach
             <x-listing-toolbar form="locations-filters" :$sorts :$filters :$labels :$columns>
@@ -117,13 +122,24 @@
 
 
             @if($locations->total())
-                @php($canRelocate = $relocationPolicy->canAccessWarehouse(auth()->user(), (int) $warehouse->getKey()))
+                @php
+                    $canRelocate = $relocationPolicy->canAccessWarehouse(auth()->user(), (int) $warehouse->getKey());
+                @endphp
                 <details @if(!$systems->total() || request()->has('location_page')) open @endif class="rounded-lg border border-gray-200 bg-white">
                     <summary class="cursor-pointer px-4 py-3 font-semibold">Tárolórendszerhez nem rendelt tárhelyek · {{ $locations->total() }}</summary>
                     <div class="space-y-2 border-t border-gray-200 p-3">
                         @foreach($locations as $location)
+                            @php
+                                $capacity = $availability[$location->id];
+                                $tone = \App\Support\WarehouseStorageOverview::tone($locationSummaries[$location->id]);
+                            @endphp
                             <details data-listing-record="location-{{ $location->id }}" class="rounded border border-gray-200">
-                                <summary class="cursor-pointer break-words p-3 text-sm"><strong>{{ $location->code }}<span x-show="columnVisible('name')"> · {{ $location->name }}</span></strong>@if(!$location->active) · Kikapcsolt @endif</summary>
+                                <summary class="cursor-pointer break-words p-3 text-sm"><strong>{{ $location->code }}<span x-show="columnVisible('name')"> · {{ $location->name }}</span></strong>
+                                    <span class="ml-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium {{ $tones[$tone] }}">
+                                        @if($capacity['discrepancy_severity'])<x-icon name="warning" />@endif
+                                        {{ \App\Support\WarehouseStorageOverview::STATES[$tone] }}
+                                    </span>
+                                </summary>
                                 <div class="space-y-2 border-t border-gray-200 p-3">
                                     @include('warehouses.locations.capacity')
                                     @php($stored = $products->get($location->id, collect()))

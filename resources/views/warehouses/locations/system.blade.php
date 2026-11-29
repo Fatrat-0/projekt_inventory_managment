@@ -7,11 +7,11 @@
         'full' => 'border-rose-300 bg-rose-50 text-rose-900', 'blocked' => 'border-slate-300 bg-slate-100 text-slate-800'];
 @endphp
 @inject('relocationPolicy', \App\Policies\WarehouseRelocationPolicy::class)
-<x-warehouse-layout :$warehouse :context="$params['context'] ?? ''" :detail-context="$params['detail_context'] ?? ''">
+<x-warehouse-layout :$warehouse :context="$params['context'] ?? ''" :detail-context="$params['detail_context'] ?? ''" :storage-context="$params['storage_context'] ?? ''">
     <div class="app-page space-y-4 py-4">
         <x-page-toolbar :title="$title" :description="$warehouse->warehouse_name.' · '.$overview['zone'].' · '.$overview['code'].' · '.$record->name">
             <a href="{{ route('warehouses.floor-plan.show', $params + ['system' => $record->id]) }}" class="inline-flex min-h-11 items-center px-2 text-sm font-medium text-indigo-700 hover:underline">← Raktári tervrajz</a>
-            <a href="{{ route('warehouses.locations.index', $params) }}" class="inline-flex min-h-11 items-center px-2 text-sm font-medium text-indigo-700 hover:underline">Tárhelyek és kapacitás</a>
+            <a href="{{ \App\Support\WarehouseStorageContext::url($warehouse, $params['storage_context'] ?? '', \Illuminate\Support\Arr::except($params, ['warehouse', 'storage_context'])) }}" class="inline-flex min-h-11 items-center px-2 text-sm font-medium text-indigo-700 hover:underline">Tárhelyek és kapacitás</a>
         </x-page-toolbar>
         <x-operation-feedback />
 

@@ -79,7 +79,7 @@ class ProductController extends Controller
             'price'              => 'required|numeric|min:0',
             'category_id'        => 'required|exists:categories,category_id',
             'min_stock_override' => 'nullable|integer|min:0',
-        ] + $this->packagingRules(), $this->packagingMessages());
+        ] + $this->packagingRules(), $this->formMessages());
         $packaging = Arr::pull($validated, 'packaging');
 
         DB::transaction(function () use ($validated, $packaging) {
@@ -126,7 +126,7 @@ class ProductController extends Controller
             'category_id'        => 'required|exists:categories,category_id',
             'min_stock_override' => 'nullable|integer|min:0',
         ] + $this->packagingRules() + MasterDataEditor::rules(),
-            $this->packagingMessages() + MasterDataEditor::messages(), MasterDataEditor::attributes());
+            $this->formMessages() + MasterDataEditor::messages(), MasterDataEditor::attributes());
         $packaging = Arr::pull($validated, 'packaging');
         $productData = Arr::except($validated, ['lock_version', 'review_version', 'confirm_edit_conflict']);
 
@@ -136,6 +136,19 @@ class ProductController extends Controller
         }, 3);
 
         return redirect(ListingReturnContext::url('products.index', $request->input('context')))->with('success', 'Termék sikeresen frissítve!');
+    }
+
+    private function formMessages(): array
+    {
+        return [
+            'product_name.required' => 'Add meg a termék nevét.',
+            'product_name.*' => 'A terméknév legfeljebb 100 karakteres szöveg lehet.',
+            'sku.unique' => 'Ez a cikkszám már használatban van.',
+            'sku.*' => 'Adj meg legfeljebb 50 karakteres cikkszámot.',
+            'price.*' => 'Adj meg 0 vagy annál nagyobb árat.',
+            'category_id.*' => 'Válassz egy létező kategóriát.',
+            'min_stock_override.*' => 'A minimumkészlet üres vagy nemnegatív egész szám lehet.',
+        ] + $this->packagingMessages();
     }
 
     private function packagingRules(): array

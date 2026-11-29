@@ -109,7 +109,7 @@ test('changing an account email asks for the current password without retaining 
     await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
     await page.getByRole('button', { name: 'Log in', exact: true }).click();
     await page.goto('/profile');
-    const email = page.getByLabel('Email', { exact: true });
+    const email = page.getByLabel('E-mail', { exact: true });
     const password = page.getByLabel('Jelenlegi jelszó e-mail-cím módosításához', { exact: true });
     await expect(password).toBeHidden();
     await expect(password).toBeDisabled();
@@ -117,7 +117,7 @@ test('changing an account email asks for the current password without retaining 
     await expect(password).toBeVisible();
     await expect(password).toHaveAttribute('autocomplete', 'current-password');
     await password.fill('incorrect-local-password');
-    await email.locator('xpath=ancestor::form').getByRole('button', { name: 'Save', exact: true }).click();
+    await email.locator('xpath=ancestor::form').getByRole('button', { name: 'Profil mentése', exact: true }).click();
     await expect(page.getByText('Az e-mail-cím módosításához add meg a jelenlegi jelszavadat.')).toBeVisible();
     await expect(email).toHaveValue('changed@example.test');
     await expect(password).toHaveJSProperty('required', true);

@@ -8,7 +8,15 @@ class WarehouseRequest extends FormRequest
 {
     public function authorize(): bool { return true; }
 
-    public function messages(): array { return \App\Services\MasterDataEditor::messages(); }
+    public function messages(): array
+    {
+        return [
+            'warehouse_name.required' => 'Add meg a raktár nevét.',
+            'warehouse_name.*' => 'A raktárnév legfeljebb 100 karakteres szöveg lehet.',
+            'location.required' => 'Add meg a raktár címét vagy lokációját.',
+            'location.*' => 'A cím / lokáció legfeljebb 255 karakteres szöveg lehet.',
+        ] + \App\Services\MasterDataEditor::messages();
+    }
 
     public function rules(): array
     {

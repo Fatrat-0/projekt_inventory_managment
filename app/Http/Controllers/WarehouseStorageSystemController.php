@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\{Category, Warehouse, WarehouseLocation, WarehouseStorageSystem};
 use App\Services\{WarehouseCapacity, WarehouseStorageDesigner};
-use App\Support\{WarehouseListContext, WarehouseStockContext, WarehouseStorageOverview};
+use App\Support\{ListingReturnContext, WarehouseListContext, WarehouseStockContext, WarehouseStorageOverview};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -72,6 +72,7 @@ class WarehouseStorageSystemController extends Controller
     private function tokens(Request $request): array
     {
         return array_filter(['context' => WarehouseListContext::token($request->query('context')),
-            'detail_context' => WarehouseStockContext::token($request->query('detail_context'))]);
+            'detail_context' => WarehouseStockContext::token($request->query('detail_context')),
+            'storage_context' => ListingReturnContext::token($request->query('storage_context'))]);
     }
 }

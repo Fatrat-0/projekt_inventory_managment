@@ -127,3 +127,8 @@
     [data-listing-toolbar] [data-listing-search-panel] { position: static; }
 }
 [data-listing-cards].warehouse-list-groups { grid-template-columns: minmax(0, 1fr); }
+
+/* Keep tree depth and arrow slots stable when branches or details open. */
+.category-tree-entry { --tree-step: 1.25rem; --tree-max: 7.5rem; }
+.category-tree-guide { width: min(calc(var(--category-depth) * var(--tree-step)), var(--tree-max)); background: repeating-linear-gradient(to right, transparent 0, transparent calc(var(--tree-step) - 1px), #d1d5db calc(var(--tree-step) - 1px), #d1d5db var(--tree-step)); }
+@media (max-width: 767px) { .category-tree-entry { --tree-step: .75rem; --tree-max: 2.25rem; } }

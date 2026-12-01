@@ -51,7 +51,7 @@
                                 <select name="product_id" required class="mt-1 block w-full rounded-md border-gray-300 text-sm">
                                     <option value="">Válassz terméket…</option>
                                     @foreach($stocks as $stock)
-                                        <option value="{{ $stock->product_id }}" @selected($input('product_id') === (string) $stock->product_id)>{{ $stock->product->product_name }} · {{ $stock->available_quantity - $stock->assigned_quantity - $stock->staged_quantity }} db</option>
+                                        <option value="{{ $stock->product_id }}" @selected($input('product_id') === (string) $stock->product_id)>{{ $stock->product->product_name }} · {{ $stock->loose_quantity }} db</option>
                                     @endforeach
                                 </select>
                             </label>

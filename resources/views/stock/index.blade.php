@@ -2,19 +2,26 @@
     @php($canManage = in_array(auth()->user()->role, ['admin', 'manager'], true))
     <div class="app-page space-y-4 py-4" x-data="stockListing" :data-stock-view="viewMode" data-standard-list data-listing-page="stock" :data-listing-view="viewMode" @resize.window="updateDefaultView(); closeMenus(true)">
         <x-listing-heading title="Készlet" view-label="Készlet megjelenítése" description="Termékek raktárankénti készlete és helyi minimuma." :rows="$stocks">
+            <x-report-pdf id="stock-report-pdf" :url="route('reports.stock', $filters)" type="stock" title="Készletkimutatás előnézete" label="Készletkimutatás PDF" />
             <a href="{{ route('movements.create') }}" class="inline-flex min-h-11 items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Új készletmozgás</a>
         </x-listing-heading>
         <x-operation-feedback />
         <section aria-label="Szűrt készletösszesítők" class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
             @foreach(['physical' => ['Fizikai készlet', null, 'db'], 'available' => ['Közvetlenül kiadható', 'positive', 'db'], 'quarantined' => ['Elkülönített készlet', 'quarantined', 'db'], 'low_count' => ['Helyi minimum alatt', 'low', 'készletsor']] as $key => [$label, $status, $unit])
                 <a href="{{ route('stock.index', array_replace($filters, ['stock_status' => $status ?? 'all'])) }}" class="min-w-0 rounded-lg border border-gray-200 bg-white p-4 hover:border-indigo-400 focus-visible:ring-2 focus-visible:ring-indigo-500" @if($status !== null && $filters['stock_status'] === $status) aria-current="page" @endif>
-                    <p class="text-xs text-gray-500">{{ $label }}</p><p data-stock-summary="{{ $key }}" class="dashboard-text mt-2 text-2xl font-semibold tabular-nums text-gray-900">{{ number_format($summary->$key, 0, ',', ' ') }} <span class="text-xs font-normal text-gray-500">{{ $unit }}</span></p>
+                    <p class="text-xs text-gray-500">{{ $label }}</p><p data-stock-summary="{{ $key }}" class="dashboard-text mt-2 text-2xl font-semibold tabular-nums text-gray-900">
+                        @if($summary->$key === null)
+                            Nem állapítható meg
+                        @else
+                            {{ number_format($summary->$key, 0, ',', ' ') }} <span class="text-xs font-normal text-gray-500">{{ $unit }}</span>
+                        @endif
+                    </p>
                 </a>
             @endforeach
         </section>
         <p class="text-xs text-gray-500">Az összesítők minden szűrt készletsorra vonatkoznak, nem csak az aktuális oldalra. {{ number_format($summary->products_count, 0, ',', ' ') }} termék · {{ number_format($summary->warehouses_count, 0, ',', ' ') }} raktár.</p>
         @if($summary->unknown_count)
-            <a href="{{ route('stock.index', array_replace($filters, ['stock_status' => 'unknown'])) }}" class="inline-block text-sm font-medium text-amber-800 underline">{{ $summary->unknown_count }} készletsor elérhetősége nem számítható. A kiadható összeg a számítható sorokat tartalmazza.</a>
+            <a href="{{ route('stock.index', array_replace($filters, ['stock_status' => 'unknown'])) }}" class="inline-block text-sm font-medium text-amber-800 underline">{{ $summary->unknown_count }} készletsor elérhetősége nem számítható. A kiadható összeg új készletellenőrzést igényel.</a>
         @endif
         <form id="stock-filters" method="GET" action="{{ route('stock.index') }}">
             <input type="hidden" name="product_id" value="{{ $filters['product_id'] }}">

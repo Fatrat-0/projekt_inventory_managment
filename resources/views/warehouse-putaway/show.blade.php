@@ -18,6 +18,7 @@
     <div class="app-page space-y-4 py-4 [overflow-wrap:anywhere]" data-putaway-workspace x-data="warehousePutaway(@js($config))"
          @pageshow.window="if ($event.persisted && !draftLocked) refresh()">
         <x-page-toolbar title="Betárolás">
+            <x-report-pdf id="putaway-report-pdf" :url="route($manual ? 'reports.manual-putaway' : 'reports.putaway', $item['id'])" type="worksheet" title="Betárolási munkalap előnézete" label="Munkalap PDF" />
             <a href="{{ \App\Support\ListingReturnContext::url('warehouse-putaway-pages.index', request()->query('list_context')) }}" class="{{ $secondary }}">Vissza a betárolási feladatokhoz</a>
         </x-page-toolbar>
 

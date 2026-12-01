@@ -2,6 +2,7 @@
     <div class="app-page space-y-4 py-4" @pageshow.window="if ($event.persisted) window.location.reload()"
         data-standard-list data-listing-page="quality-returns" :data-listing-view="viewMode" @resize.window.debounce.100ms="updateDefaultView(); closeMenus(true)" x-data="listingView('quality-returns')">
         <x-listing-heading title="Minősítési munkalista" description="Vevői visszáruk vizsgálata és az elkülönített készlet feldolgozása." :rows="$returns">
+            <x-report-pdf id="quality-report-pdf" :url="route('reports.quality', $filters)" type="quality" title="Minősítési kimutatás előnézete" label="Minősítési PDF" />
         </x-listing-heading>
         <x-operation-feedback />
         <section aria-label="Minősítési összesítők" class="grid grid-cols-2 gap-3 lg:grid-cols-4">

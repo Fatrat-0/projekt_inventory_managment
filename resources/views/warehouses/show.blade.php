@@ -24,10 +24,19 @@
             </a>
         @endif
         <section aria-label="Raktári összesítők" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div class="rounded-lg border border-gray-200 bg-white p-4"><p class="text-xs text-gray-500">Helyi készlet</p><p class="mt-2 text-2xl font-semibold tabular-nums text-gray-900" data-summary="local">{{ number_format($stockTotals->quantity, 0, ',', ' ') }} <span class="text-sm font-normal">db</span></p><p class="mt-1 text-xs text-gray-500">Jelenleg ebben a raktárban</p>@if($stockTotals->total_quarantined > 0)<p class="mt-1 text-xs text-gray-500">Kiadható: {{ number_format($stockTotals->total_available, 0, ',', ' ') }} db · <a href="{{ route('quality-returns.index', ['status' => 'open', 'warehouse_id' => $warehouse->warehouse_id]) }}" data-quality-link class="font-medium text-indigo-600 underline hover:text-indigo-800">Elkülönítve: {{ number_format($stockTotals->total_quarantined, 0, ',', ' ') }} db</a></p>@endif</div>
+            <div class="rounded-lg border border-gray-200 bg-white p-4"><p class="text-xs text-gray-500">Helyi készlet</p><p class="mt-2 text-2xl font-semibold tabular-nums text-gray-900" data-summary="local">{{ number_format($stockTotals->quantity, 0, ',', ' ') }} <span class="text-sm font-normal">db</span></p><p class="mt-1 text-xs text-gray-500">Jelenleg ebben a raktárban</p>@if($stockTotals->total_quarantined > 0 || $stockTotals->total_available === null || (int) $stockTotals->total_available !== (int) $stockTotals->quantity)<p class="mt-1 text-xs text-gray-500">Kiadható: {{ \App\Support\StockQuantity::format($stockTotals->total_available) }} · <a href="{{ route('quality-returns.index', ['status' => 'open', 'warehouse_id' => $warehouse->warehouse_id]) }}" data-quality-link class="font-medium text-indigo-600 underline hover:text-indigo-800">Elkülönítve: {{ number_format($stockTotals->total_quarantined, 0, ',', ' ') }} db</a></p>@endif</div>
             <a href="{{ route('warehouses.show', $baseParams + ['stock' => 'positive']) }}#local-stock" class="rounded-lg border border-gray-200 bg-white p-4 hover:border-indigo-300"><p class="text-xs text-gray-500">Készleten lévő termékfajták</p><p class="mt-2 text-2xl font-semibold tabular-nums text-indigo-600" data-summary="products">{{ number_format($stockTotals->products_count, 0, ',', ' ') }}</p><p class="mt-1 text-xs text-gray-500">Helyi terméklista megnyitása</p></a>
             @foreach(['incoming' => ['Beérkező, úton', $incomingTotals, 'to_warehouse_id', 'Átvételig nincs a helyi készletben'], 'outgoing' => ['Kimenő, úton', $outgoingTotals, 'from_warehouse_id', 'Már levonva a helyi készletből']] as $key => [$label, $totals, $filter, $hint])
-                <a href="{{ route('transfers.index', [$filter => $warehouse->warehouse_id, 'status' => 'pending']) }}" class="rounded-lg border border-gray-200 bg-white p-4 hover:border-indigo-300"><p class="text-xs text-gray-500">{{ $label }}</p><p class="mt-2 text-2xl font-semibold tabular-nums text-indigo-600" data-summary="{{ $key }}">{{ number_format($totals->quantity, 0, ',', ' ') }} <span class="text-sm font-normal">db</span></p><p class="mt-1 text-xs text-gray-500">{{ $totals->transfer_count }} tétel · {{ $hint }}</p></a>
+                <div class="rounded-lg border border-gray-200 bg-white p-4"><p class="text-xs text-gray-500">{{ $label }}</p><p class="mt-2 text-2xl font-semibold tabular-nums text-indigo-600" data-summary="{{ $key }}">{{ number_format($totals->quantity, 0, ',', ' ') }} <span class="text-sm font-normal">db</span></p><p class="mt-1 text-xs text-gray-500">{{ $totals->transfer_count }} tétel · {{ $hint }}</p>
+                    <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-indigo-700">
+                        <a href="{{ route('transfers.index', [$filter => $warehouse->warehouse_id, 'status' => 'pending']) }}" class="underline">Korábbi átmozgatások</a>
+                        @if($key === 'incoming')
+                            @can('viewAnyReceiving', \App\Models\Shipment::class)<a class="underline" href="{{ route('warehouse-receiving-pages.index', ['warehouse_id' => $warehouse->getKey()]) }}">Fuvaros átvétel</a>@endcan
+                        @else
+                            @can('viewAnyPlan', \App\Models\Shipment::class)<a class="underline" href="{{ route('shipments.index') }}">Fuvarok</a>@endcan
+                        @endif
+                    </div>
+                </div>
             @endforeach
         </section>
         <p class="text-xs text-gray-500">Az összesítők a teljes raktárra vonatkoznak, a terméklista alábbi szűrésétől függetlenül.</p>
@@ -50,8 +59,8 @@
             <p class="text-xs text-gray-500">A mennyiségek kizárólag erre a raktárra vonatkoznak. A helyi készlet az elkülönített árut is tartalmazza; csak a kiadható rész használható fel. Az Összes készletsor nézet a nulla mennyiségű sorokat is megmutatja; készletsor nélküli termékeket nem tartalmaz.</p>
         </section>
         <div class="grid gap-5 lg:grid-cols-2">
-            @include('warehouses.transit', ['direction' => 'incoming', 'transfers' => $incoming, 'totals' => $incomingTotals])
-            @include('warehouses.transit', ['direction' => 'outgoing', 'transfers' => $outgoing, 'totals' => $outgoingTotals])
+            @include('warehouses.transit', ['direction' => 'incoming', 'transfers' => $incoming, 'totals' => $incomingLegacyTotals])
+            @include('warehouses.transit', ['direction' => 'outgoing', 'transfers' => $outgoing, 'totals' => $outgoingLegacyTotals])
         </div>
         <section aria-labelledby="recent-movements-title" class="space-y-3 rounded-lg border border-gray-200 bg-white p-4 sm:p-5">
             <div class="flex flex-wrap items-center justify-between gap-2"><h3 id="recent-movements-title" class="font-semibold text-gray-900">Legutóbbi készletmozgások</h3><a href="{{ route('movements.index', ['warehouse_id' => $warehouse->warehouse_id]) }}" class="text-sm text-indigo-600 hover:underline">Teljes mozgásnapló</a></div>

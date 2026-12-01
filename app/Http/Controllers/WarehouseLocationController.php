@@ -81,13 +81,9 @@ class WarehouseLocationController extends Controller
         $sharedFreeWeight = $location->system_id === null ? [] : [$location->id => $capacity['weight']];
         $placements = $location->placements()->with('stock.product')->latest('id')->paginate(20)->withQueryString();
         $allowed = $location->system_id === null ? collect() : $location->allowedCategories()->pluck('categories.category_id');
-        $stocks = $warehouse->stocks()->with('product')->withPendingPutaway()->withSum('placements as assigned_quantity', 'quantity')
-            ->selectSub(\App\Services\WarehouseStockAvailability::stagedTasks()
-                ->whereColumn('warehouse_transfer_tasks.stock_id', 'stocks.id')
-                ->selectRaw('COALESCE(SUM(staged_quantity), 0)'), 'staged_quantity')
+        $stocks = $warehouse->stocks()->with('product')->withInventoryMetrics()->where('loose_quantity', '>', 0)
             ->when($allowed->isNotEmpty(), fn ($query) => $query->whereHas('product', fn ($products) => $products->whereIn('category_id', $allowed)))
             ->whereColumn('quantity', '>', 'quarantined_quantity')->get()
-            ->filter(fn ($stock) => $stock->available_quantity > $stock->assigned_quantity + $stock->staged_quantity)
             ->sortBy('product.product_name');
 
         $canHandleStock = $access->canAccessWarehouse($request->user(), (int) $warehouse->getKey());

@@ -9,10 +9,13 @@
                 <h2 id="{{ $id }}-title" class="mb-2 shrink-0 font-semibold text-gray-900">{{ $title }}</h2>
                 <div x-ref="options" data-listing-column-options class="min-h-0 space-y-1 overflow-y-auto overscroll-contain">
                     @foreach($columns as $column)
-                        <label class="flex min-h-10 items-start gap-2 rounded-md px-2 py-2 {{ $column['required'] ? 'text-gray-400' : 'cursor-pointer hover:bg-gray-50' }}">
+                        <div class="flex min-h-10 items-start gap-1 rounded-md px-2 py-1 hover:bg-gray-50">
+                        <label class="flex min-w-0 flex-1 items-start gap-2 py-1 {{ $column['required'] ? 'text-gray-400' : 'cursor-pointer' }}">
                             <input type="checkbox" data-column-key="{{ $column['key'] }}" aria-label="{{ $column['label'] }} oszlop megjelenítése" @checked($column['defaultVisible']) :checked="columnVisible('{{ $column['key'] }}')" @change="setColumn('{{ $column['key'] }}', $event.target.checked)" @disabled($column['required']) class="mt-0.5 rounded border-gray-300 text-indigo-600 disabled:opacity-60">
                             <span class="min-w-0 break-words">{{ $column['label'] }}@if($column['required'])<span class="block text-xs font-normal">Mindig látható</span>@endif</span>
                         </label>
+                        @if(!empty($column['help']))<x-context-help :text="$column['help']" :label="$column['label'].' értelmezése'" />@endif
+                        </div>
                     @endforeach
                     <p class="mt-3 border-t border-gray-100 pt-3 text-xs text-gray-500">A mezők láthatósága a táblázatra és a kártyákra is vonatkozik. A rendezés változatlan marad.</p>
                 </div>

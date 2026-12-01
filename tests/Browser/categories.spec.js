@@ -79,11 +79,11 @@ test('column sort submits current edits and pagination size, with no desktop sor
     await page.goto('/categories?per_page=25');
     await page.getByRole('combobox', { name: 'Kategóriák keresése', exact: true }).fill('CAT-SORT');
     await page.keyboard.press('Escape');
-    await page.getByRole('columnheader', { name: 'Termékenkénti minimum', exact: true }).getByRole('link').click();
+    await page.getByRole('columnheader', { name: 'Minimumok', exact: true }).getByRole('link').click();
     await expect(page).toHaveURL(url => url.searchParams.get('search') === 'CAT-SORT' && url.searchParams.get('sort_by') === 'default_item_min_stock' && url.searchParams.get('per_page') === '25');
     await expect(page.locator('tr[data-category-id]')).toHaveCount(2);
     await expect(page.locator('[data-listing-sort-trigger]')).toBeVisible();
-    await page.getByRole('columnheader', { name: /Termékenkénti minimum/ }).getByRole('link').click();
+    await page.getByRole('columnheader', { name: /Minimumok/ }).getByRole('link').click();
     await expect(page).toHaveURL(url => url.searchParams.get('sort_dir') === 'desc');
 });
 
@@ -161,13 +161,13 @@ test('parent picker searches full paths without accents, preserves selection aft
     await parent.press('ArrowDown'); await parent.press('Enter');
     await expect(page.locator('input[name="parent_id"]')).toHaveValue(child);
     await expect(parent).toHaveValue('CAT-PICK Gépek / CAT-PICK Akkus · #'+child);
-    await page.getByLabel('Kategória minimum (db)', { exact: true }).fill('-1');
+    await page.getByLabel('Kategóriaág minimuma (db)', { exact: true }).fill('-1');
     await page.locator('form').filter({ has: page.locator('[name="category_name"]') }).evaluate(form => form.noValidate = true);
     await page.getByRole('button', { name: 'Kategória mentése', exact: true }).click();
     await expect(page.getByRole('alert')).toBeVisible();
     await expect(parent).toHaveValue('CAT-PICK Gépek / CAT-PICK Akkus · #'+child);
     await expect(page.locator('input[name="parent_id"]')).toHaveValue(child);
-    await page.getByLabel('Kategória minimum (db)', { exact: true }).fill('0');
+    await page.getByLabel('Kategóriaág minimuma (db)', { exact: true }).fill('0');
     await parent.fill('NINCS-ILYEN-SZÜLŐ');
     await expect(page.locator('input[name="parent_id"]')).toHaveValue('');
     expect(await parent.evaluate(el => el.checkValidity())).toBe(false);

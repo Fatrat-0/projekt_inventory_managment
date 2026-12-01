@@ -52,6 +52,18 @@ class ShipmentReceiving
                 }
                 $this->assertReceivable($current, $destination);
 
+                // Replenishment reads incoming transit while holding the product lock. Acquire
+                // those same product locks before transit rows to avoid an inverted lock order.
+                // Locking metadata reads remain current even inside an older outer snapshot.
+                $intentIds = $current->intentAssignments()->active()->where('shipment_stop_id', $destination->id)
+                    ->orderBy('id')->lockForUpdate()->pluck('transfer_intent_id');
+                $productIds = \App\Models\TransferIntent::whereKey($intentIds)->orderBy('id')->sharedLock()->get(['id', 'product_id'])
+                    ->pluck('product_id')->unique()->sort(SORT_NUMERIC);
+                if ($productIds->isEmpty()) {
+                    throw new ConflictHttpException('A feladott fuvar termékadatai nem ellenőrizhetők. Frissítsd az átvételt.');
+                }
+                foreach ($productIds as $productId) Product::whereKey($productId)->lockForUpdate()->firstOrFail(['product_id']);
+
                 $transit = $current->transitItems()->where('shipment_stop_id', $destination->id)
                     ->lockForUpdate()->get()->keyBy('id');
                 $this->assertLines($lines, $transit, $destination);

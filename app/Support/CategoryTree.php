@@ -24,7 +24,13 @@ class CategoryTree
 
     public function branchIds(int $id): array
     {
-        $ids = [$id]; $visited = [$id => true];
+        return $this->branchIdsFor([$id]);
+    }
+
+    /** Union of branches: an ancestor and descendant selected together never duplicate a category. */
+    public function branchIdsFor(array $roots): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $roots))); $visited = array_fill_keys($ids, true);
         $children = $this->nodes->groupBy('parent_id');
         for ($i = 0; $i < count($ids); $i++) foreach ($children->get($ids[$i], collect()) as $child) {
             if (isset($visited[$child->category_id])) continue;

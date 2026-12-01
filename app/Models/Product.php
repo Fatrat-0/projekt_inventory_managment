@@ -13,6 +13,22 @@ class Product extends Model
     protected $primaryKey = 'product_id';
     protected $fillable = ['product_name', 'sku', 'price', 'category_id', 'min_stock_override'];
 
+    protected function casts(): array
+    {
+        return ['price' => 'decimal:2'];
+    }
+
+    public function getPhysicalStockValueAttribute(): string
+    {
+        return \App\Support\StockValue::amount($this->price, (int) ($this->total_stock ?? 0));
+    }
+
+    public function getStockStateLabelAttribute(): string
+    {
+        return ['unknown' => 'Nem állapítható meg', 'out' => 'Kifogyott', 'unavailable' => 'Nem kiadható',
+            'low' => 'Minimum alatt', 'ok' => 'Készlet'][$this->stock_state] ?? 'Nem állapítható meg';
+    }
+
     // Egy termék EGY kategóriához tartozik
     public function category()
     {

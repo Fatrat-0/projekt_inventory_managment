@@ -6,7 +6,11 @@ class ListingColumns
 {
     public static function forRoute(?string $route): array
     {
-        $columns = match (str_starts_with($route ?? '', 'warehouses.') && substr_count($route, '.') === 2 ? $route : explode('.', $route ?? '')[0]) {
+        $columns = match ($route === 'categories.statistics' || (str_starts_with($route ?? '', 'warehouses.') && substr_count($route, '.') === 2) ? $route : explode('.', $route ?? '')[0]) {
+            'categories.statistics' => ['category_name' => ['Kategória', true], 'products_count' => 'Termékfajták',
+                'stock' => ['Készlet', false, true, ['available' => 'Kitárolható', 'physical' => 'Fizikai']],
+                'stock_value' => 'Fizikai készletérték', 'aggregate_min_stock' => ['Kategóriaág minimuma', false],
+                'status' => ['Állapot', true], 'transit' => ['Úton lévő készlet', false, false]],
             'warehouses.locations.index' => [
                 'code' => ['Azonosító', true], 'name' => 'Megnevezés', 'kind' => ['Típus', false, false],
                 'location_count' => ['Tárhelyek száma', false, false], 'status' => ['Állapot', true], 'capacity' => 'Szabad teherbírás',
@@ -16,12 +20,15 @@ class ListingColumns
                 'weight' => ['Nyilvántartott tömeg', false, false], 'status' => ['Állapot', true],
             ],
             'products' => ['sku' => 'Cikkszám (SKU)', 'product_name' => ['Terméknév', true], 'category' => 'Kategória', 'stock' => 'Készlet és minimum', 'price' => 'Egységár', 'value' => 'Készletérték', 'actions' => ['Műveletek', true]],
-            'stock' => ['product_name' => ['Termék', true], 'sku' => 'Cikkszám (SKU)', 'warehouse_name' => 'Raktár', 'quantity' => 'Fizikai készlet', 'available' => 'Kiadható készlet', 'quarantined_quantity' => ['Elkülönített készlet', true], 'min_quantity' => 'Helyi minimum', 'actions' => ['Műveletek', true]],
+            'stock' => ['product_name' => ['Termék', true], 'sku' => 'Cikkszám (SKU)', 'warehouse_name' => 'Raktár', 'quantity' => 'Fizikai készlet', 'available' => 'Közvetlenül kiadható', 'quarantined_quantity' => ['Elkülönített készlet', true], 'min_quantity' => 'Helyi minimum', 'actions' => ['Műveletek', true]],
             'movements' => ['created_at' => 'Dátum', 'type' => 'Mozgás típusa', 'product_name' => ['Termék', true], 'warehouse_name' => 'Raktár', 'quantity' => 'Mennyiség', 'user_name' => 'Rögzítette', 'reference' => ['Hivatkozás', false, false]],
             'transfers' => ['created_at' => 'Dátum', 'product_name' => ['Termék', true], 'quantity' => 'Mennyiség', 'status' => ['Állapot', true], 'route' => 'Útvonal', 'actions' => ['Műveletek', true]],
             'shipments' => ['created_at' => 'Létrehozás ideje', 'reference' => ['Hivatkozás', true], 'status' => 'Állapot', 'route' => 'Útvonal', 'vehicle' => 'Jármű', 'progress' => 'Átvett megállók'],
             'partners' => ['name' => ['Név / Cégnév', true], 'type' => 'Típus', 'email' => 'E-mail', 'phone' => 'Telefon', 'actions' => ['Műveletek', true]],
-            'categories' => ['category_name' => ['Kategória', true], 'default_item_min_stock' => 'Termékminimum', 'aggregate_min_stock' => 'Kategória minimum', 'products_count' => 'Közvetlen termékek', 'children_count' => 'Alkategóriák', 'actions' => ['Műveletek', true]],
+            'categories' => ['category_name' => ['Kategória', true],
+                'counts' => ['Termékek és alkategóriák', false, true, ['products_count' => 'Közvetlen termékek', 'children_count' => 'Közvetlen alkategóriák']],
+                'minimums' => ['Minimumok', false, true, ['default_item_min_stock' => 'Termékenkénti alapminimum', 'aggregate_min_stock' => 'Kategóriaág minimuma']],
+                'actions' => ['Műveletek', true]],
             'warehouses' => ['warehouse_name' => ['Raktár neve', true], 'location' => 'Cím', 'products_count' => 'Készleten lévő termékfajták', 'total_quantity' => 'Összkészlet', 'actions' => ['Műveletek', true]],
             'quality-returns' => ['created_at' => 'Beérkezés', 'product_name' => ['Termék', true], 'warehouse_name' => 'Raktár', 'original_quantity' => 'Eredeti', 'released_quantity' => 'Felszabadítva', 'scrapped_quantity' => 'Selejtezve', 'remaining_quantity' => 'Hátralévő', 'status' => ['Állapot', true], 'actions' => ['Művelet', true]],
             'users' => ['name' => ['Név', true], 'email' => 'E-mail', 'role' => ['Globális szerepkör', true],
@@ -77,6 +84,7 @@ class ListingColumns
             'numeric' => str_ends_with($key, '_quantity') || str_ends_with($key, '_count') || in_array($key, ['quantity', 'quantities', 'position', 'capacity', 'weight'], true),
             'badge' => in_array($key, ['status', 'priority', 'stock_progress', 'transport_progress'], true),
             'fields' => is_array($definition) ? ($definition[3] ?? null) : null,
+            'help' => is_array($definition) && array_key_exists('help', $definition) ? $definition['help'] : InventoryHelp::column($route, $key),
         ])->values()->all();
     }
 }

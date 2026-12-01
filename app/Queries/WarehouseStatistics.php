@@ -14,7 +14,7 @@ class WarehouseStatistics
 
     public static function reportRows(?int $warehouseId): Collection
     {
-        return DB::transaction(function () use ($warehouseId) {
+        return \App\Support\InventoryReadSnapshot::run(function () use ($warehouseId) {
             $rows = self::query()->when($warehouseId !== null, fn ($query) => $query->whereKey($warehouseId))->get();
             $affected = $rows->where('open_load_discrepancy', 1);
             if ($affected->isEmpty()) return $rows;
@@ -61,24 +61,19 @@ class WarehouseStatistics
         $warehouseLimits = DB::query()->fromSub($systemLimits, 'system_limits')
             ->join('warehouse_storage_zones as zones', 'zones.id', '=', 'system_limits.zone_id')->select('zones.warehouse_id')
             ->selectRaw('SUM(system_limits.weight) AS weight')->groupBy('zones.warehouse_id');
-        $staged = WarehouseStockAvailability::stagedTasks()
-            ->whereColumn('warehouse_transfer_tasks.warehouse_id', 'warehouses.warehouse_id')
-            ->selectRaw('COALESCE(SUM(staged_quantity), 0)');
-
         return Warehouse::query()->leftJoinSub($capacity, 'capacity', 'capacity.warehouse_id', '=', 'warehouses.warehouse_id')
+            ->leftJoinSub(InventoryMetrics::totals(InventoryMetrics::stockRows(), ['warehouse_id']), 'stock_metrics', 'stock_metrics.warehouse_id', '=', 'warehouses.warehouse_id')
             ->leftJoinSub($warehouseLimits, 'storage_limits', 'storage_limits.warehouse_id', '=', 'warehouses.warehouse_id')
             ->select('warehouses.*')->addSelect(['capacity.location_count', 'capacity.max_slots',
-                'capacity.occupied_weight', 'capacity.reserved_weight', 'capacity.occupied_slots', 'capacity.reserved_slots', 'capacity.assigned_units'])
+                'capacity.occupied_weight', 'capacity.reserved_weight', 'capacity.occupied_slots', 'capacity.reserved_slots'])
             ->selectRaw('capacity.legacy_weight + COALESCE(storage_limits.weight, 0) AS max_weight')
-            ->selectSub($staged, 'staged_units')
+            ->selectRaw('COALESCE(stock_metrics.assigned, 0) AS assigned_units, COALESCE(stock_metrics.staged, 0) AS staged_units, COALESCE(stock_metrics.pending, 0) AS pending_units, COALESCE(stock_metrics.unknown_count, 0) AS unknown_count, stock_metrics.loose AS loose_units')
             ->selectSub(WarehouseLoadVerification::query()->openDiscrepancies()
                 ->whereColumn('warehouse_load_verifications.warehouse_id', 'warehouses.warehouse_id')->selectRaw('1')->limit(1),
                 'open_load_discrepancy')
             ->withSum('stocks as physical_units', 'quantity')->withSum('stocks as quarantined_units', 'quarantined_quantity')
-            ->withCount([
-                'incomingTransfers as incoming_count' => fn ($query) => $query->where('status', 'pending'),
-                'outgoingTransfers as outgoing_count' => fn ($query) => $query->where('status', 'pending'),
-            ])
+            ->selectSub(InventoryMetrics::transitRows()->whereColumn('to_warehouse_id', 'warehouses.warehouse_id')->selectRaw('COUNT(*)'), 'incoming_count')
+            ->selectSub(InventoryMetrics::transitRows()->whereColumn('from_warehouse_id', 'warehouses.warehouse_id')->selectRaw('COUNT(*)'), 'outgoing_count')
             ->orderBy('warehouses.warehouse_name')->orderBy('warehouses.warehouse_id');
     }
 }

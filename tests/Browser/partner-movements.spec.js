@@ -112,11 +112,11 @@ test('movement links and partner counters lead to the filtered history and PDF r
     await page.getByRole('button', { name: 'Napló (PDF)' }).click();
     const dialog = page.getByRole('dialog', { name: 'Mozgásnapló PDF beállításai' });
     await expect(dialog.getByLabel('Partner neve a rögzítéskor')).toBeChecked();
-    const preview = dialog.getByRole('link', { name: 'Előnézet megnyitása külön lapon' });
+    const preview = dialog.getByRole('link', { name: 'Előnézet külön lapon', exact: true });
     await expect(preview).toHaveAttribute('href', new RegExp('partner_id='+id));
     await dialog.getByLabel('Partner neve a rögzítéskor').uncheck();
     await expect(preview).toHaveAttribute('href', /show_partner=0/);
-    await dialog.getByRole('button', { name: 'Bezárás', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Előnézet bezárása', exact: true }).click();
     await page.locator('tbody tr').getByRole('link', { name: /^MOZ-/ }).click();
     await expect(page.getByText('Partner a rögzítéskor', { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name, exact: true })).toBeVisible();

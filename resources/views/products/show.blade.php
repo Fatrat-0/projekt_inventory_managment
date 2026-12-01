@@ -6,12 +6,12 @@
             <a href="{{ route('products.edit', ['product' => $product, 'context' => $context]) }}" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white">Termék szerkesztése</a>
         </x-page-toolbar>
         @php
-            $physical = (int)($product->stocks_sum_quantity ?? 0);
-            $quarantined = (int)($product->stocks_sum_quarantined_quantity ?? 0);
+            $physical = (int)($product->total_stock ?? 0);
+            $quarantined = (int)($product->total_quarantined ?? 0);
         @endphp
         <dl class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3">
-            @foreach(['Fizikai készlet' => $physical, 'Kiadható készlet' => (int) $product->total_available, 'Elkülönített készlet' => $quarantined] as $label => $quantity)
-                <div class="min-w-0 rounded-lg border border-gray-200 bg-white p-4"><dt class="text-xs text-gray-500">{{ $label }}</dt><dd class="dashboard-text mt-2 text-2xl font-semibold tabular-nums text-gray-900">{{ number_format($quantity, 0, ',', ' ') }} <span class="text-xs font-normal">db</span></dd></div>
+            @foreach(['Fizikai készlet' => $physical, 'Kiadható készlet' => $product->total_available, 'Elkülönített készlet' => $quarantined] as $label => $quantity)
+                <div class="min-w-0 rounded-lg border border-gray-200 bg-white p-4"><dt class="text-xs text-gray-500">{{ $label }}</dt><dd class="dashboard-text mt-2 text-2xl font-semibold tabular-nums text-gray-900">{{ \App\Support\StockQuantity::format($quantity) }}</dd></div>
             @endforeach
         </dl>
         <p class="text-xs text-gray-500">Minden raktárra összesítve, {{ number_format($product->stocks_count, 0, ',', ' ') }} raktári készletsorból. Az úton lévő árut a raktári készlet még nem tartalmazza.</p>

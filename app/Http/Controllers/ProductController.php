@@ -22,6 +22,11 @@ class ProductController extends Controller
      */
     public function index(Request $request)
     {
+        return \App\Support\InventoryReadSnapshot::run(fn () => $this->indexSnapshot($request));
+    }
+
+    private function indexSnapshot(Request $request)
+    {
         try {
             $listing = new ProductListing($request);
         } catch (ValidationException $exception) {
@@ -94,8 +99,12 @@ class ProductController extends Controller
      */
     public function show(Request $request, string $id)
     {
-        $product = Product::with(['category', 'defaultPackaging'])->withSum('stocks', 'quantity')->withSum('stocks', 'quarantined_quantity')
-            ->withSum('stocks as total_available', DB::raw(WarehouseStockAvailability::usableStockSql()))
+        return \App\Support\InventoryReadSnapshot::run(fn () => $this->showSnapshot($request, $id));
+    }
+
+    private function showSnapshot(Request $request, string $id)
+    {
+        $product = \App\Queries\InventoryMetrics::products()->with(['category', 'defaultPackaging'])
             ->withCount('stocks')->findOrFail($id);
         $context = ListingReturnContext::token($request->query('context'));
         return response()->view('products.show', compact('product', 'context'))->header('Cache-Control', 'no-store, private');

@@ -10,6 +10,11 @@ final class ListingText
         'Ó' => 'o', 'ó' => 'o', 'Ö' => 'o', 'ö' => 'o', 'Ő' => 'o', 'ő' => 'o', 'Ú' => 'u', 'ú' => 'u',
         'Ü' => 'u', 'ü' => 'u', 'Ű' => 'u', 'ű' => 'u'];
 
+    public static function normalized(string $text): string
+    {
+        return mb_strtolower(strtr($text, self::HUNGARIAN));
+    }
+
     public static function contains(Builder $query, string $column, string $word, string $boolean = 'and'): Builder
     {
         $field = $query->getQuery()->getGrammar()->wrap($column);

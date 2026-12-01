@@ -84,7 +84,7 @@ class StockListing
     {
         return $this->query()->reorder()->toBase()->select([])->selectRaw('COUNT(*) AS rows_count, COUNT(DISTINCT stocks.product_id) AS products_count, COUNT(DISTINCT stocks.warehouse_id) AS warehouses_count')
             ->selectRaw('COALESCE(SUM(stocks.quantity), 0) AS physical, COALESCE(SUM(stocks.quarantined_quantity), 0) AS quarantined')
-            ->selectRaw('COALESCE(SUM(stocks.direct_issue_quantity), 0) AS available, COUNT(*) - COUNT(stocks.direct_issue_quantity) AS unknown_count')
+            ->selectRaw('CASE WHEN COUNT(*) = COUNT(stocks.direct_issue_quantity) THEN COALESCE(SUM(stocks.direct_issue_quantity), 0) ELSE NULL END AS available, COUNT(*) - COUNT(stocks.direct_issue_quantity) AS unknown_count')
             ->selectRaw('COALESCE(SUM(CASE WHEN stocks.pickable_quantity < stocks.min_quantity THEN 1 ELSE 0 END), 0) AS low_count')->first();
     }
 

@@ -34,12 +34,12 @@ class WarehouseListing
 
     public function query(bool $suggestions = false)
     {
-        $available = WarehouseStockAvailability::usableStockSql();
         $query = $suggestions ? Warehouse::query() : Warehouse::withUsage()
+            ->leftJoinSub(InventoryMetrics::totals(InventoryMetrics::stockRows(), ['warehouse_id']), 'warehouse_metrics', 'warehouse_metrics.warehouse_id', '=', 'warehouses.warehouse_id')
             ->withCount(['stocks as products_count' => fn($stock) => $stock->where('quantity', '>', 0)])
             ->selectRaw('(SELECT COALESCE(SUM(quantity), 0) FROM stocks WHERE stocks.warehouse_id = warehouses.warehouse_id) as total_quantity')
             ->selectRaw('(SELECT COALESCE(SUM(quarantined_quantity), 0) FROM stocks WHERE stocks.warehouse_id = warehouses.warehouse_id) as total_quarantined')
-            ->selectRaw("(SELECT COALESCE(SUM({$available}), 0) FROM stocks WHERE stocks.warehouse_id = warehouses.warehouse_id) as total_available");
+            ->selectRaw('CASE WHEN warehouse_metrics.rows_count IS NULL THEN 0 ELSE warehouse_metrics.available END AS total_available');
         if ($this->filters['warehouse_id'] !== '') $query->whereKey($this->filters['warehouse_id']);
         foreach (preg_split('/\s+/u', $this->filters['search'], -1, PREG_SPLIT_NO_EMPTY) as $word) {
             $query->where(fn ($q) => ListingText::contains(ListingText::contains($q, 'warehouse_name', $word), 'location', $word, 'or'));

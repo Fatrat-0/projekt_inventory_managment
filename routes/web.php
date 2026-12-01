@@ -31,6 +31,7 @@ use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\ReportPdfController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -48,6 +49,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 // Csak bejelentkezett felhasználóknak (auth), és beállítjuk a jogosultságokat (role)
 Route::middleware(['auth'])->group(function () {
+    Route::prefix('riportok')->middleware('cache.headers:private;no_store')->controller(ReportPdfController::class)->name('reports.')->group(function () {
+        Route::get('/igenyek.pdf', 'intents')->name('intents');
+        Route::get('/keszlet.pdf', 'stock')->middleware('role:'.implode(',', \App\Http\Middleware\RoleMiddleware::INVENTORY_ROLES))->name('stock');
+        Route::get('/minosites.pdf', 'quality')->middleware('role:'.implode(',', \App\Http\Middleware\RoleMiddleware::INVENTORY_ROLES))->name('quality');
+        Route::get('/kategoriastatisztika.pdf', 'category')->middleware('role:admin,manager')->name('category');
+        Route::get('/kitarolas/{transferIntent}.pdf', 'picking')->whereNumber('transferIntent')->name('picking');
+        Route::get('/atvetel/{shipment}/{stop}.pdf', 'receiving')->whereNumber(['shipment','stop'])->name('receiving');
+        Route::get('/betarolas/{item}.pdf', 'putaway')->whereNumber('item')->name('putaway');
+        Route::get('/kezi-betarolas/{batch}.pdf', 'manualPutaway')->whereNumber('batch')->name('manual-putaway');
+        Route::get('/szallitmany/{shipment}.pdf', 'manifest')->whereNumber('shipment')->name('manifest');
+    });
 
     Route::prefix('warehouses/{warehouse}/terhelesellenorzes')->name('warehouses.load-checks.')
         ->where(['warehouse' => '[0-9]+', 'placement' => '[0-9]+'])->controller(WarehouseLoadVerificationPageController::class)->group(function () {
@@ -255,6 +267,7 @@ Route::middleware(['auth'])->group(function () {
     // A kategóriákat és raktárakat csak az Admin és a Manager piszkálhatja
     Route::middleware(['role:admin,manager'])->group(function () {
         Route::patch('/stock/{stock}/minimum', [StockController::class, 'minimum'])->name('stock.minimum');
+        Route::get('/categories/statistics', [CategoryController::class, 'statistics'])->name('categories.statistics');
         Route::resource('categories', CategoryController::class)->except(['show']);
         Route::get('/warehouses/statistics', [WarehouseController::class, 'statistics'])->name('warehouses.statistics');
         Route::get('/warehouses/statistics.pdf', [ExportController::class, 'warehouseStatisticsPdf'])->middleware('cache.headers:private;no_store')->name('warehouses.statistics-pdf');

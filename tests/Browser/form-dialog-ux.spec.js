@@ -241,6 +241,9 @@ test('a profil hibás jelszavai nem töltődnek vissza, a megőrzött oldal viss
     await current.fill('browser-test-password');
     await next.fill('Another-sensitive-value-123!');
     await confirmation.fill('Another-sensitive-value-123!');
+    // Server-rendered validation does not imply Alpine has initialized the restored form.
+    // A real BFCache event targets an active page; wait for its observable dirty state first.
+    await expect(form.getByText('Mentetlen módosítások', { exact: true })).toBeVisible();
     await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
     for (const input of [current, next, confirmation]) await expect(input).toHaveValue('');
     await expect(form.getByText('Mentetlen módosítások', { exact: true })).toBeHidden();

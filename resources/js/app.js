@@ -32,7 +32,9 @@ import appSearch from './components/app-search';
 import stockListing from './components/stock-listing';
 import listingFilters from './components/listing-filters';
 import listingView from './components/listing-view';
+import categoryStatistics from './components/category-statistics';
 import listingColumns from './components/listing-columns';
+import contextHelp from './components/context-help';
 import userForm from './components/user-form';
 import formState from './components/form-state';
 import warehouseFloorPlan from './components/warehouse-floor-plan';
@@ -41,8 +43,10 @@ import warehouseCapacityTree from './components/warehouse-capacity-tree';
 window.Alpine = Alpine;
 
 Alpine.data('listingView', listingView);
+Alpine.data('categoryStatistics', categoryStatistics);
 Alpine.data('listingFilters', listingFilters);
 Alpine.data('listingColumns', listingColumns);
+Alpine.data('contextHelp', contextHelp);
 Alpine.data('userForm', userForm);
 Alpine.data('formState', formState);
 

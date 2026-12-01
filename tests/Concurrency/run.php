@@ -194,6 +194,10 @@ if (($argv[1] ?? '') === '--worker') {
         echo "OK\n";
     } catch (ValidationException|\Symfony\Component\HttpKernel\Exception\ConflictHttpException $e) {
         if ($outerSnapshot && DB::transactionLevel() > 0) DB::rollBack();
+        if ($job['rejectIsUnexpected'] ?? false) {
+            fwrite(STDERR, 'Unexpected rejection: '.($e instanceof ValidationException ? json_encode($e->errors(), JSON_UNESCAPED_UNICODE) : $e->getMessage()));
+            exit(1);
+        }
         if (isset($job['expected_blocker'])) {
             check($e instanceof ShipmentDispatchBlocked && in_array($job['expected_blocker'], array_column($e->blockers, 'code'), true),
                 'The dispatch was not blocked by the expected prerequisite.');
@@ -864,13 +868,21 @@ try {
         Stock::create(['product_id' => $product->product_id, 'warehouse_id' => $dashboardWarehouse->warehouse_id, 'quantity' => $physical, 'quarantined_quantity' => $quarantine]);
     }
     Category::create(['category_name' => 'Dashboard empty', 'aggregate_min_stock' => 3]);
-    $expectedProductAlerts = Product::with(['category', 'stocks'])->get()->map(function ($product) {
+    $availableFor = function ($stocks) {
+        $values = $stocks->map(fn ($stock) => app(WarehouseStockAvailability::class)->snapshot($stock->warehouse_id, $stock->product_id)['pickable_quantity']);
+        return $values->containsStrict(null) ? null : $values->sum();
+    };
+    $expectedProductAlerts = Product::with(['category', 'stocks'])->get()->map(function ($product) use ($availableFor) {
+        $available = $availableFor($product->stocks);
         $minimum = $product->min_stock_override ?? $product->category?->default_item_min_stock;
-        return ['id' => $product->product_id, 'shortage' => $minimum === null ? 0 : $minimum - $product->stocks->sum('available_quantity')];
+        return ['id' => $product->product_id, 'shortage' => $minimum === null || $available === null ? 0 : $minimum - $available];
     })->filter(fn ($row) => $row['shortage'] > 0)->sort(fn ($a, $b) => $b['shortage'] <=> $a['shortage'] ?: $a['id'] <=> $b['id'])->values();
-    $expectedCategoryAlerts = Category::with('products.stocks')->get()->map(function ($category) {
-        return ['id' => $category->category_id, 'shortage' => $category->aggregate_min_stock === null ? 0
-            : $category->aggregate_min_stock - $category->products->sum(fn ($product) => $product->stocks->sum('available_quantity'))];
+    $alertCategories = Category::with('products.stocks')->get();
+    $alertTree = new \App\Support\CategoryTree($alertCategories);
+    $expectedCategoryAlerts = $alertCategories->map(function ($category) use ($availableFor, $alertCategories, $alertTree) {
+        $branch = $alertCategories->whereIn('category_id', $alertTree->branchIds($category->category_id));
+        $available = $availableFor($branch->flatMap->products->flatMap->stocks);
+        return ['id' => $category->category_id, 'shortage' => $category->aggregate_min_stock === null || $available === null ? 0 : $category->aggregate_min_stock - $available];
     })->filter(fn ($row) => $row['shortage'] > 0)->sort(fn ($a, $b) => $b['shortage'] <=> $a['shortage'] ?: $a['id'] <=> $b['id'])->values();
     $beforeDashboardReads = $queueSnapshot();
     foreach ([7, 30] as $days) {
@@ -883,8 +895,8 @@ try {
             'Dashboard/product list minimum semantics diverged.');
         check($overview['stockSummary']['physical'] === (int)Stock::sum('quantity')
             && $overview['stockSummary']['quarantined'] === (int)Stock::sum('quarantined_quantity')
-            && $overview['stockSummary']['available'] === $overview['stockSummary']['physical'] - $overview['stockSummary']['quarantined'], 'Dashboard stock balance is inconsistent.');
-        check($overview['transitSummary']['quantity'] === (int)InventoryTransfer::where('status', 'pending')->sum('quantity'), 'Dashboard duplicated pending shipment quantities.');
+            && $overview['stockSummary']['available'] === $availableFor(Stock::all()), 'Dashboard stock balance is inconsistent.');
+        check($overview['transitSummary']['quantity'] === (int)InventoryTransfer::where('status', 'pending')->sum('quantity') + (int)ShipmentTransitItem::where('status', 'in_transit')->sum('remaining_quantity'), 'Dashboard duplicated or omitted actual transit quantities.');
         $pendingIds = InventoryTransfer::where('status', 'pending')->orderBy('created_at')->orderBy('id')->pluck('id');
         check($overview['pendingTransfers']->total() === $pendingIds->count()
             && $overview['pendingTransfers']->pluck('id')->all() === $pendingIds->take(DashboardOverview::LIST_PAGE_SIZE)->all(), 'Dashboard pending transfer paging is incorrect.');
@@ -2537,7 +2549,56 @@ try {
         echo 'PASS: load verification, relief, reservation and putaway races, UUID and rollback'.($outerSnapshot ? ' with outer snapshots' : '').PHP_EOL;
     }
 
-    echo (80 + $membershipEditCount + $intentRaceCount + $reservationRaceCount + $pickingRaceCount + $planningRaceCount + $cargoRaceCount
+    // Even a READ COMMITTED session must see related read totals from one repeatable snapshot.
+    $metricProduct = Product::create(['product_name' => 'Snapshot metrics', 'sku' => 'SNAPSHOT-METRICS', 'price' => 1, 'category_id' => $dashboardCategory->getKey()]);
+    $metricStock = Stock::create(['product_id' => $metricProduct->getKey(), 'warehouse_id' => $dashboardWarehouse->getKey(), 'quantity' => 5]);
+    DB::statement('SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED');
+    try {
+        \App\Support\InventoryReadSnapshot::run(function () use ($metricProduct, $metricStock, $database, $layoutUser) {
+            $before = \App\Queries\InventoryMetrics::networkTotals($metricProduct->getKey());
+            $job = ['action' => 'movement', 'requestKey' => (string) Str::uuid(), 'data' => [
+                'product_id' => $metricProduct->getKey(), 'warehouse_id' => $metricStock->warehouse_id,
+                'type' => 'in', 'quantity' => 1, 'user_id' => $layoutUser->id,
+            ]];
+            $writer = new Process([PHP_BINARY, __FILE__, '--worker', $database, base64_encode(json_encode($job))]);
+            $writer->setTimeout(30);
+            $writer->run();
+            check($writer->isSuccessful() && str_contains($writer->getOutput(), "OK"), 'Snapshot test writer failed: '.$writer->getErrorOutput());
+            $after = \App\Queries\InventoryMetrics::networkTotals($metricProduct->getKey());
+            check((int) $before->physical === 5 && (int) $after->physical === 5 && (int) $after->available === 5,
+                'Related metric reads saw two different committed states.');
+        });
+        check((int) \App\Queries\InventoryMetrics::networkTotals($metricProduct->getKey())->physical === 6,
+            'A new metric snapshot did not see the committed stock change.');
+    } finally {
+        DB::statement('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+    }
+    echo "PASS: inventory metric repeatable reads across a concurrent committed stock write\n";
+
+    foreach ([false, true] as $outerSnapshot) {
+        [$product, $plan, $origin, $target, , $line] = $receiptFixture('METRIC-REPLENISH-RECEIPT-'.(int) $outerSnapshot);
+        $target->update(['min_quantity' => 30]);
+        $destination = WarehouseLocation::create(['warehouse_id' => $target->warehouse_id, 'code' => 'METRIC-REPLENISH-'.(int) $outerSnapshot,
+            'name' => 'Ellenőrzött utánpótlási cél', 'kind' => 'shelf', 'max_weight_grams' => 1000000, 'active' => true]);
+        $before = \App\Queries\InventoryMetrics::networkTotals($product->getKey());
+        $jobs = [
+            ['action' => 'start', 'rejectIsUnexpected' => true, 'outerSnapshot' => $outerSnapshot, 'requestKey' => (string) Str::uuid(), 'data' => [
+                'product_id' => $product->getKey(), 'from_warehouse_id' => $origin->warehouse_id, 'to_warehouse_id' => $target->warehouse_id,
+                'quantity' => 3, 'user_id' => $dispatchAdmin->id, 'replenishment_stock_id' => $target->id,
+                'to_location_id' => $destination->id, 'cargo_weight_kg' => 3, 'pallet_slots' => 0,
+            ]],
+            $receiptJob($line, $receivers[0], 20, $outerSnapshot) + ['rejectIsUnexpected' => true],
+        ];
+        check(race($database, $product->getKey(), $jobs) === ['OK', 'OK'], 'Concurrent receipt and replenishment did not safely complete.');
+        $after = \App\Queries\InventoryMetrics::networkTotals($product->getKey());
+        check($origin->refresh()->quantity === 57 && $target->refresh()->quantity === 27 && $line->fresh()->remaining_quantity === 0
+            && (int) $after->transit_quantity === 3 && (int) $after->pending === 20
+            && (int) $after->network_quantity === (int) $before->network_quantity,
+            'Concurrent receipt/replenishment lost, duplicated or exposed protected stock.');
+        echo 'PASS: metric-based replenishment versus receipt'.($outerSnapshot ? ' with outer snapshots' : '').PHP_EOL;
+    }
+
+    echo (83 + $membershipEditCount + $intentRaceCount + $reservationRaceCount + $pickingRaceCount + $planningRaceCount + $cargoRaceCount
         + $dispatchRaceCount + $vehicleRaceCount + $receiptRaceCount + $putawayRaceCount + $manualIssueRaceCount + $manualReceiptRaceCount + $relocationRaceCount + $verificationRaceCount)." MySQL concurrency checks passed.\n";
 } catch (Throwable $e) {
     fwrite(STDERR, get_class($e).': '.$e->getMessage().PHP_EOL);

@@ -63,15 +63,15 @@ class ShipmentController extends Controller
     }
     public function pdf(Request $request, Shipment $shipment)
     {
-        [$loadingPlan, $options] = DB::transaction(function () use ($request, $shipment) {
+        [$loadingPlan, $options, $exportedAt] = \App\Support\InventoryReadSnapshot::run(function () use ($request, $shipment) {
             $current = Shipment::whereKey($shipment->id)->sharedLock()->firstOrFail();
             Gate::authorize('viewPlan', $current);
 
             $options = LoadingPlanPdfOptions::fromRequest($request);
 
-            return [ShipmentLoadingPlanPdf::forShipment($current), $options];
+            return [ShipmentLoadingPlanPdf::forShipment($current), $options, now()];
         });
-        $pdf = Pdf::loadView('pdf.loading-plan', compact('shipment', 'loadingPlan', 'options'))->setPaper('a4', $options['orientation']);
+        $pdf = Pdf::loadView('pdf.loading-plan', compact('shipment', 'loadingPlan', 'options', 'exportedAt'))->setPaper('a4', $options['orientation']);
         $filename = $loadingPlan['shipment_number'].'-rakodasi-terv.pdf';
         return $request->boolean('preview') ? $pdf->stream($filename) : $pdf->download($filename);
     }

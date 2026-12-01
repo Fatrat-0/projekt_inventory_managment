@@ -90,7 +90,7 @@ test('supplier return supports an archived partner and appears in filtered histo
     await expect(page.locator('tbody tr')).toContainText('Beszállítói visszáru teszt');
     await page.getByRole('button', { name: 'Napló (PDF)' }).click();
     const dialog = page.getByRole('dialog', { name: 'Mozgásnapló PDF beállításai' });
-    const url = await dialog.getByRole('link', { name: 'Előnézet megnyitása külön lapon' }).getAttribute('href');
+    const url = await dialog.getByRole('link', { name: 'Előnézet külön lapon', exact: true }).getAttribute('href');
     expect(new URL(url).searchParams.get('kind')).toBe('return');
     const pdf = await page.request.get(url);
     expect(pdf.headers()['content-type']).toContain('application/pdf');

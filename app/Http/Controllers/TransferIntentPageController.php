@@ -21,56 +21,8 @@ class TransferIntentPageController extends Controller
 
     public function index(Request $request, TransferIntentPolicy $policy): View|JsonResponse
     {
-        Gate::authorize('viewAny', TransferIntent::class);
-        $user = $request->user();
-        $scope = $policy->visibleTo(TransferIntent::query(), $user);
-        $validator = Validator::make($request->query(), [
-            'search' => 'nullable|string|max:200',
-            'status' => ['nullable', Rule::in(array_keys(TransferIntentDisplay::STATUS))],
-            'priority' => ['nullable', Rule::in(array_keys(TransferIntentDisplay::PRIORITY))],
-            'warehouse_id' => 'nullable|integer|min:1',
-            ...ListingSort::rules(self::SORTS),
-            'page' => 'sometimes|integer|min:1|max:2147483647',
-            'per_page' => 'sometimes|integer|min:1|max:100',
-        ], [
-            'search.*' => 'A keresés legfeljebb 200 karakteres szöveg lehet.',
-            'status.*' => 'Válassz érvényes állapotot.',
-            'priority.*' => 'Válassz érvényes prioritást.',
-            'warehouse_id.*' => 'Válassz érvényes raktárat.',
-            ...ListingSort::messages(),
-            'page.*' => 'Adj meg érvényes oldalszámot.',
-            'per_page.*' => 'Oldalanként 1 és 100 közötti találatszám adható meg.',
-        ]);
-        $suggestions = ListingSuggestions::requested($request);
-        if ($suggestions) $validator->validate();
-        $filterErrors = $validator->errors();
-        $filters = array_diff_key($request->only(array_keys($validator->getRules())),
-            array_flip($filterErrors->keys()));
-        $filters = ListingSort::normalize($filters, self::SORTS, 'created_at');
+        ['query'=>$query, 'filters'=>$filters, 'filterErrors'=>$filterErrors, 'suggestions'=>$suggestions, 'scope'=>$scope, 'user'=>$user] = $this->listing($request, $policy);
         if ($suggestions && !ListingSuggestions::hasQuery($filters)) return ListingSuggestions::response();
-        $query = (clone $scope)->with([
-            'product:product_id,product_name,sku',
-            'fromWarehouse:warehouse_id,warehouse_name',
-            'toWarehouse:warehouse_id,warehouse_name',
-        ]);
-
-        foreach (['status', 'priority'] as $field) {
-            if (!empty($filters[$field])) $query->where($field, $filters[$field]);
-        }
-        if (!empty($filters['warehouse_id'])) {
-            $id = (int) $filters['warehouse_id'];
-            $query->where(fn (Builder $route) => $route->where('from_warehouse_id', $id)->orWhere('to_warehouse_id', $id));
-        }
-        foreach (preg_split('/\s+/u', trim($filters['search'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $word) {
-            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $word).'%';
-            $query->where(fn (Builder $match) => $match->whereRaw("reference LIKE ? ESCAPE '!'", [$pattern])
-                ->orWhereHas('product', fn (Builder $product) => $product
-                    ->whereRaw("product_name LIKE ? ESCAPE '!'", [$pattern])->orWhereRaw("sku LIKE ? ESCAPE '!'", [$pattern]))
-                ->orWhereHas('fromWarehouse', fn (Builder $warehouse) => $warehouse->whereRaw("warehouse_name LIKE ? ESCAPE '!'", [$pattern]))
-                ->orWhereHas('toWarehouse', fn (Builder $warehouse) => $warehouse->whereRaw("warehouse_name LIKE ? ESCAPE '!'", [$pattern])));
-        }
-
-        $this->sort($query, $filters);
         if ($suggestions) {
             return ListingSuggestions::response($query->limit(9)->get(), fn (TransferIntent $intent) => [
                 'key' => 'intent-'.$intent->id,
@@ -95,6 +47,67 @@ class TransferIntentPageController extends Controller
             'filters' => $filters,
             'filterErrors' => $filterErrors,
         ]);
+    }
+
+    /** Same authorization, search and ordering as the screen, without its paginator. */
+    public function reportRows(Request $request, TransferIntentPolicy $policy): array
+    {
+        $data = $this->listing($request, $policy, true);
+        return ['intents'=>$data['query']->get(), 'filters'=>$data['filters']];
+    }
+
+    private function listing(Request $request, TransferIntentPolicy $policy, bool $strict = false): array
+    {
+        Gate::authorize('viewAny', TransferIntent::class);
+        $user = $request->user();
+        $scope = $policy->visibleTo(TransferIntent::query(), $user);
+        $validator = Validator::make($request->query(), [
+            'search' => 'nullable|string|max:200',
+            'status' => ['nullable', Rule::in(array_keys(TransferIntentDisplay::STATUS))],
+            'priority' => ['nullable', Rule::in(array_keys(TransferIntentDisplay::PRIORITY))],
+            'warehouse_id' => 'nullable|integer|min:1',
+            ...ListingSort::rules(self::SORTS),
+            'page' => 'sometimes|integer|min:1|max:2147483647',
+            'per_page' => 'sometimes|integer|min:1|max:100',
+        ], [
+            'search.*' => 'A keresés legfeljebb 200 karakteres szöveg lehet.',
+            'status.*' => 'Válassz érvényes állapotot.',
+            'priority.*' => 'Válassz érvényes prioritást.',
+            'warehouse_id.*' => 'Válassz érvényes raktárat.',
+            ...ListingSort::messages(),
+            'page.*' => 'Adj meg érvényes oldalszámot.',
+            'per_page.*' => 'Oldalanként 1 és 100 közötti találatszám adható meg.',
+        ]);
+        $suggestions = ListingSuggestions::requested($request);
+        if ($strict || $suggestions) $validator->validate();
+        $filterErrors = $validator->errors();
+        $filters = array_diff_key($request->only(array_keys($validator->getRules())),
+            array_flip($filterErrors->keys()));
+        $filters = ListingSort::normalize($filters, self::SORTS, 'created_at');
+        $query = (clone $scope)->with([
+            'product:product_id,product_name,sku',
+            'fromWarehouse:warehouse_id,warehouse_name',
+            'toWarehouse:warehouse_id,warehouse_name',
+        ]);
+
+        foreach (['status', 'priority'] as $field) {
+            if (!empty($filters[$field])) $query->where($field, $filters[$field]);
+        }
+        if (!empty($filters['warehouse_id'])) {
+            $id = (int) $filters['warehouse_id'];
+            $query->where(fn (Builder $route) => $route->where('from_warehouse_id', $id)->orWhere('to_warehouse_id', $id));
+        }
+        foreach (preg_split('/\s+/u', trim($filters['search'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $word) {
+            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $word).'%';
+            $query->where(fn (Builder $match) => $match->whereRaw("reference LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereHas('product', fn (Builder $product) => $product
+                    ->whereRaw("product_name LIKE ? ESCAPE '!'", [$pattern])->orWhereRaw("sku LIKE ? ESCAPE '!'", [$pattern]))
+                ->orWhereHas('fromWarehouse', fn (Builder $warehouse) => $warehouse->whereRaw("warehouse_name LIKE ? ESCAPE '!'", [$pattern]))
+                ->orWhereHas('toWarehouse', fn (Builder $warehouse) => $warehouse->whereRaw("warehouse_name LIKE ? ESCAPE '!'", [$pattern])));
+        }
+
+        $this->sort($query, $filters);
+        return compact('query', 'filters', 'filterErrors', 'suggestions', 'scope', 'user');
     }
 
     private function sort(Builder $query, array $filters): void

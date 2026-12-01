@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
-    <title>Készletmozgási Napló</title>
+    <title>{{ \App\Support\PdfPresentation::title($options, 'Raktári készletmozgási napló') }}</title>
     <style>
         body { font-family: 'DejaVu Sans', sans-serif; font-size: 11px; color: #333; }
         h1 { text-align: center; color: #1a202c; border-bottom: 2px solid #cbd5e0; padding-bottom: 8px; margin-bottom: 5px; }
@@ -21,8 +21,10 @@
         .signatures { margin-top: 50px; width: 100%; }
         .signatures td { border: none; text-align: center; padding-top: 40px; }
     </style>
+    @include('pdf.shared-style')
 </head>
 <body>
+    @include('pdf.shared-header', ['documentTitle'=>'Raktári készletmozgási napló'])
     @php
         $operationReason = fn ($movement) => $movement->isScrap() ? $movement->qualityAction?->reason : $movement->return_reason;
         $needsDetails = fn ($movement) => ($movement->isReturn() || $movement->isScrap()) &&
@@ -31,8 +33,6 @@
         $detailedReturns = $options['show_reference'] ? $movements->filter($needsDetails) : collect();
     @endphp
 
-    <h1>Raktári Készletmozgási Napló</h1>
-    <div class="date">Kiállítva: {{ date('Y. m. d. H:i') }}</div>
 
     <div class="filter-box">
         <strong>Szűrés típusa:</strong>
@@ -81,7 +81,7 @@
                     if ($movement->type === 'out') $totalOut += $movement->quantity;
                 @endphp
                 <tr>
-                    <td>{{ $movement->created_at ? $movement->created_at->format('Y.m.d H:i') : '-' }}</td>
+                    <td>{{ $movement->created_at ? $movement->created_at->format('Y.m.d H:i') : '-' }}<br>{{ $movement->movement_number }}</td>
                     <td class="text-center">
                         @if($movement->type === 'in')
                             <span class="badge-in">▲ BEVÉTEL</span>
@@ -135,6 +135,11 @@
         </section>
     @endif
     @if($options['show_summary'])
+        @php
+            $internal = $movements->filter(fn($row) => $row->isShipmentDispatch() || $row->isShipmentReceipt());
+            $external = $movements->reject(fn($row) => $row->isShipmentDispatch() || $row->isShipmentReceipt());
+        @endphp
+        <p class="muted">Az alábbi összesítő a készletkönyvelési irányok forgalma, nem beszerzési vagy értékesítési kimutatás. A belső fuvaros átadás és átvétel is szerepel benne.</p>
         <table class="summary-box">
             <tr>
                 <th>Összes bevételezés (+):</th>
@@ -149,6 +154,8 @@
                 <td class="text-right"><strong>{{ $totalIn - $totalOut }} db</strong></td>
             </tr>
         </table>
+        <p>Kézi / külső bevétel és visszáru: {{ \App\Support\StockQuantity::format($external->where('type','in')->sum('quantity')) }} · Kézi kiadás és selejtezés: {{ \App\Support\StockQuantity::format($external->where('type','out')->sum('quantity')) }}</p>
+        <p>Belső fuvarátvétel: {{ \App\Support\StockQuantity::format($internal->where('type','in')->sum('quantity')) }} · Belső fuvarfeladás: {{ \App\Support\StockQuantity::format($internal->where('type','out')->sum('quantity')) }}</p>
     @endif
 
     @if($options['show_signatures'])

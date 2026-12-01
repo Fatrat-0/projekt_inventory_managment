@@ -95,6 +95,7 @@ class AppNavigation
         $detail = match (true) {
             $request->routeIs('dashboard.customize', 'dashboard.layout.update') => 'Testreszabás',
             $request->routeIs('warehouses.statistics') => 'Statisztika',
+            $request->routeIs('categories.statistics') => 'Statisztika',
             $request->routeIs('warehouses.floor-plan.*') => 'Tervrajz',
             $request->routeIs('warehouse-picking-pages.plan', 'warehouse-putaway-pages.plan', 'warehouse-putaway-pages.manual-plan') => 'Alaprajz',
             $request->routeIs('warehouse-picking-pages.show') => 'Kitárolási feladat',

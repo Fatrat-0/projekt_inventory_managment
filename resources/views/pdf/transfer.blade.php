@@ -22,8 +22,10 @@
         .signatures td { width: 33%; text-align: center; padding-top: 40px; font-size: 11px; }
         .note { font-size: 10px; color: #718096; border-top: 1px dashed #cbd5e0; padding-top: 10px; margin-top: 40px; }
     </style>
+@include('pdf.shared-style')
 </head>
 <body>
+@include('pdf.shared-header', ['documentTitle'=>'Raktárközi átadás dokumentuma'])
 
     <table class="header-table">
         <tr>
@@ -33,7 +35,7 @@
             </td>
             <td class="doc-number">
                 <strong>Bizonylatszám:</strong> #TR-{{ str_pad($transfer->getKey(), 5, '0', STR_PAD_LEFT) }}<br>
-                <strong>Indítás dátuma:</strong> {{ $transfer->created_at ? $transfer->created_at->format('Y. m. d. H:i') : date('Y. m. d.') }}
+                <strong>Indítás dátuma:</strong> {{ $transfer->created_at ? $transfer->created_at->format('Y. m. d. H:i') : 'Nem állapítható meg' }}
             </td>
         </tr>
     </table>

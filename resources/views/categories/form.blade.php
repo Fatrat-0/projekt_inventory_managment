@@ -1,4 +1,4 @@
-<x-app-layout>
+<x-category-layout :context="$context">
     <div class="mx-auto min-w-0 max-w-3xl space-y-4 [overflow-wrap:anywhere] px-4 py-4 sm:px-6">
         <a href="{{ $returnUrl }}" class="text-sm text-gray-500 hover:text-indigo-600">← Kategóriák</a>
         <h1 class="text-xl font-bold text-gray-900">{{ $category ? 'Kategória szerkesztése' : 'Új kategória' }}</h1>
@@ -27,9 +27,9 @@
                 <p id="category-parent-help" class="mt-1 text-xs text-gray-500">Keress névre vagy kategóriaútvonalra, majd válassz találatot. Üres mező: főkategória. Önmaga, a saját ága és a hibás, körkörös ágak nem választhatók.</p>
             </div>
             <div class="grid gap-5 sm:grid-cols-2">
-                @foreach(['default_item_min_stock' => 'Termékenkénti minimum (db)', 'aggregate_min_stock' => 'Kategória minimum (db)'] as $key => $label)
+                @foreach(['default_item_min_stock' => 'Termékenkénti minimum (db)', 'aggregate_min_stock' => 'Kategóriaág minimuma (db)'] as $key => $label)
                 <div><label for="{{ $key }}" class="mb-1 block text-sm font-medium text-gray-700">{{ $label }}</label><input id="{{ $key }}" name="{{ $key }}" type="number" min="0" max="2147483647" step="1" value="{{ is_scalar(old($key, $category?->$key ?? '')) ? old($key, $category?->$key ?? '') : '' }}" aria-describedby="{{ $key }}-help {{ $key }}-error" @error($key) aria-invalid="true" @enderror class="w-full rounded-md border-gray-300">
-                    <p id="{{ $key }}-help" class="mt-1 text-xs text-gray-500">{{ $key === 'default_item_min_stock' ? 'A közvetlenül ide sorolt termékek alapértéke, ha nincs saját minimumuk. Nem öröklődik tovább az alkategóriákba.' : 'A közvetlenül ide sorolt termékek összkészlete, minden raktárból. Az alkategóriák nélkül.' }}</p>
+                    <p id="{{ $key }}-help" class="mt-1 text-xs text-gray-500">{{ $key === 'default_item_min_stock' ? 'A közvetlenül ide sorolt termékek alapértéke, ha nincs saját minimumuk. Nem öröklődik tovább az alkategóriákba.' : 'A teljes kategóriarészfa kitárolható készletének minimuma, minden raktárból; az összes alkategóriát is tartalmazza.' }}</p>
                     <p id="{{ $key }}-error" class="mt-1 text-sm text-red-700">@error($key){{ $message }}@enderror</p>
                 </div>
                 @endforeach
@@ -38,4 +38,4 @@
             <x-form-actions :cancel-url="$returnUrl" label="Kategória mentése" />
         </form>
     </div>
-</x-app-layout>
+</x-category-layout>

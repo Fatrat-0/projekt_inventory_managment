@@ -243,7 +243,16 @@ class WarehouseCapacityTest extends TestCase
             $this->assertSame($expected, (int) $selected->$key, $key);
         }
         $this->location(['kind' => 'shelf', 'max_weight_grams' => 60000, 'max_pallet_slots' => null], $this->source);
-        $this->get($url)->assertOk()->assertSee('42,5%')->assertSee('200 kg')->assertSee('62,5%');
+        $response = $this->get($url)->assertOk()->assertSee('42,5%')->assertSee('200 kg');
+        $palletChart = $response->viewData('report')->charts['pallets'];
+        $this->assertSame([1,4,3], $palletChart['parts']);
+        $this->assertSame(1, $palletChart['capacity']['known']);
+        $this->assertSame(2, $palletChart['capacity']['warehouses']);
+        // The other warehouse has no pallet capacity; 5/8 is only a partial figure, not a network percentage.
+        $presentation = \App\Support\StatisticsPresentation::chart($palletChart,'pallets');
+        $this->assertSame('unknown', $presentation['state']);
+        $this->assertFalse($presentation['draw']);
+        $this->assertSame('Nem állapítható meg', $presentation['value']);
         $this->get($url.'?warehouse_id[]=1')->assertRedirect($url)->assertSessionHasErrors('warehouse_id');
     }
 

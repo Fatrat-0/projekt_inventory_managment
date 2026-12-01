@@ -345,9 +345,10 @@ class InventoryService
         $source = Stock::where('product_id', $payload['product_id'])->where('warehouse_id', $payload['from_warehouse_id'])->lockForUpdate()->first();
         $incoming = InventoryTransfer::where('product_id', $payload['product_id'])->where('to_warehouse_id', $payload['to_warehouse_id'])
             ->where('status', 'pending')->lockForUpdate()->get(['quantity'])->sum('quantity');
-        $pending = $target ? $this->availability->snapshotForUpdate($target->warehouse_id, $target->product_id)['pending_putaway_quantity'] : 0;
-        $targetUsable = $target ? $target->quantity - $target->quarantined_quantity - $pending : 0;
-        $shortage = $target ? $target->min_quantity - $targetUsable - $incoming : 0;
+        $incoming += \App\Models\ShipmentTransitItem::where('product_id', $payload['product_id'])->where('to_warehouse_id', $payload['to_warehouse_id'])
+            ->where('status', 'in_transit')->where('remaining_quantity', '>', 0)->lockForUpdate()->get(['remaining_quantity'])->sum('remaining_quantity');
+        $targetBalance = $target ? $this->availability->snapshotForUpdate($target->warehouse_id, $target->product_id) : null;
+        $shortage = empty($targetBalance['consistent']) ? 0 : $target->min_quantity - $targetBalance['pickable_quantity'] - $incoming;
         $available = $source ? $this->availability->snapshotForUpdate($source->warehouse_id, $source->product_id) : null;
         $surplus = empty($available['consistent']) ? 0
             : min($available['direct_issue_quantity'], $available['free_quantity'] - $source->min_quantity);

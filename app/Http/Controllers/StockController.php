@@ -15,6 +15,11 @@ class StockController extends Controller
 {
     public function index(Request $request)
     {
+        return \App\Support\InventoryReadSnapshot::run(fn () => $this->indexSnapshot($request));
+    }
+
+    private function indexSnapshot(Request $request)
+    {
         try { $listing = new StockListing($request); }
         catch (ValidationException $exception) {
             if ($request->expectsJson()) throw $exception;

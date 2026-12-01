@@ -11,8 +11,8 @@ test('admin can review local role edits and use the filter, keyboard menu and re
     await page.goto('/users');
     await page.getByLabel('Név vagy e-mail-cím', { exact: true }).fill('browser@example.test');
     await openFilters(page);
-    await page.getByLabel('Globális szerepkör', { exact: true }).selectOption('worker');
-    await page.getByLabel('Állapot', { exact: true }).selectOption('active');
+    await page.getByRole('combobox', { name: 'Globális szerepkör', exact: true }).selectOption('worker');
+    await page.getByRole('combobox', { name: 'Állapot', exact: true }).selectOption('active');
     await page.getByRole('button', { name: 'Szűrés', exact: true }).click();
     await expect(page.locator('[data-user-id]:visible')).toHaveCount(1);
 

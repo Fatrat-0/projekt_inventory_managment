@@ -15,7 +15,7 @@ test('global search sits on the right and each list has a single page heading in
         await expect(page.locator('main h1')).toHaveCount(1); await expect(page.locator('main h1')).toBeVisible();
         const topbar = page.locator('[data-app-topbar]');
         await expect(topbar.getByRole('heading')).toHaveCount(0);
-        await expect(topbar.getByRole('navigation')).toHaveCount(['warehouses', 'movements', 'quality-returns', 'atmozgatasok', 'transfers', 'shipments'].includes(path) ? 1 : 0);
+        await expect(topbar.getByRole('navigation')).toHaveCount(['warehouses', 'categories', 'movements', 'quality-returns', 'atmozgatasok', 'transfers', 'shipments'].includes(path) ? 1 : 0);
         await expect(search(page)).toBeVisible();
         const bar = await topbar.boundingBox(); const field = await search(page).boundingBox();
         expect(field.x, path).toBeGreaterThan(bar.x + bar.width / 2); expect(bar.height, path).toBeLessThanOrEqual(60);

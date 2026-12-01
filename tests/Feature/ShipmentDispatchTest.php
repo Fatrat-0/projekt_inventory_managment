@@ -476,6 +476,56 @@ class ShipmentDispatchTest extends TestCase
         $this->getJson($this->dispatchUrl($plan))->assertOk()->assertJsonPath('dispatch.snapshot', $result->json('dispatch.snapshot'));
     }
 
+    public function test_metrics_conserve_120_pieces_across_reservation_partial_picking_dispatch_receipt_and_putaway(): void
+    {
+        $this->stock($this->source, $this->screw, 100);
+        $this->stock($this->pecs, $this->screw, 20);
+        $metrics = fn () => \App\Queries\InventoryMetrics::networkTotals($this->screw->getKey());
+        $assert = function (int $physical, int $transit, int $available) use ($metrics) {
+            $row = $metrics();
+            $this->assertSame([$physical, $transit, 120, $available], array_map('intval', [$row->physical, $row->transit_quantity, $row->network_quantity, $row->available]));
+        };
+        $intent = $this->intent($this->screw, $this->pecs, 30);
+        $assert(120, 0, 120);
+        $this->reserve($intent);
+        $assert(120, 0, 90);
+        app(TransferStockReservationService::class)->release($this->admin, $intent, $this->command($intent->refresh()->version));
+        $assert(120, 0, 120);
+        $this->reserve($intent);
+        $tasks = app(WarehouseTransferTaskService::class);
+        $tasks->create($this->admin, $intent, $this->command($intent->refresh()->version));
+        foreach ([10, 20] as $quantity) {
+            $tasks->pick($this->admin, $intent, $this->command($intent->refresh()->version, $this->pickData($quantity)));
+            $assert(120, 0, 90);
+        }
+        $plan = $this->plan([$intent]);
+        $this->confirmCargo($plan, [$intent]);
+        $assert(120, 0, 90);
+        $this->dispatch($plan)->assertOk();
+        $assert(90, 30, 90);
+        $this->get('/dashboard')->assertOk()->assertViewHas('transitSummary', ['count' => 1, 'quantity' => 30]);
+        $item = $plan->transitItems()->sole();
+        $stop = $plan->stops()->sole();
+        $receipt = $this->command($stop->receiving_version, ['confirmed' => true, 'items' => [['transit_item_id' => $item->id, 'quantity' => 10]]]);
+        $url = route('shipment-plans.stops.receipts.store', [$plan, $stop]);
+        $this->postJson($url, $receipt)->assertCreated();
+        $assert(100, 20, 90);
+        $this->postJson($url, $receipt)->assertCreated();
+        $assert(100, 20, 90);
+        $this->postJson($url, $this->command($stop->refresh()->receiving_version, ['confirmed' => true, 'items' => [['transit_item_id' => $item->id, 'quantity' => 20]]]))->assertCreated();
+        $assert(120, 0, 90);
+        $bin = $this->pecs->storageLocations()->create(['code' => 'C-01', 'name' => 'Célrekesz', 'kind' => 'shelf', 'active' => true, 'max_weight_grams' => 100000]);
+        foreach ($item->receiptItems()->get() as $received) {
+            app(\App\Services\ShipmentReceiptPutawayService::class)->putaway($this->admin, $received, [
+                'operation_key' => (string) Str::uuid(), 'version' => $received->putaway_version, 'confirmed' => true,
+                'to_location_id' => $bin->id, 'quantity' => $received->received_quantity, 'cargo_weight_kg' => 1,
+                'pallet_slots' => 0, 'site_verified' => true,
+            ]);
+        }
+        $assert(120, 0, 120);
+        $this->assertSame(30, (int) $metrics()->assigned);
+    }
+
     private function readyPlan(): array
     {
         $this->stock($this->source, $this->screw, 80);

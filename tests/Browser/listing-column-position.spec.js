@@ -64,7 +64,7 @@ test('a nyitott panel magasságváltáskor és táblázatgörgetéskor is követ
     expect(await list.evaluate(node => node.scrollHeight > node.clientHeight)).toBe(true);
     await list.evaluate(node => { node.scrollTop = node.scrollHeight; });
     await expect(panel(page).getByRole('heading')).toBeInViewport();
-    await expect(panel(page).getByRole('button')).toBeInViewport();
+    await expect(panel(page).getByRole('button', { name: 'Alapbeállítások visszaállítása', exact: true })).toBeInViewport();
     await page.keyboard.press('Escape');
     const scroller = page.locator('[data-stock-table]');
     await scroller.locator('table').evaluate(node => { node.style.minWidth = '120rem'; });
@@ -111,7 +111,7 @@ test('nagyított szöveggel alacsony ablakban is elérhető a panel címe és vi
     await expect(dialog.getByRole('heading')).toBeInViewport({ ratio: 1 });
     expect(await dialog.locator('[data-listing-column-options]').evaluate(node => node.clientHeight)).toBeGreaterThan(30);
     expect(await dialog.evaluate(node => {
-        const button = node.querySelector('button').getBoundingClientRect();
+        const button = node.querySelector(':scope > button').getBoundingClientRect();
         const rect = node.getBoundingClientRect();
         return button.bottom <= rect.bottom;
     })).toBe(true);

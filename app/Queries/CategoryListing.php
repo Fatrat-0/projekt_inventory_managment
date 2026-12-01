@@ -10,7 +10,7 @@ use Illuminate\Validation\Rule;
 class CategoryListing
 {
     public const SORTS = ['category_name' => 'Kategória neve', 'default_item_min_stock' => 'Termékenkénti minimum',
-        'aggregate_min_stock' => 'Kategória minimum', 'products_count' => 'Közvetlen termékek', 'children_count' => 'Alkategóriák'];
+        'aggregate_min_stock' => 'Kategóriaág minimuma', 'products_count' => 'Közvetlen termékek', 'children_count' => 'Alkategóriák'];
     public array $filters;
 
     public function __construct(Request $request)

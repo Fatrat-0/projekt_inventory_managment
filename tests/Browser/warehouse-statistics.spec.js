@@ -26,10 +26,13 @@ test('warehouse statistics filter charts and preview and download a customized P
     const weight = page.getByRole('region', { name: 'Terhelési kapacitás' });
     const pallets = page.getByRole('region', { name: 'Raklapférőhely' });
     const stock = page.getByRole('region', { name: 'Helyi készlet összetétele' });
-    await expect(page.locator('[data-statistics-charts] svg')).toHaveCount(3);
+    await expect(weight).toHaveAttribute('data-chart-state', 'unknown');
+    await expect(weight.locator('[data-statistics-ring]')).toHaveCount(0);
+    if(await stock.getAttribute('data-chart-state')==='ok') await expect(stock.locator('[data-statistics-ring] svg')).toHaveCount(1);
+    else { await expect(stock.locator('[data-statistics-ring]')).toHaveCount(0); await expect(stock.locator('[data-statistics-chart-warning]')).toBeVisible(); }
     await expect(weight).toContainText(/raktár adatai/);
-    await expect(weight).toContainText('Teljes kapacitás');
-    await expect(pallets).toContainText('Teljes kapacitás');
+    await expect(weight).toContainText('Megadott kapacitás');
+    await expect(pallets).toContainText('Megadott kapacitás');
     const warehouseFilter = page.getByRole('combobox', { name: 'Raktár', exact: true });
     await expect(page.getByRole('button', { name: 'Megjelenítés' })).toHaveCount(0);
     await warehouseFilter.selectOption('3');
@@ -40,10 +43,11 @@ test('warehouse statistics filter charts and preview and download a customized P
     await expect(weight.locator('circle[stroke-dasharray]')).toHaveAttribute('stroke-dasharray', '100,100');
 
     await warehouseFilter.selectOption('1');
-    await expect(weight.locator('[data-statistics-ring]')).toHaveText('Nincs adat');
+    await expect(weight).toHaveAttribute('data-chart-state', 'unknown');
+    await expect(weight.locator('[data-statistics-ring]')).toHaveCount(0);
     await expect(weight).toContainText('Nincs aktív tárhelyhez beállított terhelési kapacitás.');
     await expect(pallets).toContainText('Nincs aktív raklaphely.');
-    await expect(stock).toContainText('Tárhely nélkül kiadható');
+    await expect(stock).toContainText('Szabadon álló, nem elkülönített');
 
     await page.setViewportSize({ width: 320, height: 760 });
     await expect(statistics).toBeVisible();

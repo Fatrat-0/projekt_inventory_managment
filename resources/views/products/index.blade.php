@@ -3,99 +3,24 @@
         <div class="app-page min-w-0 space-y-4 pt-4">
             <x-listing-heading title="Termékek" :rows="$products">
                 <a href="{{ route('products.create') }}" class="inline-flex min-h-11 items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500">+ Új termék</a>
-                        <!-- PDF Gomb és Élő Előnézet Modal -->
-                        <div x-data="{
-                            open: false,
-                            orientation: 'portrait',
-                            showFilters: true,
-                            showSku: true,
-                            showCategory: true,
-                            showWarehouses: true,
-                            showPrices: false,
-                            showCountCol: true,
-                            blindMode: false,
-                            showSignatures: true,
-                            baseUrl: {{ Illuminate\Support\Js::from(route('export.inventory', array_merge(request()->except('page'), ['sort_by' => $sortBy, 'sort_dir' => $sortDir]))) }},
-                            get previewUrl() {
-                                const url = new URL(this.baseUrl);
-                                const setParam = (key, val) => url.searchParams.set(key, val ? '1' : '0');
-
-                                url.searchParams.set('orientation', this.orientation);
-                                setParam('show_filters', this.showFilters);
-                                setParam('show_sku', this.showSku);
-                                setParam('show_category', this.showCategory);
-                                setParam('show_warehouses', this.showWarehouses);
-                                setParam('show_prices', this.showPrices);
-                                setParam('show_count_col', this.showCountCol);
-                                setParam('blind_mode', this.blindMode);
-                                setParam('show_signatures', this.showSignatures);
-                                url.searchParams.set('preview', '1');
-                                return url.toString();
-                            },
-                            get downloadUrl() {
-                                const url = new URL(this.previewUrl);
-                                url.searchParams.delete('preview');
-                                return url.toString();
-                            }
-                        }" class="inline-block">
-
-                            <button @click="open = true" type="button" class="bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 text-sm font-semibold py-2 px-3.5 rounded-md shadow-sm inline-flex items-center gap-1.5 transition whitespace-nowrap">
-                                <x-icon name="document" /> PDF-leltárív
-                            </button>
-
-                            <div x-show="open" style="display: none;" class="fixed inset-0 z-50 overflow-y-auto bg-gray-900 bg-opacity-60 flex items-center justify-center p-4">
-                                <div @click.away="open = false" class="bg-white rounded-lg shadow-2xl w-full max-w-6xl overflow-hidden flex flex-col md:flex-row" style="height: 88vh;">
-                                    <div class="w-full md:w-1/3 bg-gray-50 p-5 border-r border-gray-200 flex flex-col justify-between overflow-y-auto">
-                                        <div class="space-y-4">
-                                            <div class="flex justify-between items-center border-b pb-2">
-                                                <h3 class="text-lg font-bold text-gray-800">PDF Testreszabása</h3>
-                                                <button @click="open = false" class="text-gray-400 hover:text-gray-600 font-bold text-xl">&times;</button>
-                                            </div>
-                                            <div>
-                                                <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Lap tájolása</p>
-                                                <div class="grid grid-cols-2 gap-2">
-                                                    <button type="button" @click="orientation = 'portrait'" :class="orientation === 'portrait' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700 border'" class="py-1.5 px-3 rounded text-sm font-medium transition shadow-sm">▯ Álló (A4)</button>
-                                                    <button type="button" @click="orientation = 'landscape'" :class="orientation === 'landscape' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700 border'" class="py-1.5 px-3 rounded text-sm font-medium transition shadow-sm">▭ Fekvő (A4)</button>
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Megjelenő oszlopok</p>
-                                                <div class="space-y-1.5 bg-white p-3 rounded border border-gray-200">
-                                                    <label class="flex items-center space-x-2 text-sm text-gray-700 cursor-pointer"><input type="checkbox" x-model="showSku" class="rounded border-gray-300 text-indigo-600"><span>Cikkszám (SKU)</span></label>
-                                                    <label class="flex items-center space-x-2 text-sm text-gray-700 cursor-pointer"><input type="checkbox" x-model="showCategory" class="rounded border-gray-300 text-indigo-600"><span>Kategória</span></label>
-                                                    <label class="flex items-center space-x-2 text-sm text-gray-700 cursor-pointer"><input type="checkbox" x-model="showWarehouses" class="rounded border-gray-300 text-indigo-600"><span>Raktári eloszlás részletezése</span></label>
-                                                    <label class="flex items-center space-x-2 text-sm text-gray-700 cursor-pointer" :class="blindMode ? 'opacity-50' : ''"><input type="checkbox" x-model="showPrices" :disabled="blindMode" class="rounded border-gray-300 text-indigo-600"><span>Árak és készletérték (Ft)</span></label>
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Leltározási mód</p>
-                                                <div class="space-y-2 bg-white p-3 rounded border border-gray-200">
-                                                    <label class="flex items-center space-x-2 text-sm text-gray-700 cursor-pointer"><input type="checkbox" x-model="showCountCol" class="rounded border-gray-300 text-indigo-600"><span>„Számolt mennyiség” üres oszlop</span></label>
-                                                    <label class="flex items-center space-x-2 text-sm text-amber-800 bg-amber-50 p-1.5 rounded border border-amber-200 cursor-pointer"><input type="checkbox" x-model="blindMode" class="rounded border-amber-400 text-amber-600"><span class="font-semibold">Vakleltár (Mennyiségek elrejtése)</span></label>
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Dokumentum elemek</p>
-                                                <div class="space-y-1.5 bg-white p-3 rounded border border-gray-200">
-                                                    <label class="flex items-center space-x-2 text-sm text-gray-700 cursor-pointer"><input type="checkbox" x-model="showFilters" class="rounded border-gray-300 text-indigo-600"><span>Aktív szűrők fejlécben</span></label>
-                                                    <label class="flex items-center space-x-2 text-sm text-gray-700 cursor-pointer"><input type="checkbox" x-model="showSignatures" class="rounded border-gray-300 text-indigo-600"><span>Aláírási mezők a lap alján</span></label>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="space-y-2 pt-4 border-t mt-4">
-                                            <a :href="downloadUrl" @click="open = false" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 px-4 rounded shadow transition flex items-center justify-center gap-2">PDF Letöltése</a>
-                                            <button @click="open = false" type="button" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-1.5 px-4 rounded text-sm transition">Bezárás</button>
-                                        </div>
-                                    </div>
-                                    <div class="w-full md:w-2/3 bg-gray-200 p-2 flex flex-col">
-                                        <template x-if="open">
-                                            <iframe :src="previewUrl" class="w-full h-full rounded border border-gray-300 bg-white shadow-inner"></iframe>
-                                        </template>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
+                @php
+                    $inventoryWarehouse = $warehouses->firstWhere('warehouse_id', $warehouseId);
+                @endphp
+                <x-pdf-preview id="product-inventory-pdf" :url="route('export.inventory', array_merge(request()->except('page'), ['sort_by'=>$sortBy,'sort_dir'=>$sortDir]))"
+                    title="Leltárív PDF-előnézete" button-label="PDF-leltárív"
+                    :options="['orientation'=>'portrait','document_title'=>'','show_filters'=>true,'show_sku'=>true,'show_category'=>true,'show_warehouses'=>true,'show_prices'=>false,'show_count_col'=>true,'blind_mode'=>false,'show_signatures'=>true]"
+                    :checkboxes="['show_sku'=>'Cikkszám (SKU)','show_category'=>'Kategória','show_warehouses'=>'Raktári eloszlás részletezése','show_prices'=>'Árak és készletérték (Ft)','show_count_col'=>'„Számolt mennyiség” üres oszlop','blind_mode'=>'Vakleltár (Mennyiségek elrejtése)','show_filters'=>'Aktív szűrők fejlécben','show_signatures'=>'Aláírási mezők a lap alján']"
+                    :force-when="['show_count_col'=>'blind_mode']" :disabled-when="['show_prices'=>'blind_mode']"
+                    description="A leltárív a szűrt termékek minden raktári fizikai készletét tartalmazza. A raktárszűrő csak a termékek körét szűkíti. Vakleltárban a mennyiségek és az értékek nem jelennek meg.">
+                    <p class="text-xs font-semibold text-gray-800">Leltár hatóköre: minden raktár.</p>
+                    @if($inventoryWarehouse)
+                        <p class="text-xs text-gray-600">A termékkör raktárszűrője: {{ $inventoryWarehouse->warehouse_name }}.</p>
+                        @if(in_array(auth()->user()->role, ['admin','manager'], true))
+                            <a href="{{ route('warehouses.inventory-preview', $inventoryWarehouse) }}" class="block text-xs font-medium text-indigo-700 underline">Csak ennek a raktárnak a leltáríve</a>
+                            <p class="text-xs text-gray-600">A külön nézet a raktár teljes helyi készletsorlistájából indul, saját szűrésekkel.</p>
+                        @endif
+                    @endif
+                </x-pdf-preview>
             </x-listing-heading>
                         @php
                 $selectedWarehouse = $warehouses->firstWhere('warehouse_id', $warehouseId);
@@ -203,27 +128,8 @@
                                         </a>
                                     </th>
 
-                                    <th data-listing-column="stock" x-show="columnVisible('stock')" scope="col" aria-sort="{{ $sortBy === 'total_stock' ? ($sortDir === 'asc' ? 'ascending' : 'descending') : 'none' }}" class="px-5 py-3.5 relative"
-                                        x-data="{ helpOpen: false, helpPinned: false }"
-                                        @mouseenter="helpOpen = true" @mouseleave="if (!helpPinned) helpOpen = false"
-                                        @focusin="if ($event.target.matches(':focus-visible')) helpOpen = true"
-                                        @focusout="if (!$el.contains($event.relatedTarget)) { helpOpen = false; helpPinned = false; }"
-                                        @click.outside="helpOpen = false; helpPinned = false"
-                                        @keydown.escape.stop="helpOpen = false; helpPinned = false">
-                                        <div class="flex items-center gap-1.5">
-                                            <a href="{{ $sortUrl('total_stock') }}"
-                                                aria-describedby="total-stock-help" class="flex items-center gap-1 hover:text-gray-900">
-                                                Összkészlet
-                                                <span class="{{ $sortBy == 'total_stock' ? 'text-indigo-700 font-bold' : 'text-gray-400' }}">{{ $sortBy == 'total_stock' ? ($sortDir == 'asc' ? '↑' : '↓') : '↕' }}</span>
-                                            </a>
-                                            <button type="button" @click.stop="helpPinned = !helpPinned; helpOpen = helpPinned"
-                                                :aria-expanded="helpOpen" aria-controls="total-stock-help" aria-label="Az összkészlet értelmezése"
-                                                aria-describedby="total-stock-help" class="inline-flex items-center justify-center w-5 h-5 rounded-full border border-gray-300 text-gray-500 normal-case hover:text-indigo-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">i</button>
-                                        </div>
-                                        <div id="total-stock-help" role="tooltip" x-show="helpOpen" style="display: none;"
-                                            class="absolute left-0 top-full z-30 w-64 rounded-lg bg-gray-800 px-3 py-2 text-xs font-normal normal-case leading-relaxed text-white shadow-lg">
-                                            A fizikai készlet és a minimum minden raktárra összesítve értendő. A hiányjelzés a kiadható készletet hasonlítja a minimumhoz.
-                                        </div>
+                                    <th data-listing-column="stock" x-show="columnVisible('stock')" scope="col" aria-label="Összkészlet" aria-sort="{{ $sortBy === 'total_stock' ? ($sortDir === 'asc' ? 'ascending' : 'descending') : 'none' }}" class="px-5 py-3.5">
+                                        <div class="flex items-center gap-1.5"><a href="{{ $sortUrl('total_stock') }}" class="flex items-center gap-1 hover:text-gray-900">Összkészlet <span class="{{ $sortBy == 'total_stock' ? 'text-indigo-700 font-bold' : 'text-gray-400' }}">{{ $sortBy == 'total_stock' ? ($sortDir == 'asc' ? '↑' : '↓') : '↕' }}</span></a><x-context-help concept="product_stock" label="Az összkészlet értelmezése" id="total-stock-help" /></div>
                                     </th>
 
                                     <th data-listing-column="price" x-show="columnVisible('price')" scope="col" aria-sort="{{ $sortBy === 'price' ? ($sortDir === 'asc' ? 'ascending' : 'descending') : 'none' }}" class="px-5 py-3.5 text-right">
@@ -246,17 +152,17 @@
                                 @forelse($products as $product)
                                     @php
                                         $totalStock = (int) ($product->total_stock ?? 0);
-                                        $totalAvailable = (int) ($product->total_available ?? 0);
+                                        $totalAvailable = $product->total_available === null ? null : (int) $product->total_available;
                                         $totalQuarantined = (int) ($product->total_quarantined ?? 0);
-                                        $effectiveMin = $product->min_stock_override ?? ($product->category->default_item_min_stock ?? 0);
-                                        $isLow = $totalAvailable < $effectiveMin;
-                                        $stockWarning = $isLow || $totalAvailable === 0;
-                                        $stockValue = $totalStock * $product->price;
+                                        $effectiveMin = $product->minimum_quantity;
+                                        $isLow = $product->stock_state === 'low';
+                                        $stockWarning = $product->stock_state !== 'ok';
+                                        $stockValue = $product->physical_stock_value;
 
                                         $pageTotalQty += $totalStock;
-                                        $pageTotalAvailable += $totalAvailable;
+                                        $pageTotalAvailable = $pageTotalAvailable === null || $totalAvailable === null ? null : $pageTotalAvailable + $totalAvailable;
                                         $pageTotalQuarantined += $totalQuarantined;
-                                        $pageTotalValue += $stockValue;
+                                        $pageTotalValue = \App\Support\StockValue::add($pageTotalValue, $stockValue);
                                     @endphp
                                     <tr data-product-id="{{ $product->product_id }}" class="bg-white border-b align-top hover:bg-indigo-50/40 transition">
                                         <td data-listing-column="sku" x-show="columnVisible('sku')" class="px-5 py-3.5 font-mono font-normal text-gray-600 whitespace-nowrap">
@@ -266,8 +172,8 @@
                                             <a class="hover:text-indigo-700 hover:underline" href="{{ route('products.show', ['product' => $product, 'context' => $context]) }}">{{ $product->product_name }}</a>
                                             @if($stockWarning || $totalQuarantined > 0)
                                                 <p x-cloak x-show="!columnVisible('stock')" class="mt-1 text-xs font-medium text-amber-800">
-                                                    {{ $totalStock === 0 ? 'Kifogyott' : ($totalAvailable === 0 ? 'Nem kiadható' : ($isLow ? 'Minimum alatt' : '')) }}
-                                                    @if($totalQuarantined > 0)<span class="block">Elkülönítve {{ $totalQuarantined }} db</span>@endif
+                                                    {{ $product->stock_state_label }}
+                                                    @if($totalQuarantined > 0 || $totalAvailable !== $totalStock)<span class="block">Elkülönítve {{ $totalQuarantined }} db</span>@endif
                                                 </p>
                                             @endif
                                         </td>
@@ -283,13 +189,13 @@
                                             <button type="button" @click="stockOpen = !stockOpen"
                                                 class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded border transition shadow-sm {{ $stockWarning ? 'bg-red-100 text-red-800 border-red-300 hover:bg-red-200' : 'bg-green-50 text-green-800 border-green-200 hover:bg-green-100' }}"
                                                 title="Kattints a raktárankénti eloszlás megtekintéséhez!">
-                                                <span>{{ $totalStock === 0 ? 'Kifogyott ·' : ($totalAvailable === 0 ? 'Nem kiadható ·' : ($isLow ? 'Hiány ·' : '')) }} {{ $totalStock }} db</span>
-                                                <span class="font-normal opacity-75">(Min: {{ $effectiveMin }})</span>
+                                                <span>{{ $product->stock_state === 'ok' ? '' : $product->stock_state_label.' ·' }} {{ $totalStock }} db</span>
+                                                <span class="font-normal opacity-75">(Min: {{ $effectiveMin ?? 'nincs beállítva' }})</span>
                                                 <span class="text-[10px] opacity-60">▼</span>
                                             </button>
 
-                                            @if($totalQuarantined > 0)
-                                                <p class="mt-1 max-w-xs whitespace-normal text-[11px] font-normal text-gray-500">Kiadható: {{ number_format($totalAvailable, 0, ',', ' ') }} db · <a href="{{ route('quality-returns.index', ['status' => 'open', 'product_id' => $product->product_id]) }}" data-quality-link class="font-medium text-indigo-600 underline hover:text-indigo-800">Elkülönítve: {{ number_format($totalQuarantined, 0, ',', ' ') }} db</a></p>
+                                            @if($totalQuarantined > 0 || $totalAvailable !== $totalStock)
+                                                <p class="mt-1 max-w-xs whitespace-normal text-[11px] font-normal text-gray-500">Kiadható: {{ \App\Support\StockQuantity::format($totalAvailable) }} · <a href="{{ route('quality-returns.index', ['status' => 'open', 'product_id' => $product->product_id]) }}" data-quality-link class="font-medium text-indigo-600 underline hover:text-indigo-800">Elkülönítve: {{ number_format($totalQuarantined, 0, ',', ' ') }} db</a></p>
                                             @endif
 
                                             <!-- Felugró Raktári Eloszlás Kártya -->
@@ -308,7 +214,7 @@
                                                                 <span class="truncate pr-2">{{ optional($st->warehouse)->warehouse_name ?? '-' }}:</span>
                                                                 <span class="font-bold text-gray-900">{{ $st->quantity }} db</span>
                                                             </div>
-                                                            @if($st->quarantined_quantity > 0)<p class="mt-1 whitespace-normal text-[11px] text-gray-500">Kiadható: {{ $st->available_quantity }} db · <a href="{{ route('quality-returns.index', ['status' => 'open', 'product_id' => $st->product_id, 'warehouse_id' => $st->warehouse_id]) }}" data-quality-link class="font-medium text-indigo-600 underline hover:text-indigo-800">Elkülönítve: {{ $st->quarantined_quantity }} db</a></p>@endif
+                                                            @if($st->quarantined_quantity > 0 || $st->pickable_quantity === null || (int) $st->pickable_quantity !== (int) $st->quantity)<p class="mt-1 whitespace-normal text-[11px] text-gray-500">Kiadható: {{ \App\Support\StockQuantity::format($st->pickable_quantity) }} · <a href="{{ route('quality-returns.index', ['status' => 'open', 'product_id' => $st->product_id, 'warehouse_id' => $st->warehouse_id]) }}" data-quality-link class="font-medium text-indigo-600 underline hover:text-indigo-800">Elkülönítve: {{ $st->quarantined_quantity }} db</a></p>@endif
                                                         </div>
                                                     @empty
                                                         <div class="text-gray-400 italic">Egyik raktárban sincs készleten.</div>
@@ -318,11 +224,11 @@
                                         </td>
 
                                         <td data-listing-column="price" x-show="columnVisible('price')" class="px-5 py-3.5 whitespace-nowrap text-right font-medium text-gray-700">
-                                            {{ number_format($product->price, 0, ',', ' ') }} Ft
+                                            {{ \App\Support\StockValue::format($product->price) }} Ft
                                         </td>
 
                                         <td data-listing-column="value" x-show="columnVisible('value')" class="px-5 py-3.5 whitespace-nowrap text-right font-semibold text-gray-900">
-                                            {{ number_format($stockValue, 0, ',', ' ') }} Ft
+                                            {{ \App\Support\StockValue::format($stockValue) }} Ft
                                         </td>
 
                                         <td data-listing-column="actions" x-show="columnVisible('actions')" class="px-1 py-2">
@@ -346,9 +252,9 @@
                                         <td data-listing-column="sku" x-show="columnVisible('sku')" class="px-5 py-3"></td>
                                         <td data-listing-column="product_name" x-show="columnVisible('product_name')" class="px-5 py-3"><span class="block">Oldalösszesítő</span>{{ $products->count() }} tétel</td>
                                         <td data-listing-column="category" x-show="columnVisible('category')" class="px-5 py-3"></td>
-                                        <td data-listing-column="stock" x-show="columnVisible('stock')" class="px-5 py-3 text-indigo-700">{{ number_format($pageTotalQty, 0, ',', ' ') }} db @if($pageTotalQuarantined > 0)<p class="mt-1 max-w-xs whitespace-normal text-[11px] font-normal text-gray-500">Kiadható: {{ number_format($pageTotalAvailable, 0, ',', ' ') }} db · Elkülönítve: {{ number_format($pageTotalQuarantined, 0, ',', ' ') }} db</p>@endif</td>
+                                        <td data-listing-column="stock" x-show="columnVisible('stock')" class="px-5 py-3 text-indigo-700">{{ number_format($pageTotalQty, 0, ',', ' ') }} db @if($pageTotalQuarantined > 0)<p class="mt-1 max-w-xs whitespace-normal text-[11px] font-normal text-gray-500">Kiadható: {{ \App\Support\StockQuantity::format($pageTotalAvailable) }} · Elkülönítve: {{ number_format($pageTotalQuarantined, 0, ',', ' ') }} db</p>@endif</td>
                                         <td data-listing-column="price" x-show="columnVisible('price')" class="px-5 py-3"></td>
-                                        <td data-listing-column="value" x-show="columnVisible('value')" class="px-5 py-3 text-right text-indigo-700">{{ number_format($pageTotalValue, 0, ',', ' ') }} Ft</td>
+                                        <td data-listing-column="value" x-show="columnVisible('value')" class="px-5 py-3 text-right text-indigo-700">{{ \App\Support\StockValue::format($pageTotalValue) }} Ft</td>
                                         <td data-listing-column="actions" x-show="columnVisible('actions')" class="px-1 py-2"></td>
                                     </tr>
                                 </tfoot>
@@ -362,11 +268,11 @@
                     @forelse($products as $product)
                         @php
                             $totalStock = (int) ($product->total_stock ?? 0);
-                            $totalAvailable = (int) ($product->total_available ?? 0);
+                            $totalAvailable = $product->total_available === null ? null : (int) $product->total_available;
                             $totalQuarantined = (int) ($product->total_quarantined ?? 0);
-                            $effectiveMin = $product->min_stock_override ?? ($product->category->default_item_min_stock ?? 0);
-                            $isLow = $totalAvailable < $effectiveMin;
-                            $stockWarning = $isLow || $totalAvailable === 0;
+                            $effectiveMin = $product->minimum_quantity;
+                            $isLow = $product->stock_state === 'low';
+                            $stockWarning = $product->stock_state !== 'ok';
                         @endphp
                         <div data-product-id="{{ $product->product_id }}" class="bg-white rounded-lg shadow-sm border {{ $stockWarning ? 'border-l-4 border-l-red-500 border-gray-200' : 'border-gray-200' }} p-4 flex flex-col justify-between hover:shadow-md transition">
                             <div>
@@ -375,11 +281,11 @@
                                         {{ $product->sku }}
                                     </span>
                                     <span data-listing-column="stock" x-show="columnVisible('stock') || @js($stockWarning)" class="text-xs font-bold px-2 py-0.5 rounded {{ $stockWarning ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800' }}">
-                                        {{ $totalStock === 0 ? 'Kifogyott: ' : ($totalAvailable === 0 ? 'Nem kiadható: ' : ($isLow ? 'Minimum alatt: ' : 'Készlet: ')) }}{{ $totalStock }} db (Min: {{ $effectiveMin }})
+                                        {{ $product->stock_state_label }}: {{ $totalStock }} db (Min: {{ $effectiveMin ?? 'nincs beállítva' }})
                                     </span>
                                 </div>
 
-                                @if($totalQuarantined > 0)<p class="mb-2 text-xs text-gray-500">Kiadható: {{ number_format($totalAvailable, 0, ',', ' ') }} db · <a href="{{ route('quality-returns.index', ['status' => 'open', 'product_id' => $product->product_id]) }}" data-quality-link class="font-medium text-indigo-600 underline hover:text-indigo-800">Elkülönítve: {{ number_format($totalQuarantined, 0, ',', ' ') }} db</a></p>@endif
+                                @if($totalQuarantined > 0 || $totalAvailable !== $totalStock)<p class="mb-2 text-xs text-gray-500">Kiadható: {{ \App\Support\StockQuantity::format($totalAvailable) }} · <a href="{{ route('quality-returns.index', ['status' => 'open', 'product_id' => $product->product_id]) }}" data-quality-link class="font-medium text-indigo-600 underline hover:text-indigo-800">Elkülönítve: {{ number_format($totalQuarantined, 0, ',', ' ') }} db</a></p>@endif
                                 <div class="mb-1 flex items-start justify-between gap-2">
                                     <h3 class="min-w-0 font-semibold text-gray-900"><a class="hover:text-indigo-700 hover:underline" href="{{ route('products.show', ['product' => $product, 'context' => $context]) }}">{{ $product->product_name }}</a></h3>
                                     @include('products.actions', ['variant' => 'card'])
@@ -397,7 +303,7 @@
                                                 <span>{{ optional($st->warehouse)->warehouse_name }}</span>
                                                 <span class="font-bold">{{ $st->quantity }} db</span>
                                             </div>
-                                            @if($st->quarantined_quantity > 0)<p class="mt-1 whitespace-normal text-[11px] text-gray-500">Kiadható: {{ $st->available_quantity }} db · <a href="{{ route('quality-returns.index', ['status' => 'open', 'product_id' => $st->product_id, 'warehouse_id' => $st->warehouse_id]) }}" data-quality-link class="font-medium text-indigo-600 underline hover:text-indigo-800">Elkülönítve: {{ $st->quarantined_quantity }} db</a></p>@endif
+                                            @if($st->quarantined_quantity > 0 || $st->pickable_quantity === null || (int) $st->pickable_quantity !== (int) $st->quantity)<p class="mt-1 whitespace-normal text-[11px] text-gray-500">Kiadható: {{ \App\Support\StockQuantity::format($st->pickable_quantity) }} · <a href="{{ route('quality-returns.index', ['status' => 'open', 'product_id' => $st->product_id, 'warehouse_id' => $st->warehouse_id]) }}" data-quality-link class="font-medium text-indigo-600 underline hover:text-indigo-800">Elkülönítve: {{ $st->quarantined_quantity }} db</a></p>@endif
                                         </div>
                                     @empty
                                         <div class="text-gray-400 italic">0 db készleten</div>
@@ -408,11 +314,11 @@
                             <div class="flex items-center justify-between pt-3 border-t border-gray-100">
                                 <div data-listing-column="price" x-show="columnVisible('price')">
                                     <span class="text-xs text-gray-400 block">Egységár</span>
-                                    <span class="font-bold text-gray-900 text-sm">{{ number_format($product->price, 0, ',', ' ') }} Ft</span>
+                                    <span class="font-bold text-gray-900 text-sm">{{ \App\Support\StockValue::format($product->price) }} Ft</span>
                                 </div>
                                 <div data-listing-column="value" x-show="columnVisible('value')" class="text-right">
                                     <span class="block text-xs text-gray-500">Készletérték</span>
-                                    <span class="text-sm font-bold text-gray-900">{{ number_format($totalStock * $product->price, 0, ',', ' ') }} Ft</span>
+                                    <span class="text-sm font-bold text-gray-900">{{ \App\Support\StockValue::format($product->physical_stock_value) }} Ft</span>
                                 </div>
                             </div>
                         </div>

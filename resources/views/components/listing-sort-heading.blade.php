@@ -1,5 +1,6 @@
-@props(['field', 'label', 'sorts', 'filters'])
+@props(['field', 'label', 'sorts', 'filters', 'help' => null])
 @php
+    $help ??= \App\Support\InventoryHelp::column(request()->route()?->getName(), $attributes->get('data-listing-column', $field));
     $primary = ($filters['sort_by'] ?? null) === $field;
     $secondary = ($filters['then_by'] ?? null) === $field;
     $direction = $primary ? ($filters['sort_dir'] ?? 'asc') : ($filters['then_dir'] ?? 'asc');
@@ -7,7 +8,7 @@
     $parameters = \Illuminate\Support\Arr::except(request()->query(), $secondary ? ['page', 'system_page', 'location_page', 'then_by', 'then_dir'] : ['page', 'system_page', 'location_page']);
     $parameters = array_replace($parameters, ['sort_by' => $field, 'sort_dir' => $nextDir]);
 @endphp
-<th scope="col" @if($primary) aria-sort="{{ $direction === 'asc' ? 'ascending' : 'descending' }}" @endif {{ $attributes }}>
+<th scope="col" @if($help) aria-label="{{ $label }}" @endif @if($primary) aria-sort="{{ $direction === 'asc' ? 'ascending' : 'descending' }}" @endif {{ $attributes }}>
     @if(isset($sorts[$field]))
         <a href="{{ request()->url().'?'.\Illuminate\Support\Arr::query($parameters) }}" x-data="listingSortLink"
             data-sort-field="{{ $field }}" data-sort-direction="{{ $nextDir }}" @click="submit($event)"
@@ -21,4 +22,5 @@
     @else
         {{ $label }}
     @endif
+    @if($help)<x-context-help :text="$help" :label="$label.' értelmezése'" />@endif
 </th>

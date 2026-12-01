@@ -112,9 +112,11 @@ test('product column migration, corrupt preferences, fixed columns and per-page 
     await expect(table(page).locator('thead [data-listing-column="actions"]')).toBeVisible();
     await picker(page).click(); await panel(page).getByRole('button', { name: 'Alapbeállítások visszaállítása', exact: true }).click();
     await page.keyboard.press('Escape'); await page.reload(); await expect(table(page).locator('thead th:visible')).toHaveCount(7);
-    for (const [path, count] of [['stock', 8], ['users', 7], ['categories', 6]]) {
+    for (const [path, count] of [['stock', 8], ['users', 7], ['categories', 4]]) {
         await page.goto('/'+path); await expect(table(page).locator('thead th:visible')).toHaveCount(count);
     }
+    expect(await table(page).locator('thead th:visible').evaluateAll(cells => cells.map(cell => cell.dataset.listingColumn)))
+        .toEqual(['category_name','counts','minimums','actions']);
     await page.goto('/stock'); await picker(page).click(); await panel(page).getByRole('checkbox', { name: 'Cikkszám (SKU) oszlop megjelenítése', exact: true }).uncheck(); await page.keyboard.press('Escape');
     await page.goto('/products'); await expect(table(page).locator('thead [data-listing-column="sku"]')).toBeVisible();
     await page.goto('/stock'); await expect(cells(page, 'sku')).toHaveCount(0);

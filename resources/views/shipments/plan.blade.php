@@ -35,6 +35,7 @@
     <div class="app-page space-y-4 py-4" data-shipment-plan x-data="shipmentPlanDetail(@js($config))"
          @pageshow.window="if ($event.persisted) refreshPlan()">
         <x-page-toolbar :title="$shipment->reference">
+            <x-report-pdf id="manifest-report-pdf" :url="route('reports.manifest', $shipment)" type="manifest" title="Szállítmányjegyzék előnézete" label="Szállítmányjegyzék PDF" />
             <a href="{{ \App\Support\ListingReturnContext::url('shipments.index', request()->query('list_context')) }}" class="{{ $secondary }}">Vissza a fuvarokhoz</a>
         </x-page-toolbar>
 

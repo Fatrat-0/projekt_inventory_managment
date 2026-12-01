@@ -20,6 +20,7 @@
     <div class="app-page space-y-4 py-4" data-picking-task x-data="warehousePickingTask(@js($config))"
          @pageshow.window="if ($event.persisted) refreshTask()">
         <x-page-toolbar title="Kitárolási feladat">
+            <x-report-pdf id="picking-report-pdf" :url="route('reports.picking', ['transferIntent'=>$intent, 'task'=>$task['id']])" type="worksheet" title="Kitárolási munkalap előnézete" label="Munkalap PDF" />
             <a href="{{ route('transfer-intent-pages.show', $intent) }}" class="{{ $secondary }}">Átmozgatási igény megnyitása</a>
         </x-page-toolbar>
 

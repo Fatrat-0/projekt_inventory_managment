@@ -14,6 +14,31 @@ use Illuminate\Validation\ValidationException;
 
 class CategoryController extends Controller
 {
+    public function statistics(Request $request)
+    {
+        return \App\Support\InventoryReadSnapshot::run(fn () => $this->statisticsSnapshot($request));
+    }
+
+    private function statisticsSnapshot(Request $request)
+    {
+        $context = CategoryListContext::token($request->query('context'));
+        try { $listing = new \App\Queries\CategoryStatisticsListing($request); }
+        catch (ValidationException $error) {
+            if ($request->expectsJson()) throw $error;
+            return redirect()->route('categories.statistics')->withErrors(['filters' => 'A statisztika szűrése már nem érvényes. Válassz új feltételeket.']);
+        }
+        if ($context !== '') $listing->filters['context'] = $context;
+        $data = $listing->data($request->user(), $request->integer('page', 1));
+        $analytics = \App\Queries\CategoryAnalytics::data($data['categories'],
+            $listing->filters['category_id'] === null ? null : (int) $listing->filters['category_id'],
+            $listing->filters['warehouse_id'] === null ? null : (int) $listing->filters['warehouse_id']);
+        if ($listing->filters['mode'] === 'flat' && $request->integer('page', 1) > $data['rows']->lastPage()) {
+            return redirect()->route('categories.statistics', $listing->filters + ['page' => $data['rows']->lastPage()]);
+        }
+        return response()->view('categories.statistics', $data + ['analytics' => $analytics, 'filters' => $listing->filters, 'context' => $context,
+            'warehouses' => \App\Models\Warehouse::orderBy('warehouse_name')->orderBy('warehouse_id')->get()])->header('Cache-Control', 'no-store, private');
+    }
+
     public function index(Request $request)
     {
         try { $listing = new CategoryListing($request); }

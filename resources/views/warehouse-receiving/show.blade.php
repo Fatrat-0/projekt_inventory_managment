@@ -20,6 +20,7 @@
     <div class="app-page min-w-0 space-y-4 py-4" data-testid="receiving-worksheet" x-data="warehouseReceiving(@js($config))"
          @pageshow.window="if ($event.persisted) refresh()">
         <x-page-toolbar title="Átvételi munkalap">
+            <x-report-pdf id="receiving-report-pdf" :url="route('reports.receiving', [$shipment, $stop])" type="worksheet" title="Átvételi munkalap előnézete" label="Munkalap PDF" />
             <a href="{{ route('shipments.show', $shipment) }}" class="{{ $button }}">Fuvar megnyitása</a>
         </x-page-toolbar>
 

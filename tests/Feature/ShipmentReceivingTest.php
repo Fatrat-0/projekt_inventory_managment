@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\{InventoryMovement, Shipment, ShipmentReceipt, ShipmentStop, ShipmentTransitItem, Stock, User};
+use App\Models\{InventoryMovement, Product, Shipment, ShipmentReceipt, ShipmentStop, ShipmentTransitItem, Stock, User};
 use App\Services\{InventoryService, ShipmentReceiving, SmartPicking, WarehouseStockAvailability};
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\QueryException;
@@ -82,6 +82,7 @@ class ShipmentReceivingTest extends TestCase
             'warehouse_id' => $screw->to_warehouse_id, 'user_id' => $this->admin->id,
         ]);
         $before = $this->balances();
+        $networkBefore = \App\Queries\InventoryMetrics::networkTotals();
         $placements = DB::table('warehouse_placements')->orderBy('id')->get()->toArray();
         $movements = InventoryMovement::count();
 
@@ -96,6 +97,10 @@ class ShipmentReceivingTest extends TestCase
             ->assertJsonPath('stop.received_by', $receiver->id)->assertJsonPath('shipment.status', 'in_transit')
             ->assertJsonPath('shipment.version', $this->shipment->version + 1);
         $this->assertSame([0, 0, 24], $this->transit()->pluck('remaining_quantity')->all());
+        $network = \App\Queries\InventoryMetrics::networkTotals();
+        $this->assertSame((int) $networkBefore->network_quantity, (int) $network->network_quantity);
+        $this->assertSame((int) $networkBefore->transit_quantity - 240, (int) $network->transit_quantity);
+        $this->assertSame((int) $networkBefore->physical + 240, (int) $network->physical);
         $this->assertNull($this->gyor->refresh()->received_at);
         $this->assertNull($this->shipment->fresh()->finished_at);
         $this->assertSame($before[$remote->id], $this->balance($remote));
@@ -117,6 +122,10 @@ class ShipmentReceivingTest extends TestCase
         $this->assertNotNull($this->shipment->refresh()->finished_at);
         $this->assertNotNull($this->gyor->refresh()->received_at);
         $this->assertSame([0, 0, 0], $this->transit()->pluck('remaining_quantity')->all());
+        $network = \App\Queries\InventoryMetrics::networkTotals();
+        $this->assertSame((int) $networkBefore->network_quantity, (int) $network->network_quantity);
+        $this->assertSame((int) $networkBefore->transit_quantity - 264, (int) $network->transit_quantity);
+        $this->assertSame((int) $networkBefore->physical + 264, (int) $network->physical);
         $this->assertBooked($remote, $before[$remote->id], 24);
         $this->postJson($this->url($this->gyor), $gyorRequest)->assertCreated()->assertExactJson($second->json());
 
@@ -143,6 +152,8 @@ class ShipmentReceivingTest extends TestCase
         $receiver = $this->member($this->pecs->warehouse_id, 'receiving_operator');
         $differentReceiver = $this->member($this->pecs->warehouse_id, 'receiving_operator');
         $quantityBefore = $this->balance($screw);
+        $categoryId = Product::findOrFail($screw->product_id)->category_id;
+        $categoryBefore = (new \App\Queries\CategoryStatistics)->rows(null, $this->admin)[$categoryId]->metrics;
         $request = $this->command($this->pecs, [[
             'transit_item_id' => $screw->id, 'quantity' => 195, 'note' => '5 db hiányzik az ellenőrzéskor.',
         ]]);
@@ -153,6 +164,11 @@ class ShipmentReceivingTest extends TestCase
         $this->assertNull($this->pecs->refresh()->received_at);
         $this->assertSame('in_transit', $screw->fresh()->status);
         $this->assertBooked($screw, $quantityBefore, 195);
+        $categoryAfter = (new \App\Queries\CategoryStatistics)->rows(null, $this->admin)[$categoryId]->metrics;
+        $this->assertSame($categoryBefore['physical'] + 195, $categoryAfter['physical']);
+        $this->assertSame($categoryBefore['transit'] - 195, $categoryAfter['transit']);
+        $this->assertSame($categoryBefore['pending'] + 195, $categoryAfter['pending']);
+        $this->assertSame($categoryBefore['available'], $categoryAfter['available']);
         $this->postJson($this->url($this->pecs), $request)->assertCreated()->assertExactJson($first->json());
         $this->postJson($this->url($this->pecs), array_replace($request, ['note' => 'Eltérő ismétlés']))->assertConflict();
         $this->actingAs($differentReceiver)->postJson($this->url($this->pecs), $request)->assertConflict();

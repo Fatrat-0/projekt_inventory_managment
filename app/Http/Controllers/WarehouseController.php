@@ -24,6 +24,11 @@ class WarehouseController extends Controller
 {
     public function index(Request $request)
     {
+        return \App\Support\InventoryReadSnapshot::run(fn () => $this->indexSnapshot($request));
+    }
+
+    private function indexSnapshot(Request $request)
+    {
         try {
             $listing = new WarehouseListing($request);
         } catch (ValidationException $e) {
@@ -53,6 +58,11 @@ class WarehouseController extends Controller
 
     public function statistics(Request $request)
     {
+        return \App\Support\InventoryReadSnapshot::run(fn () => $this->statisticsSnapshot($request));
+    }
+
+    private function statisticsSnapshot(Request $request)
+    {
         $context = WarehouseListContext::token($request->query('context'));
         try {
             $filter = $request->validate(['warehouse_id' => WarehouseStatistics::WAREHOUSE_FILTER]);
@@ -67,11 +77,21 @@ class WarehouseController extends Controller
         $rows = WarehouseStatistics::reportRows($warehouseId);
 
         $report = new WarehouseStatisticsReport($rows, $warehouseId !== null);
+        $distributionRows = \App\Queries\StockDistribution::warehouses(null, $warehouseId);
+        $inventorySummary = \App\Queries\StockDistribution::summary($distributionRows);
+        $warehouseBars = \App\Support\StockStatisticsCharts::bars($distributionRows->map(fn ($row) => ['id' => $row->warehouse_id,
+            'name' => $row->warehouse_name, 'hint' => 'Raktár #'.$row->warehouse_id,
+            'metrics' => ['physical' => (int) $row->physical, 'available' => $row->available === null ? null : (int) $row->available, 'stock_value' => (string) $row->stock_value]])->all());
 
-        return view('warehouses.statistics', compact('context', 'warehouseId', 'options', 'rows', 'report'));
+        return response()->view('warehouses.statistics', compact('context', 'warehouseId', 'options', 'rows', 'report', 'inventorySummary', 'warehouseBars'))->header('Cache-Control', 'no-store, private');
     }
 
     public function show(Request $request, Warehouse $warehouse, WarehouseRelocationPolicy $access, WarehouseLoadVerificationService $checks)
+    {
+        return \App\Support\InventoryReadSnapshot::run(fn () => $this->showSnapshot($request, $warehouse, $access, $checks));
+    }
+
+    private function showSnapshot(Request $request, Warehouse $warehouse, WarehouseRelocationPolicy $access, WarehouseLoadVerificationService $checks)
     {
         $context = WarehouseListContext::token($request->query('context', ''));
         try {
@@ -87,14 +107,16 @@ class WarehouseController extends Controller
             if ($stocks->lastPage() > 1) $params['page'] = $stocks->lastPage();
             return redirect(route('warehouses.show', $params).'#local-stock');
         }
-        $available = WarehouseStockAvailability::usableStockSql();
-        $stockTotals = $warehouse->stocks()
-            ->selectRaw("COALESCE(SUM(quantity), 0) AS quantity, COALESCE(SUM(quarantined_quantity), 0) AS total_quarantined, COALESCE(SUM({$available}), 0) AS total_available, COUNT(CASE WHEN quantity > 0 THEN 1 END) AS products_count")
+        $stockTotals = \App\Queries\InventoryMetrics::totals(\App\Queries\InventoryMetrics::stockRows()->where('warehouse_id', $warehouse->warehouse_id))
+            ->selectRaw('COALESCE(SUM(quantity), 0) AS quantity, COALESCE(SUM(quarantined_quantity), 0) AS total_quarantined, CASE WHEN COUNT(*) = COUNT(pickable_quantity) THEN COALESCE(SUM(pickable_quantity), 0) ELSE NULL END AS total_available, COUNT(CASE WHEN quantity > 0 THEN 1 END) AS positive_products_count')
             ->first();
+        $stockTotals->products_count = $stockTotals->positive_products_count;
         $policy = app(\App\Policies\InventoryTransferPolicy::class);
         $incomingQuery = $policy->visibleTo($warehouse->incomingTransfers()->getQuery()->where('status', 'pending'), $request->user());
         $outgoingQuery = $policy->visibleTo($warehouse->outgoingTransfers()->getQuery()->where('status', 'pending'), $request->user());
         $transferTotals = fn($query) => (clone $query)->selectRaw('COUNT(*) AS transfer_count, COALESCE(SUM(quantity), 0) AS quantity')->first();
+        $incomingTotals = $transferTotals(\App\Queries\InventoryMetrics::transitRows($request->user())->where('to_warehouse_id', $warehouse->getKey()));
+        $outgoingTotals = $transferTotals(\App\Queries\InventoryMetrics::transitRows($request->user())->where('from_warehouse_id', $warehouse->getKey()));
         $preview = fn($query) => (clone $query)->with(['product', 'fromWarehouse', 'toWarehouse', 'shipmentItem.stop.shipment'])->orderByDesc('created_at')->orderByDesc('id')->limit(5)->get();
         $suggestions = $warehouse->stocks()->with('product')->get();
         $loadChecks = $access->canAccessWarehouse($request->user(), (int) $warehouse->getKey())
@@ -105,7 +127,8 @@ class WarehouseController extends Controller
             'loadChecks' => $loadChecks, 'warehouse' => $warehouse, 'context' => $context, 'returnUrl' => WarehouseListContext::url($context),
             'filters' => $filters, 'stocks' => $stocks,
             'detailContext' => WarehouseStockContext::encode($filters + ['page' => $request->integer('page', 1)]),
-            'stockTotals' => $stockTotals, 'incomingTotals' => $transferTotals($incomingQuery), 'outgoingTotals' => $transferTotals($outgoingQuery),
+            'stockTotals' => $stockTotals, 'incomingTotals' => $incomingTotals, 'outgoingTotals' => $outgoingTotals,
+            'incomingLegacyTotals' => $transferTotals($incomingQuery), 'outgoingLegacyTotals' => $transferTotals($outgoingQuery),
             'incoming' => $preview($incomingQuery), 'outgoing' => $preview($outgoingQuery),
             'movements' => $warehouse->movements()->with(['product', 'user'])->orderByDesc('created_at')->orderByDesc('id')->limit(6)->get(),
             'suggestions' => $suggestions->map(fn($stock) => ['value' => (string)$stock->product_id, 'name' => $stock->product->product_name, 'detail' => $stock->product->sku])->values(),

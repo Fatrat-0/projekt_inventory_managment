@@ -14,7 +14,7 @@ const lists = [
     ['Fuvarok', '/shipments', 'reference', 'stop_count', 'origin_summary'],
     ['Járművek', '/atmozgatasok/jarmuvek', 'name', 'active', 'registration_number', '[data-vehicle-id]'],
     ['Termékek', '/products', 'product_name', 'sku', 'price', '[data-product-id]'],
-    ['Kategóriák', '/categories', 'category_name', 'products_count', 'children_count', '[data-category-id]'],
+    ['Kategóriák', '/categories', 'category_name', 'products_count', 'counts', '[data-category-id]'],
     ['Raktárak', '/warehouses', 'warehouse_name', 'products_count', 'location', '[data-warehouse-id]'],
     ['Partnerek', '/partners', 'name', 'type', 'email', '[data-partner-id]'],
     ['Felhasználók', '/users', 'name', 'state', 'email', '[data-user-id]'],
@@ -26,6 +26,7 @@ const lists = [
 ];
 
 const groups = {
+    Kategóriák: { category_name: [], counts: ['products_count','children_count'], minimums: ['default_item_min_stock','aggregate_min_stock'] },
     Kitárolás: {
         intent_product: ['reference', 'product_name', 'sku'],
         route: ['from_warehouse', 'to_warehouse'],
@@ -68,7 +69,7 @@ const numericColumns = {
     'Átmozgatási igények': ['quantity'],
     Járművek: ['payload_capacity_grams', 'pallet_slots_capacity'],
     Termékek: ['price', 'value'],
-    Kategóriák: ['default_item_min_stock', 'aggregate_min_stock', 'products_count', 'children_count'],
+    Kategóriák: ['counts', 'minimums'],
     Raktárak: ['products_count', 'total_quantity'],
     'Korábbi átmozgatások': ['quantity'],
     'Áthelyezési előzmények': ['quantity'],
@@ -267,7 +268,7 @@ for (const [name, url, primary, secondary, optional, rowSelector = '[data-listin
                 const cell = record.locator(`[data-listing-column="${group}"]`);
                 if (fields.length) {
                     expect(await cell.locator('[data-listing-field]').evaluateAll(nodes => nodes.map(node => node.dataset.listingField))).toEqual(fields);
-                    await expect(sortable.locator(`[data-listing-column="${group}"]`).getByRole('link')).toHaveCount(0);
+                    await expect(sortable.locator(`[data-listing-column="${group}"]`).getByRole('link')).toHaveCount(name === 'Kategóriák' ? 1 : 0);
                     for (const field of fields) await expect(cell.locator(`[data-listing-field="${field}"]`)).toContainText(/\S/);
                 }
             }

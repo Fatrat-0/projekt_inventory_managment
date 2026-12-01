@@ -22,6 +22,11 @@ class Stock extends Model
         return $query->selectSub(WarehouseStockAvailability::pendingPutawayQuantityForStock(), 'pending_putaway_quantity');
     }
 
+    public function scopeWithInventoryMetrics(Builder $query): Builder
+    {
+        return $query->fromSub(\App\Queries\InventoryMetrics::stockRows(), 'stocks')->select('stocks.*');
+    }
+
     public function getAvailableQuantityAttribute(): int
     {
         return (int) $this->quantity - (int) $this->quarantined_quantity

@@ -96,7 +96,9 @@ class ShipmentReceiptStockProtectionTest extends TestCase
         $this->assertSame(0, (int) $summary->available);
 
         $product = Product::findOrFail($this->productId);
-        $expected = (int) $product->stocks()->sum('quantity') - (int) $product->stocks()->sum('quarantined_quantity') - 200;
+        // 9/C.1: product availability also excludes source reservations, staged cargo and inactive bins.
+        $expected = (int) $product->stocks()->get()->sum(fn ($stock) => app(WarehouseStockAvailability::class)
+            ->snapshot($stock->warehouse_id, $stock->product_id)['pickable_quantity']);
         $this->get(route('products.show', $product))->assertOk()
             ->assertViewHas('product', fn (Product $shown) => (int) $shown->total_available === $expected);
     }

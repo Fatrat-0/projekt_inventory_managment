@@ -5,8 +5,8 @@ body { font-family: DejaVu Sans, sans-serif; font-size: 10px; color: #253047; } 
 @if($options['orientation'] === 'landscape')
 body { font-size: 9px; } h1 { font-size: 17px; margin-bottom: 8px; } h2 { font-size: 11px; margin-top: 12px; margin-bottom: 6px; } p { margin: 6px 0; } td, th { padding: 5px; } .stop { margin-bottom: 6px; } .signatures { margin-top: 12px; } .signatures td { padding-top: 20px; }
 @endif
-</style></head><body>
-<p class="footer">{{ $loadingPlan['shipment_number'] }} · Tervverzió: {{ $loadingPlan['version'] }} · Nyomtatva: {{ now()->format('Y.m.d H:i') }}</p>
+</style>@include('pdf.shared-style')</head><body>
+<p class="footer">{{ $loadingPlan['shipment_number'] }} · Tervverzió: {{ $loadingPlan['version'] }} · Nyomtatva: {{ ($exportedAt ?? now())->format('Y.m.d H:i') }}<span class="page">. oldal</span></p>
 <h1>Rakodási terv · {{ $loadingPlan['shipment_number'] }}</h1><p><strong>{{ $loadingPlan['reference'] }}</strong> · {{ \App\Models\Shipment::STATUSES[$loadingPlan['status']] }}</p>
 <p>Induló raktár: {{ $loadingPlan['origin'] }}@if($options['show_addresses'] && $loadingPlan['location'])<br>{{ $loadingPlan['location'] }}@endif<br>Jármű: {{ $loadingPlan['vehicle'] ?? 'Nincs megadva' }}</p>
 @if($loadingPlan['status'] === 'draft')<p><strong>TERVEZET — készletlevonás még nem történt.</strong></p>@endif

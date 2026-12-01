@@ -65,7 +65,18 @@ test('warehouse chart links and replenishment preparation work on mobile and sav
         }
         await page.setViewportSize({ width: 390, height: 800 });
         await page.screenshot({ path: 'tests/Browser/.runtime/dashboard-replenishment-mobile.png', fullPage: true });
+        // Other isolated scenarios may add higher-stock warehouses; navigate the real bounded preview.
         const warehouse = page.locator('[data-warehouse-stock="2"]:visible');
+        for (let step = 0; step < 10 && await warehouse.count() === 0; step++) {
+            const more = page.locator('[data-dashboard-list="warehouse"] details:not([open]) > summary');
+            if (await more.count()) await more.click();
+            if (await warehouse.count()) break;
+            const next = page.getByRole('navigation', { name: 'Raktárankénti készlethelyzet lapozása', exact: true })
+                .getByRole('link', { name: 'Következő oldal →', exact: true });
+            await expect(next).toBeVisible();
+            await next.click();
+        }
+        await expect(warehouse).toBeVisible();
         await warehouse.getByRole('link', { name: 'Északi tesztraktár', exact: true }).click();
         await expect(page).toHaveURL(/stock\?warehouse_id=2/);
         await expect(page.locator('[data-stock-row]:visible').filter({ hasText: state.sku })).toBeVisible();

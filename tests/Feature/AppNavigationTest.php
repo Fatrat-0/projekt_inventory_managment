@@ -52,6 +52,8 @@ class AppNavigationTest extends TestCase
             ['/products', 'products.index', 'Termékek'],
             ['/products/create', 'products.index', 'Új termék'],
             ['/categories/create', 'categories.index', 'Új kategória'],
+            ['/categories', 'categories.index', 'Kategóriák'],
+            ['/categories/statistics', 'categories.index', 'Statisztika'],
             ['/warehouses/create', 'warehouses.index', 'Új raktár'],
             ['/partners/create', 'partners.index', 'Új partner'],
             ['/stock', 'stock.index', 'Készlet'],
@@ -83,7 +85,8 @@ class AppNavigationTest extends TestCase
         if ($active) $this->assertSame(route($active), $selected->item(0)->getAttribute('href'));
         $topbarNavigation = "//header[@data-app-topbar]//nav";
         $transferModule = $active === 'transfer-intent-pages.index';
-        $hasTopbarNavigation = $transferModule || $active === 'warehouse-tasks.index'
+        $categoryModule = $active === 'categories.index';
+        $hasTopbarNavigation = $transferModule || $categoryModule || $active === 'warehouse-tasks.index'
             || in_array($path, ['/quality-returns', '/movements/create'], true);
         $this->assertCount($hasTopbarNavigation ? 1 : 0, $xpath->query($topbarNavigation));
         if ($transferModule) {
@@ -93,6 +96,12 @@ class AppNavigationTest extends TestCase
             $this->assertCount(1, $current);
             $route = str_starts_with($path, '/shipments') ? 'shipments.index' : 'transfer-intent-pages.index';
             $this->assertSame(route($route), $current->item(0)->getAttribute('href'));
+        }
+        if ($categoryModule) {
+            $tabs = $topbarNavigation."[@aria-label='Kategóriamodul nézetei']";
+            $current = $xpath->query($tabs."//a[@aria-current='page']");
+            $this->assertCount(1, $current);
+            $this->assertSame(parse_url(route($path === '/categories/statistics' ? 'categories.statistics' : 'categories.index'), PHP_URL_PATH), parse_url($current->item(0)->getAttribute('href'), PHP_URL_PATH));
         }
         if ($path === '/quality-returns') {
             $current = $xpath->query($topbarNavigation."//a[@aria-current='page']");

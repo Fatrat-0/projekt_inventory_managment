@@ -64,3 +64,28 @@ npm run test:browser -- warehouses.spec.js
 A PHP-tesztek keresést, literális karaktereket, aggregátumokat, nulla készletet, rendezést, lapozást, paramétervalidációt, adatmódosítást, kontextust, jogosultságokat és minden kapcsolattípus törlésvédelmét ellenőrzik. Külön eset vált ki tényleges idegenkulcs-hibát a törlés előtti modell-eseményben, és ellenőrzi a visszagördülést. Ez nem kétfolyamatos MySQL-versenyhelyzetteszt.
 
 A böngészőtesztek kizárólag az elkülönített SQLite tesztalkalmazást használják. Az adminisztrátorfiók csak ennek előkészítőjében szerepel, nem az alkalmazás seederében. A tesztek végigjárják a keresést, szűrést, létrehozást/szerkesztést, hibajavítást, törlést, lapozást, rendezést és a mobilos nézetet. Új migráció vagy a bemutatóadatok újraseedelése nem szükséges.
+
+
+## Statisztikai felület egységesítése – 9/C.2.1
+
+A Raktárak → Statisztika a kategóriaelemzéssel egyező világos/lila diagramkártyákat és kompakt, azonnal frissítő raktárszűrőt használ. Új összesítők: fizikai készlet, kitárolható készlet, fizikai készletérték az aktuális termékárakon. Az ismeretlen elérhetőség szöveges állapot, nem nulla. Összes raktár nézetben a közös `stock-distribution` komponens fizikai/kitárolható/érték mutatóval mutat raktári megoszlást. Minden pontos érték szöveges, a teljes lista görgethető, a raktárnév helyi elemzésre vezet. Konkrét raktárnál nem mutatunk hálózati eloszlást.
+
+A meglévő terhelési és raklapférőhely-gyűrű, fizikai összetétel, tárhelyszámláló, beérkező/kimenő tételszám, kapacitáslefedettség, kritikus eltérési korlátozás és a testreszabható PDF megmarad. A kilogramm, raklaphely és darabszám nem adódik össze. A foglalás nem külön fizikai készlet. Az összetétel és a készletmutatók definíciója nem változott.
+
+A `StockDistribution::warehouses()` az `InventoryMetrics` meglévő készletvetületéből egy SQL-utasítással, raktár szerint csoportosít. A készletérték a `StockValue` decimális összegzése. Ez egy új adatlekérdezés, nem raktáranként ismétlődő olvasás. Az opciók és a hagyományos statisztikai lekérdezés mellé így alapesetben három adatolvasás tartozik; a korábban is feltételes terhelési-eltéréses kapacitásolvasások és a kérésvalidáció külön számítanak. Az egész statisztikai válasz közös `InventoryReadSnapshot` alatt készül, `no-store, private` fejléc mellett.
+
+A raktári statisztikai PDF adatforrása, beállításai és jogosultsága nem módosult. Az új képernyős készletmegoszlás és összesítők PDF-be emelése a 9/C.3 feladata; ebben a fázisban nincs új export vagy új PDF-dizájn. Nincs migráció, konfigurációváltozás vagy élőadatbázis-módosítás.
+
+
+## Közös diagramfinomítás és kapacitássúgó – 9/C.2.2
+
+A raktári oldal a kategóriaelemzéssel közös SVG-gyűrűt, kártyát, természetes magasságot, nagyobb középre igazított diagramot és arányos jelmagyarázatot használja. A készletállapotok színei és megnevezései azonosak. A terhelési és raklapdiagram mellett elérhető magyarázat megkülönbözteti a használt, célrakományhoz lefoglalt és ténylegesen használható szabad kapacitást. A mutatóváltóval működő raktári megoszlás és a készletösszesítők megmaradnak.
+
+A képernyő nem rajzol normál gyűrűt hiányzó/részleges kapacitásadatból, terhelési korlátozásból vagy túlterhelésből. A rendelkezésre álló értékek szövegesen láthatók maradnak; az ismert túllépés 100% feletti tényleges aránya is megjelenik. Egy raktár túllépését akkor is jelöljük, ha másik raktár szabad kapacitása miatt a teljes hálózat százaléka 100 alatt lenne. Nulla megadott kapacitás és ismeretlen kapacitás külön állapot. A diagram nevezője a megadott, az adott dimenzióhoz tartozó kapacitás; a korlátozott szabad rész miatt hiányzó arányt nem töltjük fel mesterségesen szabad szeletté.
+
+Ez csak megjelenítési ellenőrzés és metaadat: a korábbi kapacitásszámítás, használható szabad érték, terhelésvédelem, report-adatok, adatlefedettség és PDF-export megmarad. Az új képernyős figyelmeztetések és százalékok PDF-be emelése a 9/C.3 feladata. Nincs új SQL-lekérdezés, migráció vagy konfiguráció.
+
+
+## Teljes záróellenőrzés – 9/C.4
+
+A PDF-magyarázat kikapcsolása az opcionális diagramalcímet is elrejti. A kötelező ismeretlen/túlterhelési/korlátozási és lefedettségi figyelmeztetések megmaradnak; részleges raklapkapacitás nem minősül ismert hálózati százaléknak. A futási parancsok, hibajavítások, pontos eredmények és merge-állásfoglalás a [9/C.4 zárójelentésben](9c4-regresszios-zaroellenorzes.md) szerepelnek.

@@ -78,11 +78,7 @@ class ProductListing
     public function query(bool $suggestions = false): Builder
     {
         $f = $this->filters;
-        $usableStock = WarehouseStockAvailability::usableStockSql();
-        $query = $suggestions ? Product::with('category') : Product::with(['category.parent', 'stocks' => fn ($stock) => $stock->withPendingPutaway()->with('warehouse')])
-            ->withSum('stocks as total_stock', 'quantity')
-            ->withSum('stocks as total_quarantined', 'quarantined_quantity')
-            ->withSum('stocks as total_available', DB::raw($usableStock));
+        $query = InventoryMetrics::products()->with($suggestions ? ['category'] : ['category.parent', 'stocks' => fn ($stock) => $stock->withInventoryMetrics()->with('warehouse')]);
         foreach (preg_split('/\s+/u', $f['search'], -1, PREG_SPLIT_NO_EMPTY) as $token) {
             $query->where(function (Builder $q) use ($token) {
                 ListingText::contains(ListingText::contains($q, 'products.product_name', $token), 'products.sku', $token, 'or')
@@ -99,12 +95,12 @@ class ProductListing
                 ->where('warehouse_id', $f['warehouse_id'])->where('quantity', '>', 0));
         }
         $sum = '(SELECT COALESCE(SUM(stocks.quantity), 0) FROM stocks WHERE stocks.product_id = products.product_id)';
-        $available = "(SELECT COALESCE(SUM({$usableStock}), 0) FROM stocks WHERE stocks.product_id = products.product_id)";
-        $min = 'COALESCE(products.min_stock_override, (SELECT categories.default_item_min_stock FROM categories WHERE categories.category_id = products.category_id), 0)';
+        $available = 'CASE WHEN product_metrics.rows_count IS NULL THEN 0 ELSE product_metrics.available END';
+        $min = InventoryMetrics::productMinimumSql();
         match ($f['stock_status']) {
             'low' => $query->whereRaw("{$available} < {$min}"),
             'out' => $query->whereRaw("{$available} = 0"),
-            'ok' => $query->whereRaw("{$available} >= {$min} AND {$available} > 0"),
+            'ok' => $query->whereRaw("({$available}) >= COALESCE({$min}, 0) AND ({$available}) > 0"),
             default => null,
         };
         if ($suggestions) return $query->orderBy('products.product_name')->orderBy('products.product_id');
@@ -112,7 +108,7 @@ class ProductListing
             match ($field) {
                 'category_name' => $query->orderBy(Category::select('category_name')->whereColumn('categories.category_id', 'products.category_id'), $direction),
                 'total_stock' => $query->orderByRaw("$sum $direction"),
-                'stock_value' => $query->orderByRaw("($sum * products.price) $direction"),
+                'stock_value' => $query->orderByRaw(\App\Support\StockValue::sortSql($sum)." $direction"),
                 default => $query->orderBy('products.'.$field, $direction),
             };
         }

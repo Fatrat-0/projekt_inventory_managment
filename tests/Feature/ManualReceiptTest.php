@@ -307,6 +307,9 @@ class ManualReceiptTest extends TestCase
 
     private function assertBalance(int $physical, int $pending, int $placed, int $pickable): void
     {
+        $metrics = \App\Queries\InventoryMetrics::totals(\App\Queries\InventoryMetrics::stockRows()
+            ->where('warehouse_id', $this->warehouse->getKey())->where('product_id', $this->product->getKey()))->first();
+        $this->assertSame([$physical, $pending, $placed, $pickable], array_map('intval', [$metrics->physical, $metrics->pending, $metrics->assigned, $metrics->available]));
         $balance = app(WarehouseStockAvailability::class)->snapshot($this->warehouse->getKey(), $this->product->getKey());
         $this->assertTrue($balance['consistent']);
         $this->assertSame([$physical, $pending, $placed, $pickable], [$balance['physical_quantity'],

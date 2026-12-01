@@ -79,7 +79,7 @@ class DashboardOverviewTest extends TestCase
         $this->assertSame(22, $response->viewData('stockSummary')['available']);
     }
 
-    public function test_category_minimum_uses_direct_products_only_and_empty_categories_are_checked(): void
+    public function test_category_minimum_uses_the_complete_subtree_and_empty_categories_are_checked(): void
     {
         $this->category->update(['aggregate_min_stock' => 10]);
         $child = Category::create(['category_name' => 'Gyermek', 'parent_id' => $this->category->category_id, 'aggregate_min_stock' => 5]);
@@ -88,9 +88,11 @@ class DashboardOverviewTest extends TestCase
         $empty = Category::create(['category_name' => 'Üres', 'aggregate_min_stock' => 4]);
         Category::create(['category_name' => 'Nulla', 'aggregate_min_stock' => 0]);
         $response = $this->get('/dashboard')->assertOk();
-        $this->assertSame([$this->category->category_id, $empty->category_id], $response->viewData('lowStockCategories')->pluck('category_id')->all());
-        $this->assertSame(2, (int)$response->viewData('lowStockCategories')->first()->total_available);
-        $response->assertSee('az alkategóriák nélkül');
+        // 9/C.2 deliberately changes category minima to the entire subtree: 2 + 100 covers the parent's 10.
+        $this->assertSame([$empty->category_id], $response->viewData('lowStockCategories')->pluck('category_id')->all());
+        $this->assertSame(102, (new \App\Queries\CategoryStatistics)->rows()[$this->category->getKey()]->total_available);
+        $this->assertSame(0, (int)$response->viewData('lowStockCategories')->first()->total_available);
+        $response->assertSee('az összes alkategóriával együtt');
     }
 
     public function test_alert_previews_are_bounded_but_counts_are_complete_and_ordering_is_stable(): void

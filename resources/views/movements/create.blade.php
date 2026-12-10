@@ -2,6 +2,7 @@
     @php($formData = [
         'endpoint' => route('movements.stock'), 'sourcesUrl' => route('movements.out.sources'), 'validateUrl' => route('movements.out.validate'),
         'issueOptionsUrl' => route('movements.out.options'),
+        'receiptWarehouseIds' => array_map('strval', $receiptWarehouseIds),
         'detailUrl' => route('movements.show', ['movement' => '__movement__', 'context' => $context]), 'requestKey' => $requestKey,
         'context' => $context, 'productSkus' => $products->pluck('sku', 'product_id'),
         'product' => (string) old('product_id', $prefill['product_id'] ?? ''), 'warehouse' => (string) old('warehouse_id', $prefill['warehouse_id'] ?? ''),
@@ -15,6 +16,9 @@
         x-data="manualMovementForm(@js($formData))" @pageshow.window="restored($event)">
         <a href="{{ $returnUrl }}" class="text-sm text-gray-500 hover:text-indigo-600">← Készletmozgások</a>
         <h1 class="mt-3 mb-5 text-xl font-bold text-gray-900">Új készletmozgás</h1>
+        @cannot('manage-master-data')
+            <p class="mb-4 text-xs text-gray-600">Hiányzó termék, csomagolás vagy partner létrehozásához és módosításához raktárvezetői jogosultság szükséges.</p>
+        @endcannot
         @if($errors->any())<div role="alert" class="mb-4 rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
         @error('request_key')
             <a href="{{ route('movements.create', ['context' => $context]) }}" class="mb-4 inline-block text-sm font-medium text-indigo-600 underline">Új készletmozgás indítása</a>

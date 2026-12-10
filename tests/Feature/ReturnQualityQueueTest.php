@@ -28,6 +28,7 @@ class ReturnQualityQueueTest extends TestCase
         $this->product = Product::create(['product_name' => 'Alpha minősítendő termék', 'sku' => 'QUEUE-001', 'price' => 100,
             'category_id' => $category->category_id]);
         $this->warehouse = Warehouse::create(['warehouse_name' => 'Alpha raktár', 'location' => 'Budapest']);
+        $this->user->addWarehouseMembership($this->warehouse->getKey(), ['supervisor']);
         Stock::create(['product_id' => $this->product->product_id, 'warehouse_id' => $this->warehouse->warehouse_id, 'quantity' => 1000]);
     }
 
@@ -189,6 +190,7 @@ class ReturnQualityQueueTest extends TestCase
     {
         $product = Product::create(['product_name' => 'Zeta termék', 'sku' => 'ZETA-QUEUE', 'price' => 100, 'category_id' => $this->product->category_id]);
         $warehouse = Warehouse::create(['warehouse_name' => 'Zeta raktár']);
+        $this->user->addWarehouseMembership($warehouse->getKey(), ['receiving_operator']);
         $high = $this->returned(9, ['product_id' => $product->product_id, 'warehouse_id' => $warehouse->warehouse_id, 'created_at' => '2026-11-02 12:00:00']);
         $this->process($high, 'release', 2);
         $this->process($high, 'scrap', 2);
@@ -231,7 +233,8 @@ class ReturnQualityQueueTest extends TestCase
     {
         $this->returned();
         $before = $this->snapshot();
-        $this->getJson(route('quality-returns.index', [$field => $value]))->assertUnprocessable()->assertJsonValidationErrors($field);
+        $response=$this->getJson(route('quality-returns.index', [$field => $value]));
+        if($field==='warehouse_id' && !is_array($value)) $response->assertNotFound(); else $response->assertUnprocessable()->assertJsonValidationErrors($field);
         $this->assertSame($before, $this->snapshot());
     }
 
@@ -392,6 +395,7 @@ class ReturnQualityQueueTest extends TestCase
     {
         $return = $this->returned();
         $this->actingAs(User::factory()->create(['role' => $role]));
+        auth()->user()->addWarehouseMembership($this->warehouse->getKey(), ['receiving_operator']);
         $this->assertSame([$return->id], $this->rows()->pluck('id')->all());
     }
 

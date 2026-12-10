@@ -1,5 +1,8 @@
 # Kategóriakezelés
 
+> Aktuális kiegészítés (2026. december 6.): [9/D.4.8/C – raktárvezetői és katalógus-jogosultságok](jogosultsagi-rendszer-vezeto-es-katalogus.md). A korábbi szakaszok tesztszámai történeti adatok.
+
+
 Az adminisztrátorok és a managerek kereshető, lapozható listán kezelik a kategóriákat. A keresés több szót kapcsol össze ÉS feltétellel a kategória és közvetlen szülője nevében; a `%`, `_` és `!` karakter literális. Gépeléskor a közös keresőkomponens legfeljebb nyolc javaslatot ad, ékezetfüggetlen kereséssel. A javaslat pontos kategóriaazonosítót választ, azonos nevű kategóriáknál a szülő és az ID segít. Új szöveg gépelése megszünteti a korábbi pontos szűrést.
 
 Fő- és alkategóriákra lehet szűrni. Asztalon az oszlopfejléc, kártyás nézetben a rendezésválasztó rendezi a teljes szűrt listát. A név, a két minimum és a közvetlen termék- és alkategóriaszám rendezhető. Azonos értéknél a kategóriaazonosító ad stabil sorrendet. A hiányzó minimum mindkét irányban a beállított értékek után jelenik meg. A javaslatok a szerverről, az aktuális szűrők alapján érkeznek. A lapméret 15/25/50/100, a már nem létező oldalszám az utolsó érvényes oldalra irányít. Hibás HTML-szűrők az alaplistára vezetnek hibaüzenettel, JSON-kérésnél 422 jár.
@@ -142,3 +145,10 @@ Az eredeti 5/7 adatlekérdezés nem nőtt; a súgók és százalékok nem kérde
 ## Teljes záróellenőrzés – 9/C.4
 
 A teljes regresszió nem folytonos kategóriaazonosítóknál átfedő globális diagramsávot talált. A `CategoryAnalytics` a kiválasztott modelleket ismét azonosító szerint kulcsolja; új Laravel- és böngészős eset védi a főág és gyermekág elkülönítését. Az aggregált egyenleg és a minimumszabály változatlan. A futási parancsok, hibajavítások, pontos eredmények és merge-állásfoglalás a [9/C.4 zárójelentésben](9c4-regresszios-zaroellenorzes.md) szerepelnek.
+
+
+## 9/D.4.8/C – Aktuális jogosultsági kiegészítés
+
+A meglévő kategórialista workernek tagság nélkül is olvasható: név, szülő/gyermek kapcsolat, hierarchikus útvonal, keresés és az ág operatív termékkatalógusának hivatkozása szerepel. Minimum-, ár-, érték- és globális készletadat nem kerül a katalógusba vagy mező-/rendezésválasztó metaadatába. Kategóriaírás közvetlen HTTP-kéréssel is tiltott. Admin és manager CRUD megmaradt. A részletes worker kategóriastatisztika továbbra is csak supervise raktárak mennyiségi adataira vonatkozik; a katalógus nem ad statisztikai vagy PDF-kivételt.
+
+Részletes szabályok és futási bizonyíték: [C jelentés](jogosultsagi-rendszer-vezeto-es-katalogus.md).

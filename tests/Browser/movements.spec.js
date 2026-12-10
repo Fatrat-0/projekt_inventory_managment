@@ -1,7 +1,7 @@
 import { openFilters, applyFilters, sortList } from './listing-controls';
 import { test, expect } from '@playwright/test';
 
-async function login(page, email = 'browser@example.test') {
+async function login(page, email = 'business-operator@example.test') {
     await page.goto('/login');
     await page.getByLabel('Email', { exact: true }).fill(email);
     await page.getByLabel('Password', { exact: true }).fill('browser-test-password');

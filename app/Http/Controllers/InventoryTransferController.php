@@ -79,7 +79,7 @@ class InventoryTransferController extends Controller
         return view('transfers.create', ['products' => $products, 'warehouses' => Warehouse::orderBy('warehouse_name')->get(),
             'sourceWarehouses' => $sourceWarehouses,
             'context' => $context, 'returnUrl' => TransferListContext::url($context), 'requestKey' => $requestKey, 'prefill' => $prefill,
-            'storageLocations' => WarehouseLocation::pickerOptions($this->planDetails(...)), 'sourceProducts' => $sourceProducts]);
+            'storageLocations' => WarehouseLocation::pickerOptions($this->planDetails(...), \App\Support\BusinessReadAccess::current()?->warehouseIds()), 'sourceProducts' => $sourceProducts]);
     }
 
     public function pickingSources(Request $request, SmartPicking $picking): JsonResponse
@@ -118,6 +118,7 @@ class InventoryTransferController extends Controller
             'cargo_weight_packaging.*' => 'A csomagolás ellenőrzéséhez töltsd be az aktuális adatokat.',
         ]);
 
+        \App\Support\BusinessReadAccess::current()?->assertWarehouse((int)$data['to_warehouse_id']);
         $product = Product::findOrFail($data['product_id']);
         $cargo = $request->only(['quantity', 'cargo_weight_kg', 'pallet_slots', 'dimensions_cm']);
         if (isset($data['cargo_weight_source']) || isset($data['cargo_weight_packaging'])) {

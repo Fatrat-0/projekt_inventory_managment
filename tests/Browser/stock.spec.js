@@ -44,7 +44,7 @@ test('minimum editing opens from the menu on desktop and mobile and Cancel disca
 });
 
 test('row actions open a keyboard accessible menu and prefill a movement without changing stock', async ({ page }) => {
-    await login(page);
+    await login(page, 'business-operator@example.test');
     await page.goto('/stock?product_id=1&warehouse_id=1');
     const row = rows(page);
     const trigger = row.getByRole('button', { name: /^Műveletek:/ });
@@ -53,7 +53,7 @@ test('row actions open a keyboard accessible menu and prefill a movement without
     await expect(page).toHaveURL(url);
     const menu = row.getByRole('menu', { name: 'Készletsor műveletei', exact: true });
     await expect(menu).toBeVisible();
-    await expect(menu.getByRole('menuitem')).toHaveCount(4);
+    await expect(menu.getByRole('menuitem')).toHaveCount(3);
     await expect(menu.getByRole('menuitem', { name: 'Készletmozgások', exact: true })).toBeFocused();
     await expect(menu.getByRole('menuitem', { name: /minimum|Törlés/ })).toHaveCount(0);
     await page.keyboard.press('Escape'); await expect(menu).toBeHidden(); await expect(trigger).toBeFocused();
@@ -90,7 +90,7 @@ async function movement(page, id, quantity, type = 'in', warehouse = 1) {
 
 test('suggestions choose an exact product, editing clears it, and heading sorting submits the current search', async ({ page }) => {
     const errors = []; page.on('pageerror', error => errors.push(error.message));
-    await login(page);
+    await login(page, 'warehouse-admin@example.test');
     await page.goto('/stock?warehouse_id=1');
     const input = page.getByRole('combobox', { name: 'Készlet keresése', exact: true });
     await input.fill('ALPHA-001');
@@ -157,10 +157,12 @@ test('stale minimum edits fail clearly and do not overwrite another users saved 
 });
 
 test('fully quarantined stock is unavailable and its action opens the matching quality queue', async ({ page }) => {
-    await login(page, 'manual-issue@example.test');
+    await login(page, 'business-manager@example.test');
     const item = await product(page); await movement(page, item.id, 6);
     const issue = await movement(page, item.id, 6, 'out');
     expect((await post(page, '/movements/'+issue+'/return', { request_key: randomUUID(), quantity: 6, return_reason: 'Stock listing test' })).status()).toBe(302);
+    expect((await post(page, '/logout', {})).status()).toBe(302);
+    await login(page, 'manual-issue@example.test');
     await page.goto('/stock?product_id='+item.id+'&stock_status=out');
     await expect(rows(page)).toHaveCount(1);
     await expect(page.locator('[data-stock-summary="available"]')).toContainText('0');

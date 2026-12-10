@@ -1,5 +1,8 @@
 # Készletmutatók – 9/C.1–9/C.2 műszaki referencia
 
+> 9/D.4.8/B: az alábbi korábbi fejlesztési beszámolók szerepkörös állításai történeti állapotot rögzítenek. A készletfogalmak és könyvelési szabályok változatlanok. A jelenlegi rekord- és mezőhatókör elsődleges leírása az [olvasási jogosultságok dokumentációja](jogosultsagi-rendszer-olvasasi-jogok.md).
+
+
 ## Adatforrás és hatókör
 
 Az elsődleges raktári darabszám a `stocks.quantity` (termék–raktár pár, nulla sor is megengedett). A `WarehousePlacement` fizikai elhelyezést tartalmaz, nem külön készletet. A munkafolyamatok tételeit ezért nem szabad automatikusan hozzáadni a `stocks` egyenlegéhez.
@@ -150,3 +153,16 @@ A régi statisztikai PDF adatforrása és megjelenítése ebben a fázisban nem 
 ## Teljes záróellenőrzés – 9/C.4
 
 A teljes ág regressziója, a helyi csak olvasó mennyiségi ellenőrzés és a tranzit–utánpótlás versenypróbák végleges eredménye külön zárójelentésbe kerül. A futási parancsok, hibajavítások, pontos eredmények és merge-állásfoglalás a [9/C.4 zárójelentésben](9c4-regresszios-zaroellenorzes.md) szerepelnek.
+
+
+## Készletelemzés és utánpótlás – 9/D.1
+
+A Készlet modul új statisztikai és hiánykezelési aloldalainak hatóköre, a helyi/globális minimumok, a meglévő utánpótlási szabályok újrafelhasználása és a külön raktári hozzáférési határok a [készletstatisztikai dokumentációban](keszletstatisztika-es-utanpotlas.md) szerepelnek. A korábbi közös készletlista és üzleti szolgáltatások jogosultsági jelentése megmarad.
+
+## Termékstatisztika és ABC – 9/D.2
+
+Az aktuális termékérték, időszaki könyvelt külső/belső forgalom, helyi és globális minimumok, valamint a teljes hatókörű, decimális ABC-besorolás szabályait a [termékelemzési dokumentáció](termekstatisztika-es-abc-elemzes.md) rögzíti. A külső kiadás aktuális áras becslése nem történeti érték vagy árbevétel.
+
+## Aktuális adathatókör – 9/D.4.8/B
+
+A korábbi fejlesztési beszámolók szerepkör- és tesztadatai a készítéskori állapotot mutatják. A jelenlegi olvasási szabályok elsődleges leírása az [olvasási jogosultságok](jogosultsagi-rendszer-olvasasi-jogok.md). Worker számára nincs ár, érték vagy ABC. A közös operatív listák helyi tagságra, a részletes termék-/kategóriaelemzések worker esetén helyi supervise raktárakra szűrtek. A manager külön hálózati összesítést választhat, idegen raktári lefúrás nélkül. Partnerforgalom csak admin vagy helyi tagsággal rendelkező manager számára érhető el. A meglévő PDF ugyanazt a rekord- és mezőhatókört követi, mint a képernyő. A mennyiségi és könyvelési igazságforrások nem változtak.

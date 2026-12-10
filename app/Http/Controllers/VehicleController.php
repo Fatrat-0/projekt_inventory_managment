@@ -6,17 +6,17 @@ use App\Models\{Shipment, Vehicle};
 use App\Policies\ShipmentPolicy;
 use App\Queries\VehicleListing;
 use App\Services\VehicleRegistry;
+use App\Support\BusinessReadAccess;
 use Illuminate\Http\{JsonResponse, Request};
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class VehicleController extends Controller
 {
     public function page(Request $request)
     {
-        Gate::authorize('viewAnyPlan', Shipment::class);
+        abort_unless(BusinessReadAccess::current()->fleet(), 403, 'A járműtörzs megtekintéséhez vezetői vagy helyi kitárolási jogosultság szükséges.');
 
-        $canManage = $request->user()->role === 'admin';
+        $canManage = BusinessReadAccess::current()->values();
         try {
             $filters = VehicleListing::filters($request, $canManage);
         } catch (ValidationException $exception) {
@@ -30,13 +30,13 @@ class VehicleController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        Gate::authorize('viewAnyPlan', Shipment::class);
+        abort_unless(BusinessReadAccess::current()->fleet(), 403, 'A járműtörzs megtekintéséhez vezetői vagy helyi kitárolási jogosultság szükséges.');
         if ($request->boolean('registry')) {
-            return $this->response(VehicleListing::paginate(VehicleListing::filters($request, $request->user()->role === 'admin'))->toArray());
+            return $this->response(VehicleListing::paginate(VehicleListing::filters($request, BusinessReadAccess::current()->values()))->toArray());
         }
 
         $vehicles = Vehicle::query()
-            ->when($request->user()->role !== 'admin' || $request->boolean('active_only'), fn ($query) => $query->where('active', true))
+            ->when(!BusinessReadAccess::current()->values() || $request->boolean('active_only'), fn ($query) => $query->where('active', true))
             ->orderBy('name')->orderBy('id')->get()->map(fn (Vehicle $vehicle) => $vehicle->registrySnapshot());
 
         return $this->response(['data' => $vehicles]);
@@ -44,8 +44,8 @@ class VehicleController extends Controller
 
     public function relatedShipments(Request $request, Vehicle $vehicle, ShipmentPolicy $policy): JsonResponse
     {
-        Gate::authorize('viewAnyPlan', Shipment::class);
-        abort_unless($vehicle->active || $request->user()->role === 'admin', 404, 'A jármű nem található.');
+        abort_unless(BusinessReadAccess::current()->fleet(), 403, 'A járműtörzs megtekintéséhez vezetői vagy helyi kitárolási jogosultság szükséges.');
+        abort_unless($vehicle->active || BusinessReadAccess::current()->values(), 404, 'A jármű nem található.');
 
         $filters = $request->validate([
             'status' => 'sometimes|in:all,draft,in_transit,history',

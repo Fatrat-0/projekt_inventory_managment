@@ -5,6 +5,7 @@
             'label' => $warehouse->warehouse_name,
         ])->values();
         $form = [
+            'prefill' => $prefill ?? [],
             'endpoint' => route('transfer-intents.store', absolute: false),
             'recoveryKey' => 'transfer-intent-creation:'.auth()->id(),
             'detailUrl' => route('transfer-intent-pages.show', ['transferIntent' => '__intent__'], false),
@@ -16,6 +17,7 @@
                 ]]),
             'warehouses' => $warehouseItems,
             'requestWarehouseIds' => $requestWarehouseIds,
+            'availabilityUrl' => route('transfer-intents.availability'),
         ];
         $arrivalMinimum = \App\Support\PlanningTime::localMinimum();
         $routeHelp = count($requestWarehouseIds) < $warehouses->count() ? ' intent-route-help' : '';
@@ -92,6 +94,7 @@
                         </div>
                         @if($routeHelp)
                             <p id="intent-route-help" class="text-xs text-gray-600">Az útvonal egyik raktárához igénylési jogosultság szükséges.</p>
+                            <p x-cloak x-show="sourceAvailability" x-text="sourceAvailability" role="status" class="text-xs text-gray-600"></p>
                         @endif
 
                         <div class="space-y-1.5">

@@ -11,7 +11,7 @@ async function create(page, name, parent = '') {
     await page.getByRole('button', { name: 'Kategória mentése', exact: true }).click();
     await expect(page).toHaveURL(url => url.pathname === '/categories');
     await page.goto('/categories?search='+encodeURIComponent(name));
-    return page.locator('tr[data-category-id]').filter({ has: page.locator('td:first-child > span', { hasText: name }) }).first().getAttribute('data-category-id');
+    return page.locator('tr[data-category-id]').filter({ has: page.getByRole('link', { name, exact: true }) }).first().getAttribute('data-category-id');
 }
 
 test.beforeEach(async ({ page }) => {

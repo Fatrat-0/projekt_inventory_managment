@@ -128,7 +128,7 @@ class CategoryStatisticsTest extends TestCase
         $this->assertSame(20, $this->listing(['warehouse_id' => $destination->getKey()])['summary']['transit']);
         $manager = User::factory()->create(['role' => 'manager']);
         $this->assertSame(0, (new CategoryStatistics)->rows(null, $manager)[$this->root->getKey()]->metrics['transit']);
-        $this->assertSame(0, $this->actingAs($manager)->get(route('categories.statistics'))->assertOk()->viewData('analytics')['summary']['transit']);
+        $this->assertSame(20, $this->actingAs($manager)->get(route('categories.statistics'))->assertOk()->viewData('analytics')['summary']['transit']); // Membershipless manager defaults to the explicit network aggregate.
         $manager->addWarehouseMembership($destination->getKey(), ['receiving_operator']);
         $this->assertSame(20, (new CategoryStatistics)->rows(null, $manager)[$this->root->getKey()]->metrics['transit']);
         $this->assertSame(20, $this->get(route('categories.statistics'))->assertOk()->viewData('analytics')['summary']['transit']);
@@ -235,7 +235,7 @@ class CategoryStatisticsTest extends TestCase
     public function test_permissions_invalid_filters_and_flat_pagination_use_existing_boundaries(): void
     {
         $this->get(route('categories.statistics'))->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertSee('Kategóriamodul nézetei');
-        $this->getJson(route('categories.statistics', ['warehouse_id' => 999999]))->assertUnprocessable();
+        $this->getJson(route('categories.statistics', ['warehouse_id' => 999999]))->assertNotFound();
         $this->getJson(route('categories.statistics', ['mode' => 'bad']))->assertUnprocessable()->assertJsonPath('errors.mode.0', 'Válassz hierarchikus vagy lapos nézetet.');
         $this->get(route('categories.statistics', ['mode' => 'bad']))->assertRedirect(route('categories.statistics'));
         foreach (range(1, 24) as $n) Category::create(['category_name' => 'Lapos '.$n]);

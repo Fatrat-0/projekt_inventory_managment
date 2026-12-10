@@ -48,16 +48,16 @@ class PrivacyAuditTest extends TestCase
             [$multi, false, true, true, true, false], [$admin, true, true, true, true, true],
         ] as [$actor, $statistics, $sourceWork, $targetWork, $measurements, $manageUsers]) {
             $this->actingAs($actor)->get('/dashboard')->assertOk();
-            $this->get('/stock')->assertOk();
+            $this->get('/stock')->assertStatus($actor->role==='admin'||$actor->warehouseMemberships()->exists()?200:403);
             $this->get('/products')->assertOk();
             $this->getJson(route('partners.index', ['search' => $partner->name, 'suggestions' => '1']))->assertOk()
                 ->assertJsonFragment(['value' => (string) $partner->id, 'name' => $partner->name])
-                ->assertJsonPath('items.0.detail', fn ($detail) => str_contains($detail, $partner->contact_name));
-            $this->get(route('partners.edit', $partner))->assertOk()->assertSee($partner->email);
-            $this->get('/movements')->assertOk();
-            $this->get(route('warehouses.floor-plan.show', $source))->assertOk();
-            $this->get(route('warehouses.locations.index', $source))->assertOk();
-            $this->get(route('warehouses.statistics'))->assertStatus($statistics ? 200 : 403);
+                ->assertJsonPath('items.0.detail', fn ($detail) => str_contains($detail, $partner->contact_name) === in_array($actor->role,['admin','manager'],true));
+            $this->get(route('partners.edit', $partner))->assertStatus(in_array($actor->role,['admin','manager'],true)?200:403);
+            $this->get('/movements')->assertStatus($actor->role==='admin'||$actor->warehouseMemberships()->exists()?200:403);
+            $this->get(route('warehouses.floor-plan.show', $source))->assertStatus($actor->role==='admin'||$actor->warehouseMemberships()->where('warehouse_id',$source->getKey())->exists()?200:404);
+            $this->get(route('warehouses.locations.index', $source))->assertStatus($actor->role==='admin'||$actor->warehouseMemberships()->where('warehouse_id',$source->getKey())->exists()?200:404);
+            $this->get(route('warehouses.statistics'))->assertStatus($statistics || $actor->warehouseMemberships()->exists() ? 200 : 403);
             $this->getJson(route('transfer-intents.index'))->assertOk();
             $this->getJson(route('shipment-plans.index'))->assertStatus($sourceWork ? 200 : 403);
             $this->getJson(route('shipment-plans.receiving.index'))->assertStatus($targetWork ? 200 : 403);
@@ -71,34 +71,26 @@ class PrivacyAuditTest extends TestCase
         $this->getJson(route('warehouse-load-verifications.index', Warehouse::factory()->create()))->assertForbidden();
     }
 
-    public function test_membership_free_stock_commands_and_master_data_access_follow_existing_policy(): void
+    public function test_membership_free_writes_are_denied_but_authorized_receipt_and_quality_remain_available(): void
     {
-        $warehouse = Warehouse::factory()->create();
-        $worker = User::factory()->create(['role' => 'worker']);
-        $manager = User::factory()->create(['role' => 'manager']);
-        $issuer = $this->member($warehouse, 'dispatch_operator');
-        Category::create(['category_name' => 'Teszt kategória']);
-        $product = Product::factory()->create();
-        Stock::create(['warehouse_id' => $warehouse->getKey(), 'product_id' => $product->getKey(), 'quantity' => 10]);
-        $data = ['warehouse_id' => $warehouse->getKey(), 'product_id' => $product->getKey(), 'quantity' => 2];
-        $issue = app(InventoryService::class)->recordMovement($data + ['type' => 'out', 'user_id' => $issuer->id]);
-
-        $this->actingAs($worker)->postJson(route('movements.store'), $data + [
-            'type' => 'in', 'confirmed' => 1, 'request_key' => (string) Str::uuid(),
-        ])->assertCreated()->assertJsonPath('putaway_url', null);
-        $this->postJson(route('movements.store'), $data + ['type' => 'out', 'request_key' => (string) Str::uuid()])->assertForbidden();
-        $this->post(route('movements.return.store', $issue), ['quantity' => 2, 'return_reason' => 'Teszt visszáru',
-            'request_key' => (string) Str::uuid()])->assertRedirect();
-        $returned = InventoryMovement::where('return_of_id', $issue->id)->sole();
-        $this->post(route('movements.quality.store', $returned), ['action' => 'release', 'quantity' => 1,
-            'reason' => 'Teszt minősítés', 'request_key' => (string) Str::uuid()])->assertRedirect();
-        $this->assertDatabaseHas('return_quality_actions', ['return_movement_id' => $returned->id, 'user_id' => $worker->id, 'action' => 'release']);
-        $this->assertSame(12, Stock::sole()->quantity);
-
-        $change = ['warehouse_name' => 'Audit név', 'location' => 'Audit cím', 'lock_version' => $warehouse->lock_version ?? 1];
-        $this->putJson(route('warehouses.update', $warehouse), $change)->assertForbidden();
-        $this->actingAs($manager)->put(route('warehouses.update', $warehouse), $change)->assertRedirect();
-        $this->assertSame('Audit név', $warehouse->fresh()->warehouse_name);
+        $warehouse=Warehouse::factory()->create();$worker=User::factory()->create(['role'=>'worker']);
+        Category::create(['category_name'=>'Jogok']);$product=Product::factory()->create();
+        $stock=Stock::create(['warehouse_id'=>$warehouse->getKey(),'product_id'=>$product->getKey(),'quantity'=>10]);
+        $data=['warehouse_id'=>$warehouse->getKey(),'product_id'=>$product->getKey(),'quantity'=>2];
+        $original=app(InventoryService::class)->recordMovement($data+['type'=>'out','user_id'=>$worker->id]);
+        $this->actingAs($worker)->postJson(route('movements.store'),$data+['type'=>'in','confirmed'=>true,'request_key'=>(string)Str::uuid()])->assertForbidden();
+        $this->postJson(route('movements.store'),$data+['type'=>'out','request_key'=>(string)Str::uuid()])->assertForbidden();
+        $returnData=['quantity'=>2,'return_reason'=>'Próba','request_key'=>(string)Str::uuid()];
+        $this->postJson(route('movements.return.store',$original),$returnData)->assertForbidden();
+        $this->assertSame(8,$stock->fresh()->quantity);$this->assertDatabaseCount('inventory_movements',1);
+        $receiver=$this->member($warehouse,'receiving_operator');$this->actingAs($receiver)->post(route('movements.return.store',$original),$returnData)->assertRedirect();
+        $returned=InventoryMovement::where('return_of_id',$original->id)->sole();
+        $quality=['action'=>'release','quantity'=>2,'reason'=>'Ellenőrzött','request_key'=>(string)Str::uuid()];
+        $this->postJson(route('movements.quality.store',$returned),$quality)->assertForbidden();
+        $supervisor=$this->member($warehouse,'supervisor');$this->actingAs($supervisor)->post(route('movements.quality.store',$returned),$quality)->assertRedirect();
+        $this->assertSame(10,$stock->fresh()->quantity);$this->assertSame(0,$stock->fresh()->quarantined_quantity);
+        $this->actingAs($worker)->get(route('products.edit',$product))->assertForbidden();
+        $this->get(route('products.show',$product))->assertOk();
     }
 
     public function test_pdf_permissions_apply_to_both_modes_and_every_response_disables_storage(): void
@@ -108,6 +100,8 @@ class PrivacyAuditTest extends TestCase
         $manager = User::factory()->create(['role' => 'manager']);
         [$source, $target] = Warehouse::factory()->count(2)->create()->all();
         $dispatcher = $this->member($source, 'dispatch_operator');
+        $worker->addWarehouseMembership($source->getKey(), ['requester']);
+        $manager->addWarehouseMembership($target->getKey(), ['requester']);
         Category::create(['category_name' => 'PDF teszt kategória']);
         $product = Product::factory()->create();
         Stock::create(['warehouse_id' => $source->getKey(), 'product_id' => $product->getKey(), 'quantity' => 8]);
@@ -131,7 +125,7 @@ class PrivacyAuditTest extends TestCase
                 $this->assertTrue($response->headers->hasCacheControlDirective('private'));
                 $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
             }
-            $this->actingAs($worker)->get(route('warehouses.inventory-pdf', ['warehouse' => $target, 'preview' => (int) $preview]))->assertForbidden();
+            $this->actingAs($worker)->get(route('warehouses.inventory-pdf', ['warehouse' => $target, 'preview' => (int) $preview]))->assertNotFound();
             $this->get(route('export.transfer', ['transfer' => $transfer, 'preview' => (int) $preview]))->assertForbidden();
             $this->actingAs($receiver)->get(route('shipments.pdf', ['shipment' => $shipment, 'preview' => (int) $preview]))->assertForbidden();
         }
@@ -144,6 +138,7 @@ class PrivacyAuditTest extends TestCase
         $actor = User::factory()->create(['role' => 'worker', 'name' => 'Fiktív kezelő']);
         $partner = Partner::create(['name' => 'Fiktív egyéni partner', 'type' => 'supplier']);
         $warehouse = Warehouse::factory()->create(['warehouse_name' => 'Fiktív zárt telephely']);
+        $actor->addWarehouseMembership($warehouse->getKey(), ['requester']);
         Pdf::shouldReceive('setPaper')->with('a4', 'portrait')->andReturnSelf();
         Pdf::shouldReceive('stream')->andReturn(response('test document', 200, ['Content-Type' => 'application/pdf']));
         Pdf::shouldReceive('loadView')->once()->withArgs(function (string $name, array $data): bool {

@@ -17,6 +17,7 @@ class WarehouseListing
 
     public function __construct(Request $request)
     {
+        if (filter_var($request->input('warehouse_id'), FILTER_VALIDATE_INT) !== false) \App\Support\BusinessReadAccess::current()?->assertWarehouse((int)$request->input('warehouse_id'));
         $data = $request->validate([
             'search' => 'nullable|string|max:200',
             'warehouse_id' => 'nullable|integer|exists:warehouses,warehouse_id',
@@ -40,6 +41,7 @@ class WarehouseListing
             ->selectRaw('(SELECT COALESCE(SUM(quantity), 0) FROM stocks WHERE stocks.warehouse_id = warehouses.warehouse_id) as total_quantity')
             ->selectRaw('(SELECT COALESCE(SUM(quarantined_quantity), 0) FROM stocks WHERE stocks.warehouse_id = warehouses.warehouse_id) as total_quarantined')
             ->selectRaw('CASE WHEN warehouse_metrics.rows_count IS NULL THEN 0 ELSE warehouse_metrics.available END AS total_available');
+        \App\Support\BusinessReadAccess::current()?->local($query, 'warehouses.warehouse_id');
         if ($this->filters['warehouse_id'] !== '') $query->whereKey($this->filters['warehouse_id']);
         foreach (preg_split('/\s+/u', $this->filters['search'], -1, PREG_SPLIT_NO_EMPTY) as $word) {
             $query->where(fn ($q) => ListingText::contains(ListingText::contains($q, 'warehouse_name', $word), 'location', $word, 'or'));

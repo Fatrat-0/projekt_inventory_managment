@@ -139,6 +139,7 @@ class WarehouseStockAvailabilityTest extends TestCase
         $this->assertSame(0, $locations[$inactive->id]['available_quantity']);
 
         $this->actingAs(User::factory()->create(['role' => 'worker']));
+        auth()->user()->addWarehouseMembership($stock->warehouse_id, ['requester']);
         $this->getJson(route('movements.stock', ['product_id' => $stock->product_id, 'warehouse_id' => $stock->warehouse_id, 'details' => 1]))
             ->assertOk()->assertJsonPath('physical_quantity', 100)->assertJsonPath('direct_issue_quantity', 10)
             ->assertJsonPath('pickable_quantity', 40)->assertJsonPath('inactive_bin_quantity', 50);

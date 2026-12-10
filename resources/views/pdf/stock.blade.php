@@ -1,6 +1,6 @@
 @extends('pdf.layout', ['documentTitle' => 'Készletkimutatás'])
 @section('content')
-<p>Állapotkimutatás; nem megszámlálásra szolgáló leltárív. A készletérték aktuális egységárakon alapuló nyilvántartási érték.</p>
+<p>Állapotkimutatás; nem megszámlálásra szolgáló leltárív. @if($readAccess?->values() ?? true)A készletérték aktuális egységárakon alapuló nyilvántartási érték.@endif</p>
 <div class="scope">{{ implode(' | ', $filterInfo) ?: 'Teljes készletsor-lista, szűrés nélkül.' }} · Az export minden szűrt sort tartalmaz.</div>
 <table><thead><tr><th style="width:{{ 26 + ($options['show_category'] ? 0 : 11) + ($options['show_value'] ? 0 : 10) }}%">Termék / cikkszám</th><th style="width:15%">Raktár</th>
 @if($options['show_category'])<th style="width:11%">Kategória</th>

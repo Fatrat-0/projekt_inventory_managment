@@ -19,7 +19,7 @@ class WarehouseStorageDesignerTest extends TestCase
         parent::setUp();
         $this->warehouse = Warehouse::create(['warehouse_name' => 'Állványteszt']);
         $this->actingAs(User::factory()->create(['role' => 'manager']));
-        auth()->user()->addWarehouseMembership($this->warehouse->getKey(), ['receiving_operator']);
+        auth()->user()->addWarehouseMembership($this->warehouse->getKey(), ['supervisor']);
     }
 
     private function rack(array $overrides = []): array
@@ -140,7 +140,7 @@ class WarehouseStorageDesignerTest extends TestCase
         $this->get(route('warehouses.storage-systems.capacity', [$this->warehouse, $id]))->assertOk()
             ->assertSee('Padlóhelyek · 4 tárhely')->assertSee('PAD-01-04');
         $other = Warehouse::create(['warehouse_name' => 'Másik raktár']);
-        $this->patchJson(route('warehouses.floor-plan.systems.update', [$other, $id]), $this->rack())->assertNotFound();
+        $this->patchJson(route('warehouses.floor-plan.systems.update', [$other, $id]), $this->rack())->assertForbidden();
         $this->actingAs(User::factory()->create(['role' => 'worker']))->postJson($url, $this->rack())->assertForbidden();
     }
 

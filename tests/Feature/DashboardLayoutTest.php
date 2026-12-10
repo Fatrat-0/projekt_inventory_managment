@@ -17,7 +17,7 @@ class DashboardLayoutTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->actor = User::factory()->create(['role' => 'worker']);
+        $this->actor = User::factory()->create(['role' => 'admin']);
         $this->actingAs($this->actor);
     }
 

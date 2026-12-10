@@ -309,7 +309,8 @@ test('the supervisor secures stock and opens a task, then a dispatcher uses advi
         });
         const after = await readJson(dispatcher, `/movements/stock?warehouse_id=${sourceWarehouse}&product_id=${product.id}`);
         expect(after).toMatchObject({ physical_quantity: 80, staged_quantity: 75, source_reserved_quantity: 0 });
-        expect((await readJson(dispatcher, '/movements/stock?warehouse_id=2&product_id=' + product.id)).physical_quantity).toBe(0);
+        expect((await dispatcher.request.get('/movements/stock?warehouse_id=2&product_id='+product.id)).status()).toBe(404);
+        expect((await readJson(page, '/movements/stock?warehouse_id=2&product_id=' + product.id)).physical_quantity).toBe(0);
         await supervisor.reload();
         await expect(preparation).toContainText('Összekészítve');
         await expect(preparation).toContainText('75 db');

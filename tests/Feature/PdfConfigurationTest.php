@@ -97,14 +97,15 @@ class PdfConfigurationTest extends TestCase
     {
         $f=$this->fixture(); $other=Warehouse::create(['warehouse_name'=>'Másik próbaraktár']);
         Stock::create(['warehouse_id'=>$other->getKey(),'product_id'=>$f['product']->getKey(),'quantity'=>23]);
-        $this->get(route('products.index',['warehouse_id'=>$f['warehouse']->getKey()]))->assertOk()->assertSeeText('Leltár hatóköre: minden raktár.')->assertSee(route('warehouses.inventory-preview',$f['warehouse']));
+        $this->get(route('products.index',['warehouse_id'=>$f['warehouse']->getKey()]))->assertOk()->assertSeeText('Leltár hatóköre: jogosult raktárak.')->assertSee(route('warehouses.inventory-preview',$f['warehouse']));
         $all=$this->text($this->get(route('export.inventory',['warehouse_id'=>$f['warehouse']->getKey()]))->assertOk()->getContent());
         foreach (['123 db','Másik próbaraktár'] as $label) $this->assertStringContainsString($label,$all);
         $local=$this->text($this->get(route('warehouses.inventory-pdf',$f['warehouse']))->assertOk()->getContent());
         $this->assertStringNotContainsString('Másik próbaraktár',$local); $this->assertStringContainsString('100',$local);
         $worker=User::factory()->create(['role'=>'worker']);
+        $worker->addWarehouseMembership($f['warehouse']->getKey(),['requester']);
         $this->actingAs($worker)->get(route('products.index',['warehouse_id'=>$f['warehouse']->getKey()]))->assertOk()->assertDontSeeText('Csak ennek a raktárnak a leltáríve');
-        $this->get(route('warehouses.inventory-pdf',$f['warehouse']))->assertForbidden();
+        $this->get(route('warehouses.inventory-pdf',$f['warehouse']))->assertOk();
     }
     public function test_distribution_header_stays_with_data_and_repeats_on_continuation_pages(): void
     {

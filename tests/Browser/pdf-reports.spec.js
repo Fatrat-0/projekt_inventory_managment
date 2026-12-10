@@ -191,7 +191,7 @@ test('a statisztikai blokkok külön kapcsolhatók, a függő opciók megmaradna
 test('a raktárszűrt termékleltár hatóköre egyértelmű és külön helyi leltárhoz vezet', async ({ page }) => {
     await page.goto('/products?warehouse_id=1');
     const dialog=await openPdf(page,'PDF-leltárív','Leltárív PDF-előnézete');
-    await expect(dialog.getByText('Leltár hatóköre: minden raktár.',{exact:true})).toBeVisible();
+    await expect(dialog.getByText('Leltár hatóköre: jogosult raktárak.',{exact:true})).toBeVisible();
     await dialog.getByRole('link',{name:'Csak ennek a raktárnak a leltáríve',exact:true}).click();
     await expect(page).toHaveURL(/\/warehouses\/1\/inventory-preview/);
     await expect(page.locator('iframe')).toHaveAttribute('src',/\/warehouses\/1\/inventory.pdf/);

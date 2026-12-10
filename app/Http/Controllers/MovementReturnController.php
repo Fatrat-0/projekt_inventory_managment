@@ -31,7 +31,7 @@ class MovementReturnController extends Controller
         $recorded = DB::transaction(function () use ($request, $inventory, $movement, $data) {
             $actor = app(TransferWorkflowOperations::class)->currentActor($request->user());
 
-            return $inventory->recordReturn($movement, $data + ['user_id' => $actor->id], $data['request_key']);
+            return $inventory->recordReturn($movement, $data + ['user_id' => $actor->id], $data['request_key'], $actor);
         }, 3);
         // Keep the bounded token; the detail page resolves it to a local list URL.
         $context = $request->input('context');

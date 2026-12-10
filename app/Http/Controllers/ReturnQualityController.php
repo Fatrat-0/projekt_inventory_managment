@@ -73,7 +73,7 @@ class ReturnQualityController extends Controller
         $action = DB::transaction(function () use ($request, $inventory, $movement, $data) {
             $actor = app(TransferWorkflowOperations::class)->currentActor($request->user());
 
-            return $inventory->processReturnQuality($movement, $data + ['user_id' => $actor->id], $data['request_key']);
+            return $inventory->processReturnQuality($movement, $data + ['user_id' => $actor->id], $data['request_key'], $actor);
         }, 3);
         return redirect()->route('movements.show', ['movement' => $movement, 'context' => $context])
             ->with('success', $action->action_label.' rögzítve: '.$action->quantity.' db.');

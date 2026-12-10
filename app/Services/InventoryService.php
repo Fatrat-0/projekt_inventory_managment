@@ -29,7 +29,7 @@ class InventoryService
 
     public function receiveManual(array $data, string $requestKey, ?User $actor = null): InventoryMovement
     {
-        return $this->bookMovement(array_replace($data, ['type' => 'in']), $requestKey, true, $actor);
+        return $this->bookMovement(array_replace($data, ['type' => 'in']), $requestKey, true, $actor ?? User::findOrFail($data['user_id']));
     }
 
     private function bookMovement(array $data, ?string $requestKey, bool $protectReceipt, ?User $actor): InventoryMovement
@@ -107,7 +107,19 @@ class InventoryService
         abort_unless((int) $current->id === $payload['user_id'], 403);
         if ($payload['type'] === 'out') {
             app(TransferIntentPolicy::class)->authorizeManualIssue($current, $payload['warehouse_id']);
+        } else {
+            abort_unless(app(\App\Policies\BusinessWritePolicy::class)->capability($current, 'receive', $payload['warehouse_id'], true), 403, 'A bevételezéshez célraktári átvételi jogosultság szükséges.');
         }
+    }
+
+    private function authorizeRelatedMovement(User $actor, array $payload, InventoryMovement $movement, string $capability): void
+    {
+        $movement = InventoryMovement::findOrFail($movement->getKey());
+        if ($capability !== 'supervise') $capability = $movement->type === 'out' ? 'receive' : 'pick';
+        $actor = app(TransferWorkflowOperations::class)->currentActor($actor);
+        abort_unless((int) $actor->id === $payload['user_id'], 403);
+        abort_unless(app(\App\Policies\BusinessWritePolicy::class)->capability($actor, $capability, (int) $movement->warehouse_id, true), 403,
+            'A visszáru vagy minősítés rögzítéséhez megfelelő helyi raktári jogosultság szükséges.');
     }
 
     private function recordIssueSources(InventoryMovement $movement, array $picked): void
@@ -130,8 +142,11 @@ class InventoryService
         $movement->issueSources()->createMany($breakdown->values()->all());
     }
 
-    public function recordReturn(InventoryMovement $original, array $data, ?string $requestKey = null): InventoryMovement
+    public function recordReturn(InventoryMovement $original, array $data, ?string $requestKey = null, ?User $actor = null): InventoryMovement
     {
+        // Actorless calls are reserved for trusted console imports/demo history, like recordMovement.
+        // Every interactive controller must pass its authenticated actor, including replays.
+        abort_if($actor === null && !app()->runningInConsole(), 403, 'A művelethez hitelesített felhasználó szükséges.');
         foreach (['return_reason', 'reference'] as $field) {
             if (isset($data[$field]) && is_string($data[$field])) $data[$field] = Str::trim($data[$field]);
         }
@@ -145,7 +160,8 @@ class InventoryService
         $hash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
         $requestKey = $requestKey !== null ? strtolower($requestKey) : null;
         try {
-            return DB::transaction(function () use ($original, $payload, $requestKey, $hash) {
+            return DB::transaction(function () use ($original, $payload, $requestKey, $hash, $actor) {
+                if ($actor) $this->authorizeRelatedMovement($actor, $payload, $original, $original->type === 'out' ? 'receive' : 'pick');
                 $requestId = $requestKey === null ? null : DB::table('inventory_movement_requests')->insertGetId([
                     'user_id' => $payload['user_id'], 'request_key' => $requestKey, 'payload_hash' => $hash, 'created_at' => now(), 'updated_at' => now(),
                 ]);
@@ -180,7 +196,10 @@ class InventoryService
                 return $movement;
             }, 3);
         } catch (UniqueConstraintViolationException $e) {
-            return $this->replayMovement($e, $requestKey, $payload['user_id'], $hash);
+            return DB::transaction(function () use ($original, $payload, $e, $requestKey, $hash, $actor) {
+                if ($actor) $this->authorizeRelatedMovement($actor, $payload, $original, $original->type === 'out' ? 'receive' : 'pick');
+                return $this->replayMovement($e, $requestKey, $payload['user_id'], $hash);
+            });
         }
     }
 
@@ -197,8 +216,9 @@ class InventoryService
         return InventoryMovement::whereKey($previous->movement_id)->sharedLock()->firstOrFail();
     }
 
-    public function processReturnQuality(InventoryMovement $return, array $data, ?string $requestKey = null): ReturnQualityAction
+    public function processReturnQuality(InventoryMovement $return, array $data, ?string $requestKey = null, ?User $actor = null): ReturnQualityAction
     {
+        abort_if($actor === null && !app()->runningInConsole(), 403, 'A művelethez hitelesített felhasználó szükséges.');
         if (isset($data['reason']) && is_string($data['reason'])) $data['reason'] = Str::trim($data['reason']);
         $validated = Validator::make($data, [
             'action' => 'required|in:release,scrap', 'quantity' => 'required|integer|min:1|max:2147483647',
@@ -209,7 +229,8 @@ class InventoryService
         $hash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
         $requestKey = $requestKey !== null ? strtolower($requestKey) : null;
         try {
-            return DB::transaction(function () use ($return, $payload, $requestKey, $hash) {
+            return DB::transaction(function () use ($return, $payload, $requestKey, $hash, $actor) {
+                if ($actor) $this->authorizeRelatedMovement($actor, $payload, $return, 'supervise');
                 // Lock before inserting the FK-linked action: concurrent inserts must not
                 // hold shared return-row locks while waiting for this same product.
                 $this->lockProduct((int)$return->product_id);
@@ -253,13 +274,16 @@ class InventoryService
                 return $action;
             }, 3);
         } catch (UniqueConstraintViolationException $e) {
-            if ($requestKey === null) throw $e;
-            $previous = ReturnQualityAction::where('user_id', $payload['user_id'])->where('request_key', $requestKey)->sharedLock()->first();
-            if (!$previous) throw $e;
-            if (!hash_equals($previous->payload_hash, $hash)) {
-                throw ValidationException::withMessages(['request_key' => 'Ezt a beküldést már más adatokkal rögzítették. Új minősítéshez frissítsd az oldalt.']);
-            }
-            return $previous;
+            return DB::transaction(function () use ($return, $payload, $e, $requestKey, $hash, $actor) {
+                if ($actor) $this->authorizeRelatedMovement($actor, $payload, $return, 'supervise');
+                if ($requestKey === null) throw $e;
+                $previous = ReturnQualityAction::where('user_id', $payload['user_id'])->where('request_key', $requestKey)->sharedLock()->first();
+                if (!$previous) throw $e;
+                if (!hash_equals($previous->payload_hash, $hash)) {
+                    throw ValidationException::withMessages(['request_key' => 'Ezt a beküldést már más adatokkal rögzítették. Új minősítéshez frissítsd az oldalt.']);
+                }
+                return $previous;
+            });
         }
     }
 

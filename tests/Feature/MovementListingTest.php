@@ -23,6 +23,7 @@ class MovementListingTest extends TestCase
         $category = Category::create(['category_name' => 'Teszt']);
         $this->product = Product::create(['category_id' => $category->category_id, 'product_name' => 'Alpha csavar', 'sku' => 'ABC-01', 'price' => 100]);
         $this->warehouse = Warehouse::create(['warehouse_name' => 'Alpha', 'location' => 'A']);
+        $this->user->addWarehouseMembership($this->warehouse->getKey(), ['receiving_operator']);
     }
 
     private function movement(array $data = [], string $date = '2026-04-10 12:00:00'): InventoryMovement
@@ -92,6 +93,7 @@ class MovementListingTest extends TestCase
     {
         $otherProduct = Product::create(['category_id' => $this->product->category_id, 'product_name' => 'Zeta', 'sku' => 'Z', 'price' => 100]);
         $otherWarehouse = Warehouse::create(['warehouse_name' => 'Zeta', 'location' => 'Z']);
+        $this->user->addWarehouseMembership($otherWarehouse->getKey(), ['requester']);
         $otherUser = User::factory()->create(['name' => 'Zeta']);
         $high = $this->movement(['quantity' => 20, 'type' => 'out', 'product_id' => $otherProduct->product_id, 'warehouse_id' => $otherWarehouse->warehouse_id, 'user_id' => $otherUser->id], '2026-05-01 12:00:00');
         $low = $this->movement();
@@ -110,7 +112,8 @@ class MovementListingTest extends TestCase
     public function test_invalid_filters_are_rejected_by_list_and_export(string $key, mixed $value): void
     {
         foreach (['movements.index', 'export.movements'] as $route) {
-            $this->getJson(route($route, [$key => $value]))->assertUnprocessable()->assertJsonValidationErrors($key);
+            $response=$this->getJson(route($route, [$key => $value]));
+            if($key==='warehouse_id') $response->assertNotFound(); else $response->assertUnprocessable()->assertJsonValidationErrors($key);
         }
     }
 

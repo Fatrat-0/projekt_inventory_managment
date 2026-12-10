@@ -179,11 +179,11 @@ class WarehouseDetailTest extends TestCase
         $this->assertSame(route('warehouses.show',['warehouse'=>$this->local,'search'=>'Alpha']).'#local-stock',WarehouseStockContext::url($this->local,$token,''));
     }
 
-    public static function roles(): array { return [['admin',200],['manager',200],['worker',403],['invalid',403],[null,401]]; }
+    public static function roles(): array { return [['admin',200],['manager',404],['worker',404],['invalid',403],[null,401]]; }
     #[DataProvider('roles')]
     public function test_detail_access_matches_warehouse_management_permissions(?string $role,int $status): void
     {
-        if ($role===null) auth()->logout(); else { $this->actor->role=$role; $this->actingAs($this->actor); }
+        if ($role===null) auth()->logout(); else { $this->actor->role=$role; if(array_key_exists($role, User::ROLES)) $this->actor->save(); $this->actingAs($this->actor); }
         $this->getJson(route('warehouses.show',$this->local))->assertStatus($status);
     }
 

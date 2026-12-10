@@ -1,6 +1,11 @@
 # Raktárak kezelése
 
-A Raktárak oldal adminisztrátorok és vezetők számára érhető el. A raktárosok továbbra is a készlet-, termék-, mozgás- és szállítmányfelületeken választanak raktárt; a raktártörzset nem módosíthatják.
+> 2026. december 10-i záróellenőrzés: [9/D.4.9 – integrációs audit](9-d-4-zaroellenorzes.md). A korábbi fázisok mátrixai és futási eredményei történeti bizonyítékok; az aktuális hatókört és korlátokat a zárójelentés rögzíti.
+
+> Aktuális kiegészítés (2026. december 6.): [9/D.4.8/C – raktárvezetői és katalógus-jogosultságok](jogosultsagi-rendszer-vezeto-es-katalogus.md). A korábbi szakaszok tesztszámai történeti adatok.
+
+
+A helyi raktárlistát és adatlapot az adminisztrátor minden raktárra, a manager és worker a kanonikus helyi tagságai raktáraira olvashatja. A raktáros nem módosíthat fizikai konfigurációt. Új raktárt admin vagy manager hozhat létre; meglévő raktár szerkesztéséhez/törléséhez admin vagy manager + helyi supervise szükséges.
 
 ## Keresés és áttekintés
 
@@ -16,7 +21,7 @@ A műveleti oszlop egyetlen hárompontos gombot tartalmaz. A menüben Szerkeszt�
 
 ## Raktáradatlap és helyi készlet
 
-A raktáradatlap a raktártörzzsel azonos admin/manager jogosultságot használja. A helyi készlet és a pozitív készletű termékfajták száma mellett külön szerepelnek a pending állapotú beérkező és kimenő átmozgatások. Az összesítők a teljes raktárra vonatkoznak, a helyi terméklista szűrésétől függetlenül. A kimenő úton lévő áru már levonódott a forrás készletéből: itt nem vonjuk le még egyszer. A beérkező csak átvételkor kerül a helyi készletbe. Lezárt, visszavont vagy csak tervezett szállítmány nem számít úton lévő tételnek.
+A raktáradatlap a közös helyi olvasási hatókört használja; idegen raktár rekordját nem teszi elérhetővé. A helyi készlet és a pozitív készletű termékfajták száma mellett külön szerepelnek a pending állapotú beérkező és kimenő átmozgatások. Az összesítők a teljes raktárra vonatkoznak, a helyi terméklista szűrésétől függetlenül. A kimenő úton lévő áru már levonódott a forrás készletéből: itt nem vonjuk le még egyszer. A beérkező csak átvételkor kerül a helyi készletbe. Lezárt, visszavont vagy csak tervezett szállítmány nem számít úton lévő tételnek.
 
 A terméklista kizárólag a megnyitott raktár készletsorait mutatja, alapértelmezetten pozitív mennyiséggel. Nulla vagy minden helyi készletsor is választható; készletsor nélkül a termék nem kerül a listába. A keresés terméknévre és SKU-ra, több szóval, literális speciális karakterekkel működik. A javaslatok csak a raktárhoz tartozó termékekből készülnek. A pontos termékszűrő sem választhat másik raktár kizárólagos termékét. A route-ban szereplő raktárt queryparaméter nem írhatja felül.
 
@@ -36,7 +41,7 @@ Az export kizárólag a megnyitott raktár helyi készletsorait és mennyiségei
 
 Álló/fekvő A4, cikkszám, kategória, üres számolt mennyiség- és megjegyzésoszlop, szűrési részletek és aláírások állíthatók. Vakleltárban a helyi mennyiség és összegzés eltűnik, a számolt mennyiség oszlopa kötelező; a készletszűrés mennyiségre utaló leírása sem jelenik meg. A kiválasztott termékkör és rendezés megmarad: ez nyomtatási mód, nem külön hozzáférési jogosultság.
 
-A raktár, kiállítás ideje, tételszám és teljes/részleges készletsor-lista jelzés mindig szerepel. Alapértelmezésben csak pozitív készletsorok látszanak, ezért ez részleges lista; minden helyi készletsorhoz az Összes készletállapotot kell választani, további keresőszűrés nélkül. A nyomtatvány nem tartalmazza a raktárban sosem tárolt összes katalógusterméket. A leltárív kiállítása vagy kézi kitöltése nem módosít adatot. A végpont ugyanúgy csak adminisztrátor és manager számára elérhető, mint a raktáradatlap.
+A raktár, kiállítás ideje, tételszám és teljes/részleges készletsor-lista jelzés mindig szerepel. Alapértelmezésben csak pozitív készletsorok látszanak, ezért ez részleges lista; minden helyi készletsorhoz az Összes készletállapotot kell választani, további keresőszűrés nélkül. A nyomtatvány nem tartalmazza a raktárban sosem tárolt összes katalógusterméket. A leltárív kiállítása vagy kézi kitöltése nem módosít adatot. A végpont ugyanazt a helyi olvasási hatókört használja, mint a raktáradatlap; workernek sincs pénzügyi adat.
 
 Ellenőrzés: `php artisan test --filter=WarehouseInventoryPdfTest` és `npm run test:browser -- warehouse-pdf.spec.js`. A tesztek helyi/globális készlet elkülönítését, teljes találathalmazt, rendezést, vakleltárt, kapcsolható tartalmat, PDF-tájolást, előnézet/letöltés választást, validációt, jogosultságot és változatlan adatbázist ellenőriznek. A böngészőteszt a beágyazás címét és a kiszolgált PDF-bájtokat vizsgálja; a böngésző beépített olvasójának belső kezelőfelületét nem automatizálja.
 
@@ -89,3 +94,23 @@ Ez csak megjelenítési ellenőrzés és metaadat: a korábbi kapacitásszámít
 ## Teljes záróellenőrzés – 9/C.4
 
 A PDF-magyarázat kikapcsolása az opcionális diagramalcímet is elrejti. A kötelező ismeretlen/túlterhelési/korlátozási és lefedettségi figyelmeztetések megmaradnak; részleges raklapkapacitás nem minősül ismert hálózati százaléknak. A futási parancsok, hibajavítások, pontos eredmények és merge-állásfoglalás a [9/C.4 zárójelentésben](9c4-regresszios-zaroellenorzes.md) szerepelnek.
+
+
+## 9/D.4.8/C – Aktuális jogosultsági kiegészítés
+
+A konkrét raktár felső navigációjának új **Munkatársak** füle a helyi névsort mutatja. Admin minden raktárban, manager csak helyi supervise mellett olvashatja; worker supervisor sem jogosult. A manager csak olvas, a hozzárendeléseket az admin kezeli a meglévő felületen. Az összesítők és a névsor egyaránt explicit nem-admin helyi tagságokat számolnak, az inaktív/első jelszóra váró hozzáférést nem tekintik használhatónak.
+
+A B szakasz raktári olvasási hatóköre nem épült újra: worker és manager helyi részletet saját tagsági raktárból kap, manager külön hálózati összesítést használhat. A helyi konfiguráció admin vagy manager + supervise művelet marad.
+
+Részletes szabályok és futási bizonyíték: [C jelentés](jogosultsagi-rendszer-vezeto-es-katalogus.md).
+
+
+## 9/D.4.8/D – Leltárív a raktári áttekintés fejlécében
+
+A PDF-leltárív nem önálló felső fül. A **Leltárív (PDF)** másodlagos fejlécművelet az Új áthelyezés és Raktár szerkesztése mellett, a közös helyi olvasási jogosultsággal. A szűk fejlécben a műveletek törhetnek; a felső modulnavigáció egysoros Továbbiak menüt használ.
+
+A gomb a `showSnapshot` által validált és ténylegesen alkalmazott helyi `$filters` állapotot adja a meglévő PDF-végpontnak. A még be nem küldött keresőtervezet nem változtatja meg a riportot. A lapméret és oldalszám nem korlátozza az exportot: a meglévő WarehouseStockListing az összes szűrt találatot adja, a beállított sorrendben. Nincs új készletlekérdezési vagy generálási rendszer.
+
+A közös natív dialog közel teljes ablakot foglal el, a raktárnév kontextusával. Megmaradt a cím, tájolás, SKU, kategória, vakleltár, számolt mennyiség és megjegyzés oszlop, szűrési részletek és aláírások testreszabása. A vakleltár továbbra is kikényszeríti az üres számlálóoszlopot és a generátorban elrejti a rendszer szerinti mennyiségeket. Az előnézet, külön lap és letöltés ugyanarra a validált URL-re és friss jogosultságellenőrzésre épül.
+
+Bezáráskor eltűnik az iframe, leállnak a betöltési időzítők, visszatér a megnyitó gomb fókusza és a görgetés. A lista URL-je, lapozása, szűrése, nézete és mezőpreferenciája megmarad. A közvetlen `/warehouses/{warehouse}/inventory-preview` cím ugyanazzal a részkomponenssel teljes oldalas tartalék marad; a már meglévő kontextusvalidáció és közvetlen végpontjogok nem változtak. Mobilon is látható a külön lap, letöltés és bezárás. Részletek: [PDF és navigáció](pdf-elonezet-es-modulnavigacio.md).

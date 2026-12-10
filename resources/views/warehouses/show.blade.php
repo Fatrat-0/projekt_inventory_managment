@@ -9,7 +9,10 @@
                 @if($relocationPolicy->canAccessWarehouse(auth()->user(), (int) $warehouse->getKey()))
                     <a href="{{ route('warehouses.relocations.create', $baseParams + ['detail_context' => $detailContext]) }}" class="inline-flex min-h-11 items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">+ Új áthelyezés</a>
                 @endif
-                <a href="{{ route('warehouses.edit', $baseParams + ['from' => 'details', 'detail_context' => $detailContext]) }}" class="inline-flex min-h-11 items-center rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium hover:bg-gray-50">Raktár szerkesztése</a>
+                @if($readAccess?->values() ?? in_array(auth()->user()->role, ['admin','manager'], true))
+                    @include('warehouses.inventory-pdf')
+                @endif
+                @can('configure-warehouse', $warehouse)<a href="{{ route('warehouses.edit', $baseParams + ['from' => 'details', 'detail_context' => $detailContext]) }}" class="inline-flex min-h-11 items-center rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium hover:bg-gray-50">Raktár szerkesztése</a>@endcan
             </div>
         </div>
         <x-operation-feedback />

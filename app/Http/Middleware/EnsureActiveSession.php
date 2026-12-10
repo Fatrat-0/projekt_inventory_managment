@@ -14,8 +14,9 @@ class EnsureActiveSession
 
     public function handle(Request $request, Closure $next): Response
     {
-        $user = $request->user();
-        if ($user && (!$user->isActive() || (int) $user->access_version !== $request->session()->get(self::VERSION_KEY, 0))) {
+        $sessionActor = $request->user();
+        $user = $sessionActor ? \App\Models\User::find($sessionActor->getKey()) : null;
+        if ($sessionActor && (!$user || !$user->isActive() || (int) $user->access_version !== $request->session()->get(self::VERSION_KEY, 0))) {
             Auth::guard('web')->logoutCurrentDevice();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

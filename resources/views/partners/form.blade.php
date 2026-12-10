@@ -1,4 +1,4 @@
-<x-app-layout>
+<x-partner-layout :$context>
     <div class="mx-auto max-w-3xl space-y-4 px-4 py-4 sm:px-6">
         <a href="{{ $returnUrl }}" class="text-sm text-gray-500 hover:text-indigo-600">← Partnerek</a>
         <div>
@@ -16,10 +16,12 @@
             </div>
         @endif
         <x-operation-feedback />
-        @if($partner)
+        @if($partner && $canInspectPartnerMovements)
+            <p class="text-xs text-gray-500">Kapcsolódó könyvelési sorok a jogosult raktárkörben: külső és visszárumozgások, időszaki szűkítés nélkül. A zárójeles szám sorokat, nem darabszámot jelent.</p>
             <nav aria-label="Partner készletmozgásai" class="flex flex-wrap gap-2">
+                @if(\App\Support\StockAnalysisScope::navigationAllowed(auth()->user()))<a href="{{ route('partners.statistics',['partner_id'=>$partner->id,'context'=>$context]) }}" class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-indigo-700">Partnerstatisztika</a>@endif
                 @foreach(['' => ['Készletmozgások', $partner->movements_count], 'in' => ['Bevételezések', $partner->receipts_count], 'out' => ['Kiadások', $partner->issues_count]] as $type => [$label, $count])
-                    <a href="{{ route('movements.index', array_filter(['partner_id' => $partner->id, 'type' => $type])) }}" class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-indigo-50">{{ $label }} ({{ $count }})</a>
+                    <a href="{{ route('movements.index', array_filter(['partner_id' => $partner->id, 'type' => $type, 'partner_analysis'=>'1'])) }}" class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-indigo-50">{{ $label }} ({{ $count }})</a>
                 @endforeach
             </nav>
         @endif
@@ -103,4 +105,4 @@
             </div>
         </form>
     </div>
-</x-app-layout>
+</x-partner-layout>

@@ -17,8 +17,8 @@ class User extends Authenticatable
     public const ROLES = ['worker' => 'Raktáros', 'manager' => 'Raktárvezető', 'admin' => 'Adminisztrátor'];
 
     public const ROLE_DESCRIPTIONS = [
-        'worker' => 'Eléri a közös készlet-, termék-, partner- és készletmozgás-felületeket. A raktári feladatokhoz helyi tagság szükséges.',
-        'manager' => 'A közös felületeken túl kezeli a kategóriákat, raktárakat és helyi minimumokat. A helyi jóváhagyáshoz felügyelői tagság szükséges.',
+        'worker' => 'Ármentes termék-, kategória- és minimális partnerkatalógust olvas. Készletet és mozgást a tagsági raktárakban, részletes mennyiségi elemzést helyi felügyelőként lát.',
+        'manager' => 'Kezeli a közös üzleti törzsadatokat és a járműtörzset, továbbá értékadatokat olvas. Helyi részleteket tagsági raktárakban, hálózati összesítést külön nézetben lát; helyi konfigurációhoz felügyelői tagság szükséges.',
         'admin' => 'Kezeli a felhasználói fiókokat, és minden raktárhoz hozzáfér.',
     ];
 

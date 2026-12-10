@@ -36,9 +36,11 @@ class TransferPickingTest extends TestCase
     public function test_source_lookup_requires_transfer_permissions_and_valid_input(): void
     {
         $this->getJson($this->sourcesUrl(10))->assertUnauthorized();
-        $this->actingAs($this->worker->forceFill(['role' => 'viewer']))
+        $this->worker->role = 'viewer';
+        $this->actingAs($this->worker)
             ->getJson($this->sourcesUrl(10))->assertForbidden();
-        $this->actingAs($this->worker->forceFill(['role' => 'worker']))->getJson($this->sourcesUrl(0))
+        $this->worker->forceFill(['role' => 'worker'])->save();
+        $this->actingAs($this->worker)->getJson($this->sourcesUrl(0))
             ->assertUnprocessable()->assertJsonValidationErrors('quantity');
     }
 

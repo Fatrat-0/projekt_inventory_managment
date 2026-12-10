@@ -18,7 +18,7 @@ class PartnerArchiveAndDuplicatesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->actingAs(User::factory()->create(['role' => 'worker']));
+        $this->actingAs(User::factory()->create(['role' => 'manager']));
         $this->active = Partner::create(['name' => 'ÁrvÍz  Kft.', 'type' => 'customer', 'email' => 'Office@Example.test', 'phone' => '123']);
         $this->archived = Partner::create(['name' => 'Régi partner', 'type' => 'supplier', 'email' => 'old@example.test']);
         $this->archived->forceFill(['archived_at' => now()->subDay()])->save();
@@ -220,6 +220,13 @@ class PartnerArchiveAndDuplicatesTest extends TestCase
     public function test_allowed_roles_can_use_state_actions_and_duplicate_lookup(string $role): void
     {
         $this->actingAs(User::factory()->create(['role' => $role]));
+        if ($role === 'worker') {
+            $this->get('/partners')->assertOk();
+            $this->post('/partners', ['name'=>'Forbidden', 'type'=>'customer'])->assertForbidden();
+            $this->get('/partners/create')->assertForbidden();
+            $this->assertDatabaseMissing('partners', ['name'=>'Forbidden']);
+            return;
+        }
         $this->getJson(route('partners.duplicates', ['name' => $this->active->name]))->assertOk();
         $this->patch(route('partners.archive', $this->active))->assertRedirect();
         $this->patch(route('partners.restore', $this->active))->assertRedirect();

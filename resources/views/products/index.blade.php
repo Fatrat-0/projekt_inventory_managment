@@ -1,18 +1,18 @@
-<x-app-layout>
+<x-product-layout :context="$context ?? ''">
     <div data-standard-list data-listing-page="products" :data-listing-view="viewMode" x-data="productListing" @resize.window.debounce.100ms="updateDefaultView(); closeMenus(true)" @keydown.escape.window="if (!$event.defaultPrevented && !document.querySelector('dialog[open]')) filtersOpen = false">
         <div class="app-page min-w-0 space-y-4 pt-4">
             <x-listing-heading title="Termékek" :rows="$products">
-                <a href="{{ route('products.create') }}" class="inline-flex min-h-11 items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500">+ Új termék</a>
+                @can('manage-master-data')<a href="{{ route('products.create') }}" class="inline-flex min-h-11 items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500">+ Új termék</a>@endcan
                 @php
                     $inventoryWarehouse = $warehouses->firstWhere('warehouse_id', $warehouseId);
                 @endphp
-                <x-pdf-preview id="product-inventory-pdf" :url="route('export.inventory', array_merge(request()->except('page'), ['sort_by'=>$sortBy,'sort_dir'=>$sortDir]))"
+                @if($readAccess?->hasLocal() ?? true)<x-pdf-preview id="product-inventory-pdf" :url="route('export.inventory', array_merge(request()->except('page'), ['sort_by'=>$sortBy,'sort_dir'=>$sortDir]))"
                     title="Leltárív PDF-előnézete" button-label="PDF-leltárív"
                     :options="['orientation'=>'portrait','document_title'=>'','show_filters'=>true,'show_sku'=>true,'show_category'=>true,'show_warehouses'=>true,'show_prices'=>false,'show_count_col'=>true,'blind_mode'=>false,'show_signatures'=>true]"
                     :checkboxes="['show_sku'=>'Cikkszám (SKU)','show_category'=>'Kategória','show_warehouses'=>'Raktári eloszlás részletezése','show_prices'=>'Árak és készletérték (Ft)','show_count_col'=>'„Számolt mennyiség” üres oszlop','blind_mode'=>'Vakleltár (Mennyiségek elrejtése)','show_filters'=>'Aktív szűrők fejlécben','show_signatures'=>'Aláírási mezők a lap alján']"
                     :force-when="['show_count_col'=>'blind_mode']" :disabled-when="['show_prices'=>'blind_mode']"
-                    description="A leltárív a szűrt termékek minden raktári fizikai készletét tartalmazza. A raktárszűrő csak a termékek körét szűkíti. Vakleltárban a mennyiségek és az értékek nem jelennek meg.">
-                    <p class="text-xs font-semibold text-gray-800">Leltár hatóköre: minden raktár.</p>
+                    description="A leltárív a szűrt termékek jogosult raktárkörben látható fizikai készletét tartalmazza. A raktárszűrő csak a termékek körét szűkíti. Vakleltárban a mennyiségek és az értékek nem jelennek meg.">
+                    <p class="text-xs font-semibold text-gray-800">Leltár hatóköre: jogosult raktárak.</p>
                     @if($inventoryWarehouse)
                         <p class="text-xs text-gray-600">A termékkör raktárszűrője: {{ $inventoryWarehouse->warehouse_name }}.</p>
                         @if(in_array(auth()->user()->role, ['admin','manager'], true))
@@ -20,8 +20,11 @@
                             <p class="text-xs text-gray-600">A külön nézet a raktár teljes helyi készletsorlistájából indul, saját szűrésekkel.</p>
                         @endif
                     @endif
-                </x-pdf-preview>
+                </x-pdf-preview>@endif
             </x-listing-heading>
+            @cannot('manage-master-data')
+                <p class="text-xs text-gray-600">Hiányzó termék, csomagolás vagy partner létrehozásához és módosításához raktárvezetői jogosultság szükséges.</p>
+            @endcannot
                         @php
                 $selectedWarehouse = $warehouses->firstWhere('warehouse_id', $warehouseId);
                 $stockLabel = ['low' => 'Minimum alatt', 'out' => 'Nincs kiadható készlet', 'ok' => 'Megfelelő készlet'][$stockStatus] ?? null;
@@ -50,6 +53,7 @@
                                     <span id="product-category-help" class="sr-only">A kiválasztott kategória összes alkategóriájában is keres.</span>
                                 </div>
 
+@if($readAccess?->hasLocal() ?? true)
                                 <div>
                                     <label class="block text-xs font-bold text-gray-600 mb-1" for="product-warehouse_id">Készleten itt</label>
                                     <select id="product-warehouse_id" name="warehouse_id" class="w-full border-gray-300 rounded-md shadow-sm text-sm">
@@ -71,6 +75,7 @@
                                         <option value="ok" {{ $stockStatus === 'ok' ? 'selected' : '' }}>Megfelelő készlet</option>
                                     </select>
                                 </div>
+@endif
             </x-listing-toolbar>
         </form>
                 @if($errors->any())
@@ -128,22 +133,31 @@
                                         </a>
                                     </th>
 
-                                    <th data-listing-column="stock" x-show="columnVisible('stock')" scope="col" aria-label="Összkészlet" aria-sort="{{ $sortBy === 'total_stock' ? ($sortDir === 'asc' ? 'ascending' : 'descending') : 'none' }}" class="px-5 py-3.5">
+                                    @if($readAccess?->hasLocal() ?? true)
+<th data-listing-column="stock" x-show="columnVisible('stock')" scope="col" aria-label="Összkészlet" aria-sort="{{ $sortBy === 'total_stock' ? ($sortDir === 'asc' ? 'ascending' : 'descending') : 'none' }}" class="px-5 py-3.5">
                                         <div class="flex items-center gap-1.5"><a href="{{ $sortUrl('total_stock') }}" class="flex items-center gap-1 hover:text-gray-900">Összkészlet <span class="{{ $sortBy == 'total_stock' ? 'text-indigo-700 font-bold' : 'text-gray-400' }}">{{ $sortBy == 'total_stock' ? ($sortDir == 'asc' ? '↑' : '↓') : '↕' }}</span></a><x-context-help concept="product_stock" label="Az összkészlet értelmezése" id="total-stock-help" /></div>
                                     </th>
+@endif
 
-                                    <th data-listing-column="price" x-show="columnVisible('price')" scope="col" aria-sort="{{ $sortBy === 'price' ? ($sortDir === 'asc' ? 'ascending' : 'descending') : 'none' }}" class="px-5 py-3.5 text-right">
+
+                                    @if($readAccess?->values() ?? true)
+<th data-listing-column="price" x-show="columnVisible('price')" scope="col" aria-sort="{{ $sortBy === 'price' ? ($sortDir === 'asc' ? 'ascending' : 'descending') : 'none' }}" class="px-5 py-3.5 text-right">
                                         <a href="{{ $sortUrl('price') }}" class="flex items-center justify-end gap-1 hover:text-gray-900">
                                             Egységár
                                             <span class="{{ $sortBy == 'price' ? 'text-indigo-700 font-bold' : 'text-gray-400' }}">{{ $sortBy == 'price' ? ($sortDir == 'asc' ? '↑' : '↓') : '↕' }}</span>
                                         </a>
                                     </th>
+@endif
 
-                                    <th data-listing-column="value" x-show="columnVisible('value')" scope="col" aria-sort="{{ $sortBy === 'stock_value' ? ($sortDir === 'asc' ? 'ascending' : 'descending') : 'none' }}" class="px-5 py-3.5 text-right">
+
+                                    @if($readAccess?->values() ?? true)
+<th data-listing-column="value" x-show="columnVisible('value')" scope="col" aria-sort="{{ $sortBy === 'stock_value' ? ($sortDir === 'asc' ? 'ascending' : 'descending') : 'none' }}" class="px-5 py-3.5 text-right">
                                         <a href="{{ $sortUrl('stock_value') }}" class="inline-flex items-center gap-1 hover:text-gray-900">
                                             Készletérték <span class="{{ $sortBy === 'stock_value' ? 'text-indigo-600' : 'text-gray-400' }}">{{ $sortBy === 'stock_value' ? ($sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span>
                                         </a>
                                     </th>
+@endif
+
 
                                     <x-listing-column-heading actions />
                                 </tr>
@@ -157,12 +171,12 @@
                                         $effectiveMin = $product->minimum_quantity;
                                         $isLow = $product->stock_state === 'low';
                                         $stockWarning = $product->stock_state !== 'ok';
-                                        $stockValue = $product->physical_stock_value;
+                                        $stockValue = ($readAccess?->values() ?? true) ? $product->physical_stock_value : null;
 
                                         $pageTotalQty += $totalStock;
                                         $pageTotalAvailable = $pageTotalAvailable === null || $totalAvailable === null ? null : $pageTotalAvailable + $totalAvailable;
                                         $pageTotalQuarantined += $totalQuarantined;
-                                        $pageTotalValue = \App\Support\StockValue::add($pageTotalValue, $stockValue);
+                                        if ($stockValue !== null) $pageTotalValue = \App\Support\StockValue::add($pageTotalValue, $stockValue);
                                     @endphp
                                     <tr data-product-id="{{ $product->product_id }}" class="bg-white border-b align-top hover:bg-indigo-50/40 transition">
                                         <td data-listing-column="sku" x-show="columnVisible('sku')" class="px-5 py-3.5 font-mono font-normal text-gray-600 whitespace-nowrap">
@@ -185,7 +199,8 @@
                                         </td>
 
                                         <!-- KATTINTHATÓ RAKTÁRI KÉSZLETBONTÁS (Odoo Popover) -->
-                                        <td data-listing-column="stock" x-show="columnVisible('stock')" class="px-5 py-3.5 whitespace-nowrap relative" x-data="{ stockOpen: false }">
+                                        @if($readAccess?->hasLocal() ?? true)
+<td data-listing-column="stock" x-show="columnVisible('stock')" class="px-5 py-3.5 whitespace-nowrap relative" x-data="{ stockOpen: false }">
                                             <button type="button" @click="stockOpen = !stockOpen"
                                                 class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded border transition shadow-sm {{ $stockWarning ? 'bg-red-100 text-red-800 border-red-300 hover:bg-red-200' : 'bg-green-50 text-green-800 border-green-200 hover:bg-green-100' }}"
                                                 title="Kattints a raktárankénti eloszlás megtekintéséhez!">
@@ -222,14 +237,22 @@
                                                 </div>
                                             </div>
                                         </td>
+@endif
 
-                                        <td data-listing-column="price" x-show="columnVisible('price')" class="px-5 py-3.5 whitespace-nowrap text-right font-medium text-gray-700">
+
+                                        @if($readAccess?->values() ?? true)
+<td data-listing-column="price" x-show="columnVisible('price')" class="px-5 py-3.5 whitespace-nowrap text-right font-medium text-gray-700">
                                             {{ \App\Support\StockValue::format($product->price) }} Ft
                                         </td>
+@endif
 
-                                        <td data-listing-column="value" x-show="columnVisible('value')" class="px-5 py-3.5 whitespace-nowrap text-right font-semibold text-gray-900">
+
+                                        @if($readAccess?->values() ?? true)
+<td data-listing-column="value" x-show="columnVisible('value')" class="px-5 py-3.5 whitespace-nowrap text-right font-semibold text-gray-900">
                                             {{ \App\Support\StockValue::format($stockValue) }} Ft
                                         </td>
+@endif
+
 
                                         <td data-listing-column="actions" x-show="columnVisible('actions')" class="px-1 py-2">
                                             @include('products.actions', ['variant' => 'table'])
@@ -252,9 +275,18 @@
                                         <td data-listing-column="sku" x-show="columnVisible('sku')" class="px-5 py-3"></td>
                                         <td data-listing-column="product_name" x-show="columnVisible('product_name')" class="px-5 py-3"><span class="block">Oldalösszesítő</span>{{ $products->count() }} tétel</td>
                                         <td data-listing-column="category" x-show="columnVisible('category')" class="px-5 py-3"></td>
-                                        <td data-listing-column="stock" x-show="columnVisible('stock')" class="px-5 py-3 text-indigo-700">{{ number_format($pageTotalQty, 0, ',', ' ') }} db @if($pageTotalQuarantined > 0)<p class="mt-1 max-w-xs whitespace-normal text-[11px] font-normal text-gray-500">Kiadható: {{ \App\Support\StockQuantity::format($pageTotalAvailable) }} · Elkülönítve: {{ number_format($pageTotalQuarantined, 0, ',', ' ') }} db</p>@endif</td>
-                                        <td data-listing-column="price" x-show="columnVisible('price')" class="px-5 py-3"></td>
-                                        <td data-listing-column="value" x-show="columnVisible('value')" class="px-5 py-3 text-right text-indigo-700">{{ \App\Support\StockValue::format($pageTotalValue) }} Ft</td>
+                                        @if($readAccess?->hasLocal() ?? true)
+<td data-listing-column="stock" x-show="columnVisible('stock')" class="px-5 py-3 text-indigo-700">{{ number_format($pageTotalQty, 0, ',', ' ') }} db @if($pageTotalQuarantined > 0)<p class="mt-1 max-w-xs whitespace-normal text-[11px] font-normal text-gray-500">Kiadható: {{ \App\Support\StockQuantity::format($pageTotalAvailable) }} · Elkülönítve: {{ number_format($pageTotalQuarantined, 0, ',', ' ') }} db</p>@endif</td>
+@endif
+
+                                        @if($readAccess?->values() ?? true)
+<td data-listing-column="price" x-show="columnVisible('price')" class="px-5 py-3"></td>
+@endif
+
+                                        @if($readAccess?->values() ?? true)
+<td data-listing-column="value" x-show="columnVisible('value')" class="px-5 py-3 text-right text-indigo-700">{{ \App\Support\StockValue::format($pageTotalValue) }} Ft</td>
+@endif
+
                                         <td data-listing-column="actions" x-show="columnVisible('actions')" class="px-1 py-2"></td>
                                     </tr>
                                 </tfoot>
@@ -280,9 +312,12 @@
                                     <span data-listing-column="sku" x-show="columnVisible('sku')" class="font-mono text-xs font-bold bg-gray-100 text-gray-800 px-2 py-0.5 rounded border">
                                         {{ $product->sku }}
                                     </span>
-                                    <span data-listing-column="stock" x-show="columnVisible('stock') || @js($stockWarning)" class="text-xs font-bold px-2 py-0.5 rounded {{ $stockWarning ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800' }}">
+                                    @if($readAccess?->hasLocal() ?? true)
+<span data-listing-column="stock" x-show="columnVisible('stock') || @js($stockWarning)" class="text-xs font-bold px-2 py-0.5 rounded {{ $stockWarning ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800' }}">
                                         {{ $product->stock_state_label }}: {{ $totalStock }} db (Min: {{ $effectiveMin ?? 'nincs beállítva' }})
                                     </span>
+@endif
+
                                 </div>
 
                                 @if($totalQuarantined > 0 || $totalAvailable !== $totalStock)<p class="mb-2 text-xs text-gray-500">Kiadható: {{ \App\Support\StockQuantity::format($totalAvailable) }} · <a href="{{ route('quality-returns.index', ['status' => 'open', 'product_id' => $product->product_id]) }}" data-quality-link class="font-medium text-indigo-600 underline hover:text-indigo-800">Elkülönítve: {{ number_format($totalQuarantined, 0, ',', ' ') }} db</a></p>@endif
@@ -295,7 +330,8 @@
                                 </p>
 
                                 <!-- Raktári bontás a kártyán -->
-                                <details data-listing-column="stock" x-show="columnVisible('stock')" class="bg-gray-50 rounded-md p-2.5 text-xs space-y-2 border border-gray-100 mb-3">
+                                @if($readAccess?->hasLocal() ?? true)
+<details data-listing-column="stock" x-show="columnVisible('stock')" class="bg-gray-50 rounded-md p-2.5 text-xs space-y-2 border border-gray-100 mb-3">
                                     <summary class="cursor-pointer font-medium text-gray-600">Raktári eloszlás · {{ $product->stocks->count() }} raktár</summary>
                                     @forelse($product->stocks as $st)
                                         <div>
@@ -306,20 +342,28 @@
                                             @if($st->quarantined_quantity > 0 || $st->pickable_quantity === null || (int) $st->pickable_quantity !== (int) $st->quantity)<p class="mt-1 whitespace-normal text-[11px] text-gray-500">Kiadható: {{ \App\Support\StockQuantity::format($st->pickable_quantity) }} · <a href="{{ route('quality-returns.index', ['status' => 'open', 'product_id' => $st->product_id, 'warehouse_id' => $st->warehouse_id]) }}" data-quality-link class="font-medium text-indigo-600 underline hover:text-indigo-800">Elkülönítve: {{ $st->quarantined_quantity }} db</a></p>@endif
                                         </div>
                                     @empty
-                                        <div class="text-gray-400 italic">0 db készleten</div>
+                                        <div class="text-gray-400 italic">Nincs készletsor a jogosult raktárkörben</div>
                                     @endforelse
                                 </details>
+@endif
+
                             </div>
 
                             <div class="flex items-center justify-between pt-3 border-t border-gray-100">
-                                <div data-listing-column="price" x-show="columnVisible('price')">
+                                @if($readAccess?->values() ?? true)
+<div data-listing-column="price" x-show="columnVisible('price')">
                                     <span class="text-xs text-gray-400 block">Egységár</span>
                                     <span class="font-bold text-gray-900 text-sm">{{ \App\Support\StockValue::format($product->price) }} Ft</span>
                                 </div>
-                                <div data-listing-column="value" x-show="columnVisible('value')" class="text-right">
+@endif
+
+                                @if($readAccess?->values() ?? true)
+<div data-listing-column="value" x-show="columnVisible('value')" class="text-right">
                                     <span class="block text-xs text-gray-500">Készletérték</span>
                                     <span class="text-sm font-bold text-gray-900">{{ \App\Support\StockValue::format($product->physical_stock_value) }} Ft</span>
                                 </div>
+@endif
+
                             </div>
                         </div>
                     @empty
@@ -335,4 +379,4 @@
             </div>
         </div>
     </div>
-</x-app-layout>
+</x-product-layout>

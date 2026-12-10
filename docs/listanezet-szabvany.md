@@ -43,3 +43,8 @@ A régi regressziók két felületi elvárása célzottan pontosult: a jelmagyar
 ## Teljes záróellenőrzés – 9/C.4
 
 A teljes regresszió 19 közös listára és a részletes kategóriastatisztikára terjed ki, a meglévő hét szélességgel, normál és kártyás nézettel. A korábbi fázisok célzott eredményei nem helyettesítik a teljes záróellenőrzést. A futási parancsok, hibajavítások, pontos eredmények és merge-állásfoglalás a [9/C.4 zárójelentésben](9c4-regresszios-zaroellenorzes.md) szerepelnek.
+
+
+## Készletelemzés és utánpótlás – 9/D.1
+
+A Készlet modul új statisztikai és hiánykezelési aloldalainak hatóköre, a helyi/globális minimumok, a meglévő utánpótlási szabályok újrafelhasználása és a külön raktári hozzáférési határok a [készletstatisztikai dokumentációban](keszletstatisztika-es-utanpotlas.md) szerepelnek. A korábbi közös készletlista és üzleti szolgáltatások jogosultsági jelentése megmarad.

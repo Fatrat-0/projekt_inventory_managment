@@ -1,4 +1,4 @@
-@props(['items', 'kind', 'asOf', 'canManage' => false, 'warehousePeak' => 1])
+@props(['items', 'kind', 'asOf', 'canManage' => false, 'warehousePeak' => 1, 'receivingWarehouseIds' => []])
 @php
     $preview = \App\Queries\DashboardOverview::LIST_PREVIEW_LIMIT;
     $rows = $items->getCollection();

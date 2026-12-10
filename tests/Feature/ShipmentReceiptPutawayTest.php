@@ -231,13 +231,12 @@ class ShipmentReceiptPutawayTest extends TestCase
         $this->actingAs($remote)->getJson($history)->assertForbidden()->assertJsonMissingPath('location_view_url');
         $this->get($plan)->assertForbidden();
 
-        // A warehouse membership does not grant access to the general location page by itself.
+        // Unknown actor labels fail closed in both general and workflow read routes.
         $unsupported = clone $local;
         $unsupported->role = 'unsupported';
         $this->actingAs($unsupported)->get($detail)->assertForbidden();
-        $this->getJson($history)->assertOk()
-            ->assertJsonPath('data.0.location_code', $unplaced->code)->assertJsonPath('data.0.location_view_url', null)
-            ->assertJsonPath('data.1.location_view_url', $plan);
+        $this->getJson($history)->assertForbidden()->assertJsonMissingPath('data');
+        $this->actingAs($local);
 
         app(WarehouseCapacity::class)->release($unplaced, $unplaced->placements()->sole());
         $unplaced->delete();

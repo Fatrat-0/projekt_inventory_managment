@@ -63,6 +63,8 @@ class WarehouseController extends Controller
 
     private function statisticsSnapshot(Request $request)
     {
+        $scopeAccess = new \App\Support\StockAnalysisScope($request,$request->user());
+        $scopeMode=$scopeAccess->mode; $scopeLabel=$scopeAccess->label();
         $context = WarehouseListContext::token($request->query('context'));
         try {
             $filter = $request->validate(['warehouse_id' => WarehouseStatistics::WAREHOUSE_FILTER]);
@@ -73,7 +75,7 @@ class WarehouseController extends Controller
         }
 
         $warehouseId = isset($filter['warehouse_id']) ? (int) $filter['warehouse_id'] : null;
-        $options = Warehouse::orderBy('warehouse_name')->orderBy('warehouse_id')->get(['warehouse_id', 'warehouse_name']);
+        $options = $scopeAccess->warehouses;
         $rows = WarehouseStatistics::reportRows($warehouseId);
 
         $report = new WarehouseStatisticsReport($rows, $warehouseId !== null);
@@ -83,7 +85,9 @@ class WarehouseController extends Controller
             'name' => $row->warehouse_name, 'hint' => 'Raktár #'.$row->warehouse_id,
             'metrics' => ['physical' => (int) $row->physical, 'available' => $row->available === null ? null : (int) $row->available, 'stock_value' => (string) $row->stock_value]])->all());
 
-        return response()->view('warehouses.statistics', compact('context', 'warehouseId', 'options', 'rows', 'report', 'inventorySummary', 'warehouseBars'))->header('Cache-Control', 'no-store, private');
+        $hasStatistics=$rows->isNotEmpty();
+        if($scopeAccess->network()) $rows=new \Illuminate\Database\Eloquent\Collection;
+        return response()->view('warehouses.statistics', compact('context', 'warehouseId', 'options', 'rows', 'report', 'inventorySummary', 'warehouseBars','hasStatistics','scopeMode','scopeLabel'))->header('Cache-Control', 'no-store, private');
     }
 
     public function show(Request $request, Warehouse $warehouse, WarehouseRelocationPolicy $access, WarehouseLoadVerificationService $checks)
@@ -157,13 +161,14 @@ class WarehouseController extends Controller
         $fromDetails = $warehouse && old('from', $request->query('from', '')) === 'details';
         $detailContext = WarehouseStockContext::token(old('detail_context', $request->query('detail_context', '')));
         $returnUrl = $fromDetails ? WarehouseStockContext::url($warehouse, $detailContext, $context) : WarehouseListContext::url($context);
+        if (($access=\App\Support\BusinessReadAccess::current()) && !$access->hasLocal()) $returnUrl=route('warehouses.statistics');
         return view('warehouses.form', compact('warehouse', 'context', 'returnUrl', 'fromDetails', 'detailContext'));
     }
 
     public function store(WarehouseRequest $request)
     {
         Warehouse::create($request->validated());
-        return redirect(WarehouseListContext::url($request->input('context')))->with('success', 'Raktár sikeresen hozzáadva.');
+        return redirect((\App\Support\BusinessReadAccess::current()?->hasLocal() ?? true) ? WarehouseListContext::url($request->input('context')) : route('warehouses.statistics'))->with('success', 'Raktár sikeresen hozzáadva.'.($request->user()->role === 'admin' ? '' : ' A konfiguráció további kezeléséhez adminisztrátor által mentett helyi felügyelői hozzárendelés szükséges.'));
     }
 
     public function update(WarehouseRequest $request, Warehouse $warehouse)

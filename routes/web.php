@@ -42,18 +42,20 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
     ->name('dashboard');
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/szerepkor-sugo', \App\Http\Controllers\RoleHelpController::class)->name('role-help');
+    Route::get('/read-access', fn () => response()->json(['fingerprint'=>\App\Support\BusinessReadAccess::current()->fingerprint()]))->name('business-read.status');
     Route::get('/search', [\App\Http\Controllers\AppSearchController::class, 'index'])->name('app-search.index');
     Route::get('/dashboard/customize', [\App\Http\Controllers\DashboardLayoutController::class, 'edit'])->name('dashboard.customize');
     Route::patch('/dashboard/layout', [\App\Http\Controllers\DashboardLayoutController::class, 'update'])->name('dashboard.layout.update');
 });
 
 // Csak bejelentkezett felhasználóknak (auth), és beállítjuk a jogosultságokat (role)
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', \App\Http\Middleware\GuardBusinessWrites::class])->group(function () {
     Route::prefix('riportok')->middleware('cache.headers:private;no_store')->controller(ReportPdfController::class)->name('reports.')->group(function () {
         Route::get('/igenyek.pdf', 'intents')->name('intents');
         Route::get('/keszlet.pdf', 'stock')->middleware('role:'.implode(',', \App\Http\Middleware\RoleMiddleware::INVENTORY_ROLES))->name('stock');
         Route::get('/minosites.pdf', 'quality')->middleware('role:'.implode(',', \App\Http\Middleware\RoleMiddleware::INVENTORY_ROLES))->name('quality');
-        Route::get('/kategoriastatisztika.pdf', 'category')->middleware('role:admin,manager')->name('category');
+        Route::get('/kategoriastatisztika.pdf', 'category')->middleware('role:admin,manager,worker')->name('category');
         Route::get('/kitarolas/{transferIntent}.pdf', 'picking')->whereNumber('transferIntent')->name('picking');
         Route::get('/atvetel/{shipment}/{stop}.pdf', 'receiving')->whereNumber(['shipment','stop'])->name('receiving');
         Route::get('/betarolas/{item}.pdf', 'putaway')->whereNumber('item')->name('putaway');
@@ -181,6 +183,7 @@ Route::middleware(['auth'])->group(function () {
         return redirect('/raktari-feladatok/'.$path.($query === null ? '' : '?'.$query));
     })->where('path', '[0-9]+(?:/alaprajz/[0-9]+)?|atvetel(?:/[0-9]+/[0-9]+)?|betarolas(?:/(?:kezi/)?[0-9]+(?:/alaprajz/[0-9]+)?)?');
 
+    Route::get('/transfer-intents/availability', \App\Http\Controllers\TransferIntentAvailabilityController::class)->name('transfer-intents.availability');
     Route::resource('transfer-intents', TransferIntentController::class)
         ->parameters(['transfer-intents' => 'transferIntent'])->only(['index', 'store', 'show']);
     Route::patch('/transfer-intents/{transferIntent}/approve', [TransferIntentController::class, 'approve'])->name('transfer-intents.approve');
@@ -207,8 +210,22 @@ Route::middleware(['auth'])->group(function () {
     
     // Mindenki, aki be van jelentkezve (admin, manager, worker) láthatja és kezelheti a termékeket
     Route::middleware(['role:'.implode(',', \App\Http\Middleware\RoleMiddleware::INVENTORY_ROLES)])->group(function () {
+        Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
+        Route::get('/warehouses/{warehouse}/munkatarsak', \App\Http\Controllers\WarehouseCoworkerController::class)->whereNumber('warehouse')->name('warehouses.coworkers');
+        Route::get('/categories/statistics', [CategoryController::class, 'statistics'])->name('categories.statistics');
+        Route::get('/warehouses/statistics', [WarehouseController::class, 'statistics'])->name('warehouses.statistics');
+        Route::get('/warehouses/statistics.pdf', [ExportController::class, 'warehouseStatisticsPdf'])->middleware('cache.headers:private;no_store')->name('warehouses.statistics-pdf');
+        Route::get('/warehouses/{warehouse}/inventory-preview', [WarehouseController::class, 'inventoryPreview'])->name('warehouses.inventory-preview');
+        Route::get('/warehouses/{warehouse}/inventory.pdf', [ExportController::class, 'warehouseInventoryPdf'])->middleware('cache.headers:private;no_store')->name('warehouses.inventory-pdf');
+        Route::get('/warehouses', [WarehouseController::class, 'index'])->name('warehouses.index');
+        Route::get('/warehouses/{warehouse}', [WarehouseController::class, 'show'])->whereNumber('warehouse')->name('warehouses.show');
+        Route::get('/products/statistics', [\App\Http\Controllers\ProductAnalysisController::class,'statistics'])->name('products.statistics');
+        Route::get('/products/abc', [\App\Http\Controllers\ProductAnalysisController::class,'abc'])->name('products.abc');
         Route::resource('products', ProductController::class);
         Route::get('/stock', [StockController::class, 'index'])->name('stock.index');
+        Route::get('/stock/statistics', [\App\Http\Controllers\StockAnalysisController::class, 'statistics'])->name('stock.statistics');
+        Route::get('/stock/shortages', [\App\Http\Controllers\StockAnalysisController::class, 'shortages'])->name('stock.shortages');
+        Route::get('/stock/shortages/{stock}', [\App\Http\Controllers\StockAnalysisController::class, 'replenishment'])->whereNumber('stock')->name('stock.replenishment');
         Route::prefix('/warehouses/{warehouse}/relocations')->name('warehouses.relocations.')->where(['warehouse' => '[0-9]+'])->group(function () {
             Route::get('/', [WarehouseRelocationController::class, 'page'])->name('index');
             Route::get('/create', [WarehouseRelocationController::class, 'create'])->name('create');
@@ -243,6 +260,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/movements/{movement}/return', [\App\Http\Controllers\MovementReturnController::class, 'store'])->name('movements.return.store');
         Route::post('/movements/{movement}/quality', [\App\Http\Controllers\ReturnQualityController::class, 'store'])->name('movements.quality.store');
         Route::resource('movements', InventoryMovementController::class)->only(['index', 'create', 'store', 'show']);
+        Route::get('/partners/statistics', \App\Http\Controllers\PartnerAnalysisController::class)->name('partners.statistics');
         Route::get('/partners/duplicates', [PartnerController::class, 'duplicates'])->middleware('throttle:60,1')->name('partners.duplicates');
         Route::get('/partners/{partner}/duplicates', [PartnerController::class, 'duplicates'])->middleware('throttle:60,1')->name('partners.duplicates-edit');
         Route::patch('/partners/{partner}/archive', [PartnerController::class, 'archive'])->name('partners.archive');
@@ -267,22 +285,20 @@ Route::middleware(['auth'])->group(function () {
     // A kategóriákat és raktárakat csak az Admin és a Manager piszkálhatja
     Route::middleware(['role:admin,manager'])->group(function () {
         Route::patch('/stock/{stock}/minimum', [StockController::class, 'minimum'])->name('stock.minimum');
-        Route::get('/categories/statistics', [CategoryController::class, 'statistics'])->name('categories.statistics');
-        Route::resource('categories', CategoryController::class)->except(['show']);
-        Route::get('/warehouses/statistics', [WarehouseController::class, 'statistics'])->name('warehouses.statistics');
-        Route::get('/warehouses/statistics.pdf', [ExportController::class, 'warehouseStatisticsPdf'])->middleware('cache.headers:private;no_store')->name('warehouses.statistics-pdf');
-        Route::resource('warehouses', WarehouseController::class);
+        Route::resource('categories', CategoryController::class)->except(['index', 'show']);
+        Route::resource('warehouses', WarehouseController::class)->except(['index', 'show']);
         Route::put('/warehouses/{warehouse}/floor-plan', [WarehouseFloorPlanController::class, 'update'])->name('warehouses.floor-plan.update');
         Route::post('/warehouses/{warehouse}/floor-plan/systems', [WarehouseFloorPlanController::class, 'storeSystem'])->name('warehouses.floor-plan.systems.store');
         Route::patch('/warehouses/{warehouse}/floor-plan/systems/{system}', [WarehouseFloorPlanController::class, 'updateSystem'])->whereNumber('system')->name('warehouses.floor-plan.systems.update');
         Route::patch('/warehouses/{warehouse}/storage-systems/{system}/bins/{bin}', [\App\Http\Controllers\WarehouseStorageSystemController::class, 'updateBin'])->whereNumber('system')->whereNumber('bin')->name('warehouses.storage-systems.bins.update');
         Route::post('/warehouses/{warehouse}/locations', [\App\Http\Controllers\WarehouseLocationController::class, 'store'])->name('warehouses.locations.store');
         Route::patch('/warehouses/{warehouse}/locations/{warehouseLocation}', [\App\Http\Controllers\WarehouseLocationController::class, 'update'])->name('warehouses.locations.update');
-        Route::get('/warehouses/{warehouse}/inventory-preview', [WarehouseController::class, 'inventoryPreview'])->name('warehouses.inventory-preview');
-        Route::get('/warehouses/{warehouse}/inventory.pdf', [ExportController::class, 'warehouseInventoryPdf'])->middleware('cache.headers:private;no_store')->name('warehouses.inventory-pdf');
     });
 
     Route::middleware('role:admin')->group(function () {
+        Route::get('/users/roles', \App\Http\Controllers\RoleOverviewController::class)->name('users.roles');
+        Route::get('/users/access-overview/warehouses/{warehouse}', [\App\Http\Controllers\AccessOverviewController::class,'members'])->whereNumber('warehouse')->name('users.access-members');
+        Route::get('/users/access-overview', \App\Http\Controllers\AccessOverviewController::class)->name('users.access-overview');
         Route::resource('users', UserController::class)->except(['destroy'])->middlewareFor('update', 'throttle:20,1,account-update');
         Route::patch('/users/{user}/access', [UserController::class, 'access'])->name('users.access');
         Route::post('/users/{user}/password-link', [UserController::class, 'passwordLink'])

@@ -1,6 +1,9 @@
-@props(['id', 'url', 'title', 'buttonLabel' => '', 'options', 'checkboxes', 'description' => '', 'forceWhen' => [], 'disabledWhen' => [], 'inline' => false, 'selects' => [], 'visibleWhen' => [], 'contentBlocks' => []])
-@php($panel = $inline ? 'section' : 'dialog')
-<div {{ $attributes->class(['sm:ml-auto' => !$inline]) }} x-data="pdfPreview({{ Illuminate\Support\Js::from(['url' => $url, 'options' => $options, 'forceWhen' => $forceWhen, 'inline' => $inline, 'contentBlocks'=>$contentBlocks]) }})" @statistics-distribution-changed.window="distributionChanged($event.detail)">
+@props(['id', 'url', 'title', 'buttonLabel' => '', 'options', 'checkboxes', 'description' => '', 'contextLabel' => '', 'forceWhen' => [], 'disabledWhen' => [], 'inline' => false, 'selects' => [], 'visibleWhen' => [], 'contentBlocks' => []])
+@php
+    $panel = $inline ? 'section' : 'dialog';
+    if (isset($readAccess) && !$readAccess->values()) { unset($checkboxes['show_prices'], $checkboxes['show_value']); $options['show_prices'] = false; $options['show_value'] = false; unset($selects['distribution_metric']['values']['stock_value']); if(isset($checkboxes['show_summary'])) $checkboxes['show_summary']='Fizikai és kitárolható készlet'; }
+@endphp
+<div {{ $attributes->class(['sm:ml-auto' => !$inline]) }} data-pdf-preview x-data="pdfPreview({{ Illuminate\Support\Js::from(['url' => $url, 'options' => $options, 'forceWhen' => $forceWhen, 'inline' => $inline, 'contentBlocks'=>$contentBlocks]) }})" @statistics-distribution-changed.window="distributionChanged($event.detail)">
     @unless($inline)
         <button type="button" x-ref="trigger" @click="show()" class="inline-flex min-h-11 items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium hover:bg-gray-50"><x-icon name="document" class="h-4 w-4" />{{ $buttonLabel }}</button>
     @endunless
@@ -14,8 +17,8 @@
         @endif>
         <div class="flex h-full flex-col">
             <header class="flex shrink-0 flex-wrap items-center justify-end gap-2 border-b border-gray-200 bg-white px-3 py-2">
-                <h3 id="{{ $id }}-title" class="sr-only text-sm font-semibold text-gray-900 lg:not-sr-only lg:flex-1">{{ $title }}</h3>
-                @unless($inline)<button type="button" @click="$refs.dialog.close()" aria-label="Előnézet bezárása" class="order-last rounded-md px-2 py-1 text-xl leading-none text-gray-500 hover:bg-gray-100">×</button>@endunless
+                <h3 id="{{ $id }}-title" class="min-w-0 flex-1 truncate text-sm font-semibold text-gray-900">{{ $title }}@if($contextLabel !== '')<span class="font-normal"> · {{ $contextLabel }}</span>@endif</h3>
+                @unless($inline)<button type="button" @click="$refs.dialog.close()" aria-label="Előnézet bezárása" class="order-last inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-xl leading-none text-gray-500 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-indigo-600">×</button>@endunless
                 <button type="button" x-cloak x-show.immediate="!settingsOpen" x-ref="settingsExpand" @click="toggleSettings()" aria-expanded="false" aria-controls="{{ $id }}-settings" aria-label="PDF testreszabása" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"><span class="sm:hidden">Beállítások</span><span class="hidden sm:inline">PDF testreszabása</span></button>
                 <a role="link" :tabindex="hasContent ? 0 : -1" :href="hasContent ? previewUrl : null" :aria-disabled="!hasContent" @click="if (!hasContent) $event.preventDefault()" href="{{ $url.(str_contains($url, '?') ? '&' : '?').'preview=1' }}" target="_blank" rel="noopener" aria-label="Előnézet külön lapon" title="Előnézet külön lapon – akkor is használható, ha a böngésző nem támogatja a beágyazott PDF-et" class="rounded-md px-2 py-1.5 text-sm text-indigo-600 hover:bg-indigo-50">Külön lapon</a>
                 <a role="link" :tabindex="hasContent ? 0 : -1" :href="hasContent ? downloadUrl : null" :aria-disabled="!hasContent" @click="if (!hasContent) $event.preventDefault()" :class="!hasContent && 'opacity-50'" href="{{ $url }}" aria-label="PDF letöltése" class="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700">Letöltés</a>
@@ -58,7 +61,7 @@
                 <p x-cloak x-show="loading" role="status" class="shrink-0 px-3 py-2 text-sm text-gray-700">PDF-előnézet betöltése…</p>
                 <div x-cloak x-show="error" role="alert" class="shrink-0 space-y-2 bg-amber-50 p-3 text-sm text-amber-900"><p x-text="error"></p><button type="button" @click="loadPreview()" class="rounded border border-amber-700 px-3 py-2 font-semibold">Újrapróbálás</button></div>
                 <template x-if="open && frameUrl">
-                    <iframe :src="frameUrl" @load="loaded($event)" x-on:error="failed()" :aria-busy="loading" title="{{ $title }}" class="min-h-0 w-full flex-1 border-0 bg-white"></iframe>
+                    <iframe x-ref="frame" :src="frameUrl" x-init="$el.dataset.previewRequest = frameRevision" @load="loaded($event)" x-on:error="failed($event)" :aria-busy="loading" title="{{ $title }}" class="min-h-0 w-full flex-1 border-0 bg-white"></iframe>
                 </template>
             </div>
             </div>

@@ -23,6 +23,9 @@ class StockListing
 
     public function __construct(Request $request)
     {
+        $access = \App\Support\BusinessReadAccess::current();
+        $access?->requireLocal();
+        if (filter_var($request->input('warehouse_id'), FILTER_VALIDATE_INT) !== false) $access?->assertWarehouse((int)$request->input('warehouse_id'));
         $data = $request->validate([
             'search' => 'nullable|string|max:200', 'product_id' => 'nullable|integer|exists:products,product_id',
             'warehouse_id' => 'nullable|integer|exists:warehouses,warehouse_id', 'category_id' => 'nullable|integer|exists:categories,category_id',
@@ -43,6 +46,7 @@ class StockListing
             ->join('warehouses as stock_warehouses', 'stock_warehouses.warehouse_id', '=', 'stocks.warehouse_id')
             ->leftJoin('categories as stock_categories', 'stock_categories.category_id', '=', 'stock_products.category_id')
             ->select('stocks.*')->with(['product.category', 'warehouse']);
+        \App\Support\BusinessReadAccess::current()?->local($query, 'stocks.warehouse_id');
         if (!$suggestions && $f['product_id'] !== null) $query->where('stocks.product_id', $f['product_id']);
         if ($f['warehouse_id'] !== null) $query->where('stocks.warehouse_id', $f['warehouse_id']);
         if ($f['category_id'] !== null) $query->whereIn('stock_products.category_id', (new CategoryTree(Category::get(['category_id', 'category_name', 'parent_id'])))->branchIds((int)$f['category_id']));

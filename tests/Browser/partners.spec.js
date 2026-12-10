@@ -27,7 +27,7 @@ async function create(page, name, { type = 'customer', email = '', phone = '' } 
 
 test.beforeEach(async ({ page }) => {
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill('browser@example.test');
+    await page.getByLabel('Email', { exact: true }).fill('business-manager@example.test');
     await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
     await page.getByRole('button', { name: 'Log in', exact: true }).click();
     await expect(page).toHaveURL(/dashboard/);

@@ -1,0 +1,8 @@
+<div data-listing-table x-show="viewMode==='table'" class="relative min-w-0 overflow-x-auto rounded-lg border border-gray-200 bg-white" role="region" aria-label="Készlethiányok táblázata" tabindex="0">
+<table class="w-full table-fixed text-left text-sm text-gray-600"><caption class="sr-only">Készlethiányok, külön helyi és globális hatókörrel</caption><thead class="border-b border-gray-200 bg-gray-50 text-xs"><tr>
+    @foreach(['product'=>['Termék és állapot','product_name'],'warehouse'=>['Raktár','warehouse_name'],'stock'=>['Készlet és minimum','available'],'problem'=>['Hiány','shortage'],'progress'=>['Utánpótlás','incoming']] as $key=>[$label,$sort])@continue($key==='warehouse' && $filters['mode']==='global')<x-listing-sort-heading :field="$sort" :$label :sorts="\App\Queries\StockShortages::SORTS" :$filters data-listing-column="{{ $key }}" x-show="columnVisible('{{ $key }}')" class="break-words px-3 py-3" />@endforeach
+    <x-listing-column-heading actions />
+</tr></thead><tbody class="divide-y divide-gray-100">
+@forelse($rows as $row)<tr data-shortage-row="{{ $row->id }}" class="hover:bg-gray-50">@foreach(['product','warehouse','stock','problem','progress','actions'] as $field)@continue($field==='warehouse' && $filters['mode']==='global')<td data-listing-column="{{ $field }}" x-show="columnVisible('{{ $field }}')" class="break-words {{ $field==='actions'?'px-0.5':'px-3' }} py-3 align-top">@include('stock.shortage-field',['variant'=>'table'])</td>@endforeach</tr>@empty<tr><td :colspan="visibleColumnCount()" colspan="{{ count(\App\Support\ListingColumns::forRoute('stock.shortages')) }}" class="p-5 text-sm">Nincs a feltételeknek megfelelő készletprobléma.</td></tr>@endforelse
+</tbody></table>
+</div>

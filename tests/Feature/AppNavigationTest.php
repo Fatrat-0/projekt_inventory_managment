@@ -18,7 +18,7 @@ class AppNavigationTest extends TestCase
         return new \DOMXPath($document);
     }
 
-    public static function roles(): array { return [['admin', 10], ['manager', 8], ['worker', 6]]; }
+    public static function roles(): array { return [['admin', 10], ['manager', 7], ['worker', 5]]; }
 
     #[DataProvider('roles')]
     public function test_navigation_only_links_to_pages_the_role_can_open(string $role, int $count): void
@@ -38,7 +38,7 @@ class AppNavigationTest extends TestCase
             }
         }
         if ($role === 'worker') {
-            foreach (['categories', 'warehouses', 'users'] as $path) {
+            foreach (['warehouses', 'users'] as $path) {
                 $this->assertCount(0, $xpath->query("//nav[@aria-label='Főmenü']//a[@href='".route($path.'.index')."']"));
                 $this->get('/'.$path)->assertForbidden();
             }
@@ -56,7 +56,13 @@ class AppNavigationTest extends TestCase
             ['/categories/statistics', 'categories.index', 'Statisztika'],
             ['/warehouses/create', 'warehouses.index', 'Új raktár'],
             ['/partners/create', 'partners.index', 'Új partner'],
+            ['/users/access-overview','users.index','Hozzáférések'],
+            ['/partners/statistics', 'partners.index', 'Statisztika'],
+            ['/products/statistics', 'products.index', 'Statisztika'],
+            ['/products/abc', 'products.index', 'ABC-elemzés'],
             ['/stock', 'stock.index', 'Készlet'],
+            ['/stock/statistics', 'stock.index', 'Statisztika'],
+            ['/stock/shortages', 'stock.index', 'Készlethiányok'],
             ['/movements/create', 'movements.index', 'Új készletmozgás'],
             ['/quality-returns', 'movements.index', 'Visszáru-minősítés'],
             ['/raktari-feladatok/kitarolas', 'warehouse-tasks.index', 'Kitárolás'],
@@ -86,7 +92,7 @@ class AppNavigationTest extends TestCase
         $topbarNavigation = "//header[@data-app-topbar]//nav";
         $transferModule = $active === 'transfer-intent-pages.index';
         $categoryModule = $active === 'categories.index';
-        $hasTopbarNavigation = $transferModule || $categoryModule || $active === 'warehouse-tasks.index'
+        $hasTopbarNavigation = $transferModule || $categoryModule || $active === 'stock.index' || $active === 'products.index' || $active === 'partners.index' || $active === 'users.index' || $active === 'warehouse-tasks.index'
             || in_array($path, ['/quality-returns', '/movements/create'], true);
         $this->assertCount($hasTopbarNavigation ? 1 : 0, $xpath->query($topbarNavigation));
         if ($transferModule) {
@@ -119,7 +125,7 @@ class AppNavigationTest extends TestCase
         $home = route('warehouse-tasks.index');
         $this->get($home)->assertRedirect(route('login'));
         $desktop = "//nav[@aria-label='Főmenü']";
-        $tabs = "//header[@data-app-topbar]//nav[@data-warehouse-task-tabs]//a";
+        $tabs = "//header[@data-app-topbar]//*[@data-warehouse-task-tabs]//a";
         $menuEntry = $desktop."//a[@href='".$home."']";
 
         foreach ([

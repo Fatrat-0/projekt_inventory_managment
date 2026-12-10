@@ -20,9 +20,10 @@ class StockStatisticsCharts
             'empty' => $known ? 'Nincs fizikai készlet.' : 'A tárolási bontás nem állapítható meg. Ellenőrizd az eltérő készletadatokat.'];
     }
 
-    public static function bars(array $items): array
+    public static function bars(array $items, array $metrics = ['physical','available','stock_value']): array
     {
-        foreach (['physical','available','stock_value'] as $metric) {
+        if (BusinessReadAccess::current() && !BusinessReadAccess::current()->values()) $metrics = array_values(array_diff($metrics, ['stock_value']));
+        foreach ($metrics as $metric) {
             $known = !collect($items)->contains(fn ($item) => $item['metrics'][$metric] === null);
             $maximum = BigDecimal::zero();
             foreach ($items as $item) if ($item['metrics'][$metric] !== null) $maximum = $maximum->isGreaterThan($item['metrics'][$metric]) ? $maximum : BigDecimal::of($item['metrics'][$metric]);

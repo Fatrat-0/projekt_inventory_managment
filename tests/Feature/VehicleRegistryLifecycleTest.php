@@ -107,7 +107,9 @@ class VehicleRegistryLifecycleTest extends TestCase
         ])->assertCreated()->json('shipment.id');
         $new = Shipment::findOrFail($newId);
 
-        $this->actingAs($supervisor)->patchJson($vehicleUrl, $this->command($vehicle->version) + [
+        $worker = User::factory()->create(['role'=>'worker']);
+        $worker->addWarehouseMembership($draft->origin_warehouse_id,['supervisor']);
+        $this->actingAs($worker)->patchJson($vehicleUrl, $this->command($vehicle->version) + [
             'active' => false, 'inactivation_reason' => 'Jogosulatlan kérés',
         ])->assertForbidden();
 
@@ -115,7 +117,7 @@ class VehicleRegistryLifecycleTest extends TestCase
             'active' => false, 'inactivation_reason' => 'Szervizben',
         ])->assertOk();
         $this->getJson($catalog)->assertOk()->assertJsonFragment(['id' => $vehicle->id, 'active' => false]);
-        $visibleIds = collect($this->actingAs($supervisor)->getJson($catalog)->assertOk()->json('data'))->pluck('id');
+        $visibleIds = collect($this->actingAs($supervisor)->getJson($catalog.'?active_only=1')->assertOk()->json('data'))->pluck('id');
         $this->assertFalse($visibleIds->containsStrict($vehicle->id));
         $this->getJson($readiness)->assertOk()->assertJsonPath('vehicle.id', $vehicle->id)->assertJsonPath('vehicle.active', false)
             ->assertJsonPath('can_dispatch', false)->assertJsonFragment(['code' => 'vehicle_inactive']);

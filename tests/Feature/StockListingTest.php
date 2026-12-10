@@ -31,6 +31,7 @@ class StockListingTest extends TestCase
         $other = Category::create(['category_name' => 'Más']);
         $this->budapest = Warehouse::create(['warehouse_name' => 'Budapest központ', 'location' => 'Raktár utca']);
         $this->gyor = Warehouse::create(['warehouse_name' => 'Győr telephely', 'location' => 'Ipari park']);
+        foreach ([$this->budapest, $this->gyor] as $warehouse) $this->actor->addWarehouseMembership($warehouse->getKey(), ['requester']);
         $alpha = $this->product('Alpha', 'SKU-100%_!', $this->root);
         $this->rows = [
             $this->stock($alpha, $this->budapest, 10, 4, 8),
@@ -168,6 +169,11 @@ class StockListingTest extends TestCase
     #[DataProvider('invalidFilters')]
     public function test_invalid_filters_return_json_errors_and_html_recovers_once(string $key, mixed $value): void
     {
+        if($key==='warehouse_id' && !is_array($value)) {
+            $this->getJson(route('stock.index',[$key=>$value]))->assertNotFound();
+            $this->get(route('stock.index',[$key=>$value]))->assertNotFound();
+            return;
+        }
         $this->getJson(route('stock.index', [$key => $value]))->assertUnprocessable()->assertJsonValidationErrors($key);
         $this->get(route('stock.index', [$key => $value]))->assertRedirect(route('stock.index'))->assertSessionHasErrors('filters');
         $this->get('/stock')->assertOk()->assertSee('A készletszűrők már nem érvényesek.');
@@ -232,12 +238,13 @@ class StockListingTest extends TestCase
         $html = $this->get('/stock?edit_minimum='.$this->rows[0]->id)->assertOk()->getContent();
         $this->assertStringNotContainsString('Helyi minimum módosítása', $html);
         $this->assertStringNotContainsString('name="expected_minimum"', $html);
-        $this->assertStringContainsString('Termék szerkesztése', $html);
+        $this->assertStringNotContainsString('Termék szerkesztése', $html);
     }
 
     public function test_minimum_editor_has_a_server_rendered_fallback_without_modifying_stock(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'manager']));
+        auth()->user()->addWarehouseMembership((int)$this->rows[0]->warehouse_id, ['supervisor']);
         $before = Stock::get()->toArray();
         $html = $this->get('/stock?edit_minimum='.$this->rows[0]->id)->assertOk()->getContent();
         $document = new \DOMDocument; @$document->loadHTML('<?xml encoding="UTF-8">'.$html); $xpath = new \DOMXPath($document);

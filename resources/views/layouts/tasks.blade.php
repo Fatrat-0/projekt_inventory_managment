@@ -1,6 +1,6 @@
 @if($appTasks)
     <div x-data="rowActions" @resize.window="position()" @scroll.window.capture="position()">
-        <button type="button" x-ref="trigger" popovertarget="app-tasks-menu" @click="$dispatch('app-topbar-menu')" @keydown.arrow-down.prevent="keyboardOpen()" @keydown.arrow-up.prevent="keyboardOpen(true)" aria-haspopup="menu" :aria-expanded="open" aria-controls="app-tasks-menu" aria-label="Nyitott feladatok, {{ $appTasks['total'] }} tétel" title="Nyitott feladatok" class="relative inline-flex h-11 w-11 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-indigo-500">
+        <button type="button" data-topbar-tasks x-ref="trigger" popovertarget="app-tasks-menu" @click="$dispatch('app-topbar-menu')" @keydown.arrow-down.prevent="keyboardOpen()" @keydown.arrow-up.prevent="keyboardOpen(true)" aria-haspopup="menu" :aria-expanded="open" aria-controls="app-tasks-menu" aria-label="Nyitott feladatok, {{ $appTasks['total'] }} tétel" title="Nyitott feladatok" class="relative inline-flex h-11 w-11 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-indigo-500">
             <x-icon name="tasks" class="h-5 w-5" />
             @if($appTasks['total'] > 0)<span aria-hidden="true" class="absolute right-0 top-0 rounded-full bg-indigo-600 px-1 text-[10px] font-semibold text-white">{{ $appTasks['total'] > 99 ? '99+' : $appTasks['total'] }}</span>@endif
         </button>

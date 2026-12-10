@@ -40,7 +40,7 @@ class StockController extends Controller
         $tree = new CategoryTree($categories);
         return response()->view('stock.index', [
             'stocks' => $stocks, 'filters' => $filters, 'summary' => $listing->summary(), 'filterLabels' => $listing->labels(),
-            'warehouses' => Warehouse::orderBy('warehouse_name')->orderBy('warehouse_id')->get(),
+            'warehouses' => (\App\Support\BusinessReadAccess::current()?->warehouses() ?? Warehouse::orderBy('warehouse_name')->orderBy('warehouse_id'))->get(),
             'categoryOptions' => $categories->map(fn ($category) => ['id' => $category->category_id, 'label' => $tree->path($category->category_id)]),
             'listContext' => StockListContext::encode($filters + ['page' => $stocks->currentPage()]),
         ])->header('Cache-Control', 'no-store, private');

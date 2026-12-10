@@ -18,7 +18,7 @@
                 'cargo' => route('shipment-plans.cargo.show', $shipment),
                 'cargoItem' => route('shipment-plans.cargo.items.update', ['shipment' => $shipment, 'assignment' => '__assignment__']),
                 'dispatch' => route('shipment-plans.dispatch.show', $shipment),
-                'vehicles' => route('shipment-plans.vehicles.index'),
+                'vehicles' => route('shipment-plans.vehicles.index', ['active_only'=>1]),
                 'vehicle' => route('shipment-plans.vehicle.update', $shipment),
                 'intent' => route('transfer-intent-pages.show', ['transferIntent' => '__intent__']),
                 'task' => route('warehouse-picking-pages.show', ['transferIntent' => '__intent__']),

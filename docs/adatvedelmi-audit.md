@@ -1,5 +1,11 @@
 # Adatvédelmi és hozzáférésbiztonsági audit
 
+> Aktuális kiegészítés (2026. december 6.): [9/D.4.8/C – raktárvezetői és katalógus-jogosultságok](jogosultsagi-rendszer-vezeto-es-katalogus.md). A korábbi szakaszok tesztszámai történeti adatok.
+
+
+> 9/D.4.8/B: az alábbi korábbi fejlesztési beszámolók szerepkörös állításai történeti állapotot rögzítenek. A készletfogalmak és könyvelési szabályok változatlanok. A jelenlegi rekord- és mezőhatókör elsődleges leírása az [olvasási jogosultságok dokumentációja](jogosultsagi-rendszer-olvasasi-jogok.md).
+
+
 Ez a 9/A.3 forráskód- és tesztalapú műszaki auditja. Kiinduló állapot a `feature/felhasznaloi-hozzaferes-biztonsag` ág `a48709b` HEAD-je és a munkakönyvtárban lévő 9/A módosítások. A kérések izolált tesztadatbázisokon, fiktív szereplőkkel futnak. Az éles hálózat, szolgáltatói szerződések, naplógyűjtők és mentések tényleges működését az üzemeltető ellenőrzi.
 
 ## Követelmények és felelősségek
@@ -144,3 +150,20 @@ A vizsgált változtatásokhoz nincs új migráció. A szélesebb globális part
 A több fázist érintő fájloknál a commitokhoz funkció szerint érdemes kiválasztani a változtatásokat. Minden csoporthoz kerüljön a hozzá tartozó validáció és teszt.
 
 [Adatkezelési tájékoztató-tervezet](adatkezelesi-tajekoztato-tervezet.md) · [Üzemeltetési ellenőrzőlista](adatvedelmi-uzemeltetesi-ellenorzolista.md)
+
+## 9/D.4 – Adminisztratív olvasási áttekintés
+
+Az új adminoldal csak csoportosított hozzáférési számokat és raktári lefúrást ad. Nem vezet be személyes teljesítményfigyelést, bejelentkezési értékelést, technikai munkamenetadat-megjelenítést vagy exportot. A tagsági megőrzés és audit szabályai nem változtak. A [hozzáférési áttekintés dokumentuma](hozzaferesi-attekintes.md) rögzíti a szerveroldali ellenőrzéseket és teszteket; ez nem helyettesíti a szervezeti adatkezelési döntéseket, és nem teljes GDPR-megfelelőségi állítás.
+
+## Aktuális adathatókör – 9/D.4.8/B
+
+A korábbi fejlesztési beszámolók szerepkör- és tesztadatai a készítéskori állapotot mutatják. A jelenlegi olvasási szabályok elsődleges leírása az [olvasási jogosultságok](jogosultsagi-rendszer-olvasasi-jogok.md). Worker számára nincs ár, érték vagy ABC. A közös operatív listák helyi tagságra, a részletes termék-/kategóriaelemzések worker esetén helyi supervise raktárakra szűrtek. A manager külön hálózati összesítést választhat, idegen raktári lefúrás nélkül. Partnerforgalom csak admin vagy helyi tagsággal rendelkező manager számára érhető el. A meglévő PDF ugyanazt a rekord- és mezőhatókört követi, mint a képernyő. A mennyiségi és könyvelési igazságforrások nem változtak.
+
+
+## 9/D.4.8/C – Aktuális jogosultsági kiegészítés
+
+A `WarehouseCoworkerController` külön, raktárra szűrt DTO-t ad: név, globális/helyi szerepleírás, használhatóság és ténylegesen használható képességek. Nincs más személy e-mailje, telefonszáma, fiókazonosítója, jelszótechnikai állapota, idegen tagsága vagy története. Admin vagy manager + helyi supervise olvashatja; worker nem.
+
+A közös `RoleHelpController` nem kérdez le globális fiókszámlálókat, és nem ad adminisztratív névsort vagy lefúrási kontextust. A saját összegzés kizárólag az aktuális fiók kanonikus tagságaira épül. A globális manager flottajoga nem nyitja meg az idegen fuvaradatokat. Az új oldalak a B szakasz friss hozzáférési, no-store- és visszatöltési védelmét használják. A C teszteredmény nem jogi megfelelőségi tanúsítás.
+
+Részletes szabályok és futási bizonyíték: [C jelentés](jogosultsagi-rendszer-vezeto-es-katalogus.md).

@@ -5,6 +5,7 @@
             <a href="{{ $createUrl }}" class="inline-flex min-h-11 items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">+ Új mozgás</a>
             @include('movements.pdf-options')
         </x-listing-heading>
+        @if(($filters['partner_analysis']??null)==='1')<p role="status" class="rounded-lg border border-indigo-100 bg-indigo-50 p-3 text-xs text-indigo-900">Partnerstatisztikai hatókör: csak jogosult raktárak külső és visszárumozgásai, Budapest szerinti időszakkal. A partnerkapcsolatot a visszáru eredeti mozgása is igazolhatja.</p><input type="hidden" form="movement-filters" name="partner_analysis" value="1">@if(!empty($filters['category_id']))<input type="hidden" form="movement-filters" name="category_id" value="{{ $filters['category_id'] }}">@endif @endif
         <x-operation-feedback />
             <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-600">
                 <span>A szűrt találatok összesen:</span>

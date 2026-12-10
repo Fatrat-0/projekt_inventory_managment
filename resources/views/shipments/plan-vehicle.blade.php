@@ -2,7 +2,7 @@
          class="{{ $panel }} [overflow-wrap:anywhere]" aria-labelledby="plan-vehicle-title" data-plan-vehicle>
     <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 id="plan-vehicle-title" class="text-base font-semibold text-gray-900">Jármű</h2>
-        @if (auth()->user()->role === 'admin')
+        @if ($readAccess?->values())
             <a href="{{ route('vehicle-pages.index') }}" class="{{ $link }}">Járműtörzs kezelése</a>
         @endif
     </div>

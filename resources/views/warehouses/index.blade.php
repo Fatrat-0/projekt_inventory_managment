@@ -1,7 +1,7 @@
 <x-warehouse-layout :$context>
     <div class="app-page space-y-4 py-4" data-standard-list data-listing-page="warehouses" x-data="listingView('warehouses')" :data-listing-view="viewMode" @resize.window.debounce.100ms="updateDefaultView(); closeMenus(true)">
         <x-listing-heading title="Raktárak" :rows="$warehouses">
-            <a href="{{ route('warehouses.create', ['context' => $context]) }}" class="inline-flex min-h-11 items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500">+ Új raktár</a>
+            @can('manage-master-data')<a href="{{ route('warehouses.create', ['context' => $context]) }}" class="inline-flex min-h-11 items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500">+ Új raktár</a>@endcan
         </x-listing-heading>
         <x-operation-feedback />
         <form id="warehouse-filters" method="GET" action="{{ route('warehouses.index') }}">

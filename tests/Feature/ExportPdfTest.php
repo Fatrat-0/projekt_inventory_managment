@@ -15,6 +15,35 @@ class ExportPdfTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_legacy_waybill_statuses_use_glyphs_supported_by_the_actual_pdf_fonts(): void
+    {
+        $unsupported=[];$maps=[];
+        $this->app->resolving('dompdf',function($dompdf)use(&$unsupported,&$maps){
+            $dompdf->setCallbacks([['event'=>'end_frame','f'=>function($frame)use(&$unsupported,&$maps){
+                if(!$frame instanceof \Dompdf\FrameDecorator\Text)return;
+                $font=$frame->get_style()->font_family;
+                if(!isset($maps[$font])){
+                    $file=$font.'.ttf';$this->assertFileExists($file);
+                    $parsed=\FontLib\Font::load($file);$parsed->parse();$maps[$font]=$parsed->getUnicodeCharMap();$parsed->close();
+                }
+                foreach(mb_str_split($frame->get_text()) as $char){
+                    if(trim($char)==='')continue;
+                    if(empty($maps[$font][mb_ord($char)]))$unsupported[]=sprintf('U+%04X',mb_ord($char));
+                }
+            }]]);
+        });
+        $this->actingAs($actor=User::factory()->create(['role'=>'admin']));
+        $category=Category::create(['category_name'=>'Nyomtatható kategória']);
+        $product=Product::create(['category_id'=>$category->getKey(),'product_name'=>'Árvíztűrő termék','sku'=>'GLYPH-CHECK','price'=>100]);
+        $from=Warehouse::create(['warehouse_name'=>'Forrásraktár']);$to=Warehouse::create(['warehouse_name'=>'Célraktár']);
+        foreach(['pending','completed','cancelled'] as $status){
+            $transfer=InventoryTransfer::create(['product_id'=>$product->getKey(),'from_warehouse_id'=>$from->getKey(),'to_warehouse_id'=>$to->getKey(),'quantity'=>1,'user_id'=>$actor->id,'status'=>$status]);
+            $response=$this->get(route('export.transfer',$transfer))->assertOk()->assertHeader('content-type','application/pdf');
+            $this->assertStringStartsWith('%PDF-',$response->getContent());
+        }
+        $this->assertSame([],array_values(array_unique($unsupported)),'A valódi PDF-renderelésben nem támogatott karakter szerepel.');
+    }
+
     public function test_guest_cannot_access_pdf_exports(): void
     {
         $this->get(route('export.inventory'))->assertRedirect('/login');
@@ -24,7 +53,7 @@ class ExportPdfTest extends TestCase
     public function test_authenticated_user_can_download_and_preview_inventory_pdf(): void
     {
         $user = User::factory()->create([
-            'role' => 'worker',
+            'role' => 'admin',
         ]);
 
         // 1. Normál PDF letöltés
@@ -100,7 +129,7 @@ class ExportPdfTest extends TestCase
     public function test_authenticated_user_can_download_and_preview_movements_pdf(): void
     {
         $user = User::factory()->create([
-            'role' => 'worker',
+            'role' => 'admin',
         ]);
 
         // 1. Teljes forgalmi napló letöltése

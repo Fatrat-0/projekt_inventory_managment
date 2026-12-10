@@ -15,9 +15,10 @@ final class ListingText
         return mb_strtolower(strtr($text, self::HUNGARIAN));
     }
 
-    public static function contains(Builder $query, string $column, string $word, string $boolean = 'and'): Builder
+    public static function contains(Builder|\Illuminate\Database\Query\Builder $query, string $column, string $word, string $boolean = 'and'): Builder|\Illuminate\Database\Query\Builder
     {
-        $field = $query->getQuery()->getGrammar()->wrap($column);
+        $base = $query instanceof Builder ? $query->getQuery() : $query;
+        $field = $base->getGrammar()->wrap($column);
         // MySQL uses the database collation. Normalize the same Hungarian characters on SQLite.
         if ($query->getConnection()->getDriverName() === 'sqlite') {
             foreach (self::HUNGARIAN as $from => $to) {

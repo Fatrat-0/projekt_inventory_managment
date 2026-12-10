@@ -11,7 +11,7 @@
     }
     $value = fn ($key) => is_scalar(old($key, $initial[$key] ?? '')) ? old($key, $initial[$key] ?? '') : '';
 @endphp
-<x-app-layout>
+<x-product-layout :context="$context ?? ''">
     <div class="mx-auto min-w-0 max-w-4xl space-y-4 px-4 py-4 sm:px-6 [overflow-wrap:anywhere]">
         <a href="{{ $returnUrl }}" class="inline-flex min-h-10 items-center text-sm font-medium text-indigo-700 hover:underline">← Termékek</a>
         <x-page-toolbar :title="$product ? 'Termék szerkesztése' : 'Új termék'" :description="$product ? $product->product_name.' · '.$product->sku : 'A termék alapadatai és opcionális csomagolása.'" />
@@ -81,4 +81,4 @@
             <x-form-actions :cancel-url="$returnUrl" :label="$product ? 'Módosítások mentése' : 'Termék létrehozása'" />
         </form>
     </div>
-</x-app-layout>
+</x-product-layout>

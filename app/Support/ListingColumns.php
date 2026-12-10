@@ -6,7 +6,24 @@ class ListingColumns
 {
     public static function forRoute(?string $route): array
     {
-        $columns = match ($route === 'categories.statistics' || (str_starts_with($route ?? '', 'warehouses.') && substr_count($route, '.') === 2) ? $route : explode('.', $route ?? '')[0]) {
+        $columns = match (in_array($route, ['categories.statistics','stock.shortages','products.abc','products.statistics','partners.statistics','users.access-overview'], true) || (str_starts_with($route ?? '', 'warehouses.') && substr_count($route, '.') === 2) ? $route : explode('.', $route ?? '')[0]) {
+            'users.access-overview'=>[
+                'name'=>['Raktár',true],
+                'active_members'=>['Aktív helyi munkatársak',false,true],
+                'supervise'=>['Használható helyi felügyelők',false,true],
+                'status'=>['Hozzáférési állapot',true], 'details'=>['Részletek',true],
+                'members'=>['Helyi munkatársak részletesen',false,false,['active_members'=>'Aktív tagok','inactive_members'=>'Inaktív fiókok tagságai'],true],
+                'usable_members'=>['Használható helyi hozzáférések',false,false],
+                'permissions'=>['Műveleti jogosultságok',false,false,['supervise'=>'Felügyelet','request'=>'Igénylés','pick'=>'Kitárolás','receive'=>'Átvétel','operate'=>'Belső áthelyezés'],true],
+                'inactive_members'=>['Inaktív fiókok tagságai',false,false],
+                'request'=>['Igénylési jogosultság',false,false],
+                'pick'=>['Kitárolási jogosultság',false,false], 'receive'=>['Átvételi jogosultság',false,false],
+                'operate'=>['Belső áthelyezési jogosultság',false,false],
+                'actions'=>['Fiókok',false,false]],
+            'partners.statistics' => ['identity'=>['Partner',true],'type'=>'Jelenlegi típus','external_in'=>'Külső bevételezés','external_out'=>'Külső kiadás','return_in'=>'Bejövő visszáru','return_out'=>'Kimenő visszáru','movement_count'=>'Könyvelési sorok','product_count'=>'Termékfajták','latest'=>'Utolsó mozgás (Budapest)','actions'=>['Kapcsolódó napló',false,false]],
+            'products.statistics' => ['identity'=>['Termék és cikkszám',true], 'category'=>'Kategória', 'quantity'=>'Fizikai készlet', 'available'=>'Kitárolható készlet', 'value'=>'Fizikai készletérték','external_in'=>'Időszaki külső bevételezés','external_out'=>'Időszaki külső kiadás','status'=>['Készlet és aktivitás',true],'price'=>['Egységár',false,false]],
+            'products.abc' => ['identity'=>['Termék és cikkszám',true], 'category'=>'Kategória','quantity'=>'Elemzett mennyiség','price'=>'Egységár','value'=>'Elemzési érték','shares'=>'Értékarányok','class'=>['ABC-osztály',true]],
+            'stock.shortages' => ['product' => ['Termék és állapot', true], 'warehouse' => 'Raktár', 'stock' => ['Készlet és minimum', false, true, ['available'=>'Kitárolható', 'minimum'=>'Minimum']], 'problem' => ['Hiány', true], 'progress' => 'Utánpótlás', 'actions'=>['Műveletek',true]],
             'categories.statistics' => ['category_name' => ['Kategória', true], 'products_count' => 'Termékfajták',
                 'stock' => ['Készlet', false, true, ['available' => 'Kitárolható', 'physical' => 'Fizikai']],
                 'stock_value' => 'Fizikai készletérték', 'aggregate_min_stock' => ['Kategóriaág minimuma', false],
@@ -76,6 +93,17 @@ class ListingColumns
             default => [],
         };
 
+        if ($route === 'products.abc') $columns['quantity']=request()->query('basis')==='issue'?'Időszaki külső kiadás':'Fizikai készlet';
+
+        if ($route === 'stock.shortages' && request()->query('mode') === 'global') unset($columns['warehouse']);
+
+        if ($access = BusinessReadAccess::current()) {
+            if (!$access->values() && $route === 'categories.index') unset($columns['minimums']);
+            if (!$access->values()) foreach (['price','value','stock_value','shares','class'] as $key) unset($columns[$key]);
+            if (!$access->contacts() && str_starts_with($route ?? '', 'partners.')) foreach (['email','phone'] as $key) unset($columns[$key]);
+            if ($route === 'categories.statistics' && !$access->admin() && !request()->attributes->get('business-read-network')) unset($columns['aggregate_min_stock'],$columns['status']);
+            if (!$access->hasLocal() && str_starts_with($route ?? '', 'products.')) unset($columns['stock']);
+        }
         return collect($columns)->map(fn ($definition, $key) => [
             'key' => $key,
             'label' => is_array($definition) ? $definition[0] : $definition,
@@ -84,6 +112,7 @@ class ListingColumns
             'numeric' => str_ends_with($key, '_quantity') || str_ends_with($key, '_count') || in_array($key, ['quantity', 'quantities', 'position', 'capacity', 'weight'], true),
             'badge' => in_array($key, ['status', 'priority', 'stock_progress', 'transport_progress'], true),
             'fields' => is_array($definition) ? ($definition[3] ?? null) : null,
+            'standaloneFields' => is_array($definition) && ($definition[4] ?? false),
             'help' => is_array($definition) && array_key_exists('help', $definition) ? $definition['help'] : InventoryHelp::column($route, $key),
         ])->values()->all();
     }

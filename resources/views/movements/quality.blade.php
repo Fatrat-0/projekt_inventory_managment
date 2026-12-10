@@ -7,7 +7,7 @@
             <p class="mt-1 text-gray-600">Ez a korábbi visszáru szabad készletként került bevételezésre; utólag nem helyeztük elkülönítésbe.</p>
         @endif
     </div>
-    @if($qualityRemaining > 0)
+    @if($qualityRemaining > 0 && auth()->user()->can('quality-stock', (int)$movement->warehouse_id))
         <p class="rounded-md bg-amber-50 p-3 text-amber-900">Az elkülönített áru nem adható ki. Felszabadításkor kiadhatóvá válik; selejtezéskor a fizikai készletből is levonjuk. A rögzített minősítés nem szerkeszthető.</p>
         <form method="POST" action="{{ route('movements.quality.store', $movement) }}" class="space-y-4"
             x-data="{ submitting: false }" @submit="if (submitting) { $event.preventDefault() } else { submitting = true }" @pageshow.window="if ($event.persisted) submitting = false">

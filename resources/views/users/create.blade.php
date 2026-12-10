@@ -1,4 +1,4 @@
-<x-app-layout>
+<x-user-layout :$context>
     @php
         $editing = $user->exists;
         $saved = $user->warehouseMemberships->map(fn ($membership) => [
@@ -9,11 +9,14 @@
             ->map(fn ($row) => ['warehouse_id' => (string) $row['warehouse_id'], 'roles' => collect($row['roles'] ?? [])
                 ->filter(fn ($role) => is_string($role) && isset(\App\Models\WarehouseMembership::ROLES[$role]))->unique()->values()->all()])->values()->all();
         $choices = $warehouses->map(fn ($warehouse) => ['value' => (string) $warehouse->getKey(), 'name' => $warehouse->warehouse_name, 'label' => $warehouse->warehouse_name])->all();
+        if($assignmentWarehouse && $user->role!=='admin' && !old('memberships_submitted') && !collect($draft)->contains('warehouse_id',(string)$assignmentWarehouse->getKey())) {
+            $draft[]=['warehouse_id'=>(string)$assignmentWarehouse->getKey(),'roles'=>[]];
+        }
         $roles = \App\Models\User::ROLES;
         $localRoles = \App\Models\WarehouseMembership::ROLES;
         $defaultDelivery = $mailAvailable ? 'link' : 'temporary';
         $passwordPolicy = \Illuminate\Validation\Rules\Password::defaults()->appliedRules();
-        $returnUrl = $editing ? route('users.show', ['user' => $user, 'context' => $context ?: null]) : route('users.index');
+        $returnUrl = $editing ? route('users.show', ['user' => $user, 'context' => $context ?: null]) : \App\Support\ListingReturnContext::url('users.index',$context);
         $state = [
             'accountName' => is_string(old('name', $user->name)) ? old('name', $user->name) : '',
             'email' => is_string(old('email', $user->email)) ? old('email', $user->email) : '',
@@ -32,7 +35,7 @@
         <form x-data="userForm(@js($state))" method="POST" action="{{ $editing ? route('users.update', $user) : route('users.store') }}"
             class="space-y-5 rounded-lg border border-gray-200 bg-white p-4 sm:p-6" @submit="confirm($event)" @pageshow.window="restore($event, $el)">
             @csrf
-            @if($editing)<input type="hidden" name="context" value="{{ $context }}">@endif
+            <input type="hidden" name="context" value="{{ $context }}">
             @if($editing)
                 @method('PATCH')
                 <x-edit-conflict :record="$user" :reload-url="route('users.edit', ['user' => $user, 'context' => $context ?: null])"
@@ -45,13 +48,7 @@
                 <div class="grid gap-3 sm:grid-cols-2">
                     <div class="min-w-0"><x-input-label for="account-name" value="Teljes név" /><x-text-input id="account-name" name="name" :value="$state['accountName']" x-model="accountName" maxlength="255" required class="mt-1 w-full" /><x-input-error :messages="$errors->get('name')" /></div>
                     <div class="min-w-0"><x-input-label for="account-email" value="E-mail-cím" /><x-text-input id="account-email" type="email" name="email" :value="$state['email']" x-model="email" maxlength="255" required class="mt-1 w-full" /><x-input-error :messages="$errors->get('email')" /></div>
-                    <div class="min-w-0">
-                        <x-input-label for="account-role" value="Globális szerepkör" />
-                        <select id="account-role" name="role" x-model="role" aria-describedby="account-role-help" class="mt-1 w-full rounded-md border-gray-300 text-sm">
-                            @foreach($roles as $value => $label)<option value="{{ $value }}" @selected($state['role'] === $value)>{{ $label }}</option>@endforeach
-                        </select>
-                        <x-input-error :messages="$errors->get('role')" />
-                    </div>
+
                 </div>
                 @if($editing)
                     <div x-show="emailEdited" class="max-w-sm">
@@ -61,16 +58,29 @@
                         <x-input-error :messages="$errors->get('current_password')" />
                     </div>
                 @endif
+
+            </fieldset>
+            <fieldset class="space-y-3 border-t border-gray-100 pt-4">
+                <legend class="font-semibold">Globális szerepkör</legend>
+                    <div class="min-w-0">
+                        <x-input-label for="account-role" value="Globális szerepkör" />
+                        <select id="account-role" name="role" x-model="role" aria-describedby="account-role-help" class="mt-1 w-full rounded-md border-gray-300 text-sm">
+                            @foreach($roles as $value => $label)<option value="{{ $value }}" @selected($state['role'] === $value)>{{ $label }}</option>@endforeach
+                        </select>
+                        <x-input-error :messages="$errors->get('role')" />
+                    </div>
                 <p id="account-role-help" class="text-sm text-gray-600" aria-live="polite" x-text="roleHelp[role]">{{ \App\Models\User::ROLE_DESCRIPTIONS[$state['role']] ?? '' }}</p>
                 @if($lastUsableAdmin)
                     <p class="text-sm text-gray-700">Ez az utolsó használható adminisztrátori fiók. A szerepkör akkor módosítható, ha egy másik aktív adminisztrátor már beállította saját jelszavát.</p>
                 @endif
+                <a data-user-role-help-link href="{{ route('users.roles',array_filter(['context'=>$context])) }}" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center gap-1 text-sm text-indigo-700 underline">Szerepkörök és részletes szabályok (új lapon) <x-icon name="shield" class="h-4 w-4" /></a>
             </fieldset>
             <fieldset id="raktari-tagsagok" class="space-y-3 border-t border-gray-100 pt-4">
                 <legend class="font-semibold">Raktári tagságok</legend>
+                @if($assignmentWarehouse)<p data-assignment-target class="rounded-md bg-indigo-50 p-3 text-sm text-indigo-900">Hozzárendelési raktár: <strong>{{ $assignmentWarehouse->warehouse_name }}</strong>. Válassz helyi szerepkört, majd ellenőrizd és mentsd a módosítást. A megnyitás még nem ad jogosultságot.</p>@endif
                 <input name="memberships_submitted" type="hidden" value="1">
                 <p x-show="role === 'admin'" x-cloak class="text-sm text-gray-700">Az adminisztrátor minden raktárat elér. A megtartott tagságok lefokozáskor ismét meghatározzák a helyi hozzáférést.</p>
-                <p x-show="role !== 'admin' && !memberships.length" x-cloak class="text-sm text-gray-600">Tagság nélkül a fiók elérheti a szerepköréhez tartozó közös nézeteket. A helyi raktári műveletekhez rendelj hozzá raktárat és szerepkört.</p>
+                <p x-show="role !== 'admin' && !memberships.length" x-cloak class="text-sm text-gray-600">Tagság nélkül is elérhetők a globális szerepkör közös nézetei; ez nem teljes raktári jogosultság. A helyi raktári műveletekhez megfelelő tagság és helyi szerepkör szükséges.</p>
                 <div x-show="role !== 'admin'" class="max-w-sm" @warehouse-selected.stop="add($event.detail.value)">
                     <x-input-label for="account-warehouse-picker" value="Raktár hozzáadása" />
                     <x-autocomplete-picker :items="$choices" id="account-warehouse-picker" :name="null" event-name="warehouse-selected" model-value="warehouseSelection" available-values="availableWarehouses" placeholder="Keresés raktárnév alapján…" />
@@ -144,6 +154,13 @@
                     </div>
                 </fieldset>
             @endunless
+            @if($editing)
+                <fieldset class="space-y-2 border-t border-gray-100 pt-4">
+                    <legend class="font-semibold">Jelszókezelés</legend>
+                    <p class="text-sm text-gray-600">{{ $user->password_change_required ? 'A fiók saját jelszó beállítására vár.' : 'A fiók első jelszóbeállítása befejeződött.' }} A fiókszerkesztés nem módosítja a jelszót.</p>
+                    <p class="text-xs text-gray-600">A jelszóbeállító link a felhasználói adatlap műveleti menüjéből küldhető, ha a környezetben elérhető a kézbesítő levelező.</p>
+                </fieldset>
+            @endif
             <div class="flex flex-wrap items-center justify-end gap-3 border-t border-gray-100 pt-4">
                 <p role="status" class="mr-auto text-sm font-medium text-amber-800" x-show="dirty" x-cloak>Mentetlen módosítások.</p>
                 <a class="inline-flex min-h-10 items-center rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50" href="{{ $returnUrl }}">Mégse</a>
@@ -176,4 +193,4 @@
             <input name="memberships_complete" type="hidden" value="1">
         </form>
     </div>
-</x-app-layout>
+</x-user-layout>

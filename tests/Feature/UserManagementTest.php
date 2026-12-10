@@ -77,7 +77,10 @@ class UserManagementTest extends TestCase
         $this->assertFalse(Password::tokenExists($actor, $oldToken));
         $this->assertFalse(Password::tokenExists($newAddress, $otherToken));
         $audit = $fresh->accessEvents()->sole()->changes;
-        $this->assertSame(['before' => 'worker', 'after' => 'manager'], $audit['role']);
+        // Native MySQL JSON objects may reorder keys. Preserve strict keys and values, not insertion order.
+        $roleAudit = $audit['role'];
+        ksort($roleAudit);
+        $this->assertSame(['after' => 'manager', 'before' => 'worker'], $roleAudit);
         $this->assertCount(3, $audit['memberships']);
         $this->assertStringNotContainsString('former@example.test', json_encode($audit));
         $this->assertStringNotContainsString($oldToken, json_encode($audit));

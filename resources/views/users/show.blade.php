@@ -1,4 +1,4 @@
-<x-app-layout>
+<x-user-layout :$context>
     @php
         $roles = \App\Models\User::ROLES;
         $localRoles = \App\Models\WarehouseMembership::ROLES;
@@ -16,7 +16,7 @@
             </div>
             <dl class="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
                 <div class="min-w-0"><dt class="text-gray-600">E-mail-cím</dt><dd class="mt-1 break-all">{{ $user->email }}</dd></div>
-                <div><dt class="text-gray-600">Globális szerepkör</dt><dd class="mt-1">{{ $roles[$user->role] }}</dd></div>
+                <div><dt class="text-gray-600">Globális szerepkör</dt><dd class="mt-1">@include('users.role-badge')</dd></div>
                 <div><dt class="text-gray-600">Állapot</dt><dd class="mt-1">@include('users.status')@if($user->deactivated_at)<p class="mt-1">Inaktiválva {{ $user->deactivated_at->format('Y.m.d. H:i') }}</p>@endif @if($user->password_change_required)<p class="mt-1">Saját jelszó beállítására vár.</p>@endif</dd></div>
                 <div><dt class="text-gray-600">Fiók létrehozása</dt><dd class="mt-1">{{ $user->created_at?->format('Y.m.d. H:i') ?? '–' }}</dd></div>
             </dl>
@@ -71,4 +71,4 @@
             {{ $history->links('pagination.inventory') }}
         </section>
     </div>
-</x-app-layout>
+</x-user-layout>

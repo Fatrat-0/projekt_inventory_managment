@@ -85,7 +85,7 @@ class VehicleRegistry
 
     private function authorizeManage(User $actor): void
     {
-        abort_unless($actor->role === 'admin', 403, 'A járműadatokat központi adminisztrátor kezelheti.');
+        abort_unless(app(\App\Policies\BusinessWritePolicy::class)->master($actor), 403, 'A járműadatokat használható adminisztrátori vagy raktárvezetői fiók kezelheti.');
     }
 
     private function validate(array $data, bool $update): array

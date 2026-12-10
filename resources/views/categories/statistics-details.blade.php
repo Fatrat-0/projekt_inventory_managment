@@ -8,9 +8,9 @@
             @foreach(['direct' => 'Közvetlenül kiadható', 'assigned' => 'Tárhelyen tárolt', 'inactive' => 'Inaktív rekeszben tárolt', 'reserved' => 'Lefoglalt', 'staged' => 'Összekészített', 'quarantined' => 'Elkülönített', 'pending' => 'Betárolásra vár', 'transit' => $filters['warehouse_id'] ? 'Beérkező úton lévő készlet (látható)' : 'Úton lévő készlet (látható)'] as $key => $label)
                 <div><dt>{{ $label }} a részfában <x-context-help :concept="$key === 'transit' && $filters['warehouse_id'] ? 'incoming' : $key" :label="$label.' értelmezése'" /></dt><dd class="font-medium tabular-nums">{{ \App\Support\StockQuantity::format($category->metrics[$key]) }}</dd></div>
             @endforeach
-            <div><dt>Fizikai készletérték (aktuális árakon)</dt><dd class="font-medium tabular-nums">{{ $category->metrics['stock_value'] === null ? 'Nem állapítható meg' : \App\Support\StockValue::format($category->metrics['stock_value']).' Ft' }}</dd></div>
+            @if($readAccess?->values() ?? true)<div><dt>Fizikai készletérték (aktuális árakon)</dt><dd class="font-medium tabular-nums">{{ $category->metrics['stock_value'] === null ? 'Nem állapítható meg' : \App\Support\StockValue::format($category->metrics['stock_value']).' Ft' }}</dd></div>@endif
             <div><dt>Termékfajták a részfában</dt><dd class="font-medium tabular-nums">{{ $category->metrics['products_count'] ?? 'Nem állapítható meg' }}</dd></div>
-            <div><dt>Globális minimum alatti termékek</dt><dd class="font-medium tabular-nums">{{ $category->global_metrics['low_products_count'] ?? 'Nem állapítható meg' }}</dd></div>
+            @if(($scopeMode ?? 'network')==='network' || ($readAccess?->admin() ?? true))<div><dt>Globális minimum alatti termékek</dt><dd class="font-medium tabular-nums">{{ $category->global_metrics['low_products_count'] ?? 'Nem állapítható meg' }}</dd></div>@endif
         </dl>
         <p>A foglalás az áru részhalmaza. A termék- és a kategóriaminimum külön küszöb; a termékminimum nem öröklődik a távolabbi szülőkből.</p>
         <p>{{ $filters['warehouse_id'] ? 'A termékfajták száma az ebben a raktárban készletsorral rendelkező egyedi termékeket tartalmazza, nulla készletnél is.' : 'A termékfajták száma a részfa minden egyedi termékét tartalmazza, készletsor nélkül is.' }}</p>

@@ -47,6 +47,13 @@ class MasterDataEditor
     {
         try {
             return DB::transaction(function () use ($record, $request, $data, $editUrl) {
+                if ($request->user()) {
+                    $actor = app(TransferWorkflowOperations::class)->currentActor($request->user());
+                    $policy = app(\App\Policies\BusinessWritePolicy::class);
+                    abort_unless($record instanceof \App\Models\Warehouse
+                        ? $policy->configuration($actor, (int) $record->getKey(), true)
+                        : $policy->master($actor), 403, 'A mentéshez szükséges jogosultság megszűnt vagy nem érhető el.');
+                }
                 // Always compare a current locking read, including inside an outer snapshot.
                 $current = $record->newQuery()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
                 self::assertCurrent($current, $request, $editUrl);

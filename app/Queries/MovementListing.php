@@ -22,11 +22,16 @@ class MovementListing
     ];
 
     public array $filters;
+    private ?\App\Support\StockAnalysisScope $analysisScope=null;
 
-    public function __construct(Request $request)
+    public function __construct(private Request $request)
     {
+        $access = \App\Support\BusinessReadAccess::current();
+        $access?->requireLocal();
+        if (filter_var($request->input('warehouse_id'), FILTER_VALIDATE_INT) !== false) $access?->assertWarehouse((int)$request->input('warehouse_id'));
         $data = $request->validate([
             'search' => ['nullable', 'string', 'max:200'],
+            'partner_analysis'=>'nullable|in:1', 'category_id'=>'nullable|integer|exists:categories,category_id',
             'type' => ['nullable', Rule::in(['in', 'out', 'all'])],
             'kind' => ['nullable', Rule::in(['all', 'regular', 'return', 'scrap', 'quarantined'])],
             'origin' => ['nullable', Rule::in(array_keys(InventoryMovement::ORIGIN_LABELS))],
@@ -41,18 +46,26 @@ class MovementListing
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
         $this->filters = array_replace(array_fill_keys(['search', 'type', 'kind', 'origin', 'product_id', 'warehouse_id', 'user_id', 'partner_id', 'date_from', 'date_to'], null), $data);
+        if (isset($data['partner_analysis'])) $this->filters['partner_analysis']=(string)$data['partner_analysis'];
         $this->filters['search'] = trim($data['search'] ?? '');
         $this->filters['type'] = ($data['type'] ?? null) === 'all' ? null : ($data['type'] ?? null);
         $this->filters['kind'] = ($data['kind'] ?? null) === 'all' ? null : ($data['kind'] ?? null);
         $this->filters = ListingSort::normalize($this->filters, self::SORTS, 'created_at', 'desc');
         $this->filters['per_page'] = (int) ($data['per_page'] ?? 10);
         unset($this->filters['page']);
+        if (($this->filters['partner_analysis']??null)==='1') $this->analysisScope=new \App\Support\StockAnalysisScope($this->request,$this->request->user());
     }
 
     public function query(): Builder
     {
         $f = $this->filters;
         $query = InventoryMovement::with(['product', 'warehouse', 'user', 'partner', 'qualityAction']);
+        \App\Support\BusinessReadAccess::current()?->local($query, 'inventory_movements.warehouse_id');
+        if (($f['partner_analysis']??null)==='1') {
+            $scope=$this->analysisScope;
+            $query->whereIn('inventory_movements.warehouse_id',$scope->selectedWarehouseIds())->whereRaw('('.\App\Support\MovementFlow::sql('inventory_movements').') IN (?, ?, ?, ?)',array_keys(\App\Queries\PartnerAnalytics::FLOWS));
+            if ($scope->categoryIds!==null) $query->whereHas('product',fn($p)=>$p->whereIn('category_id',$scope->categoryIds));
+        }
         match ($f['origin']) {
             'manual_in', 'manual_out' => $query->whereNull('inventory_movements.return_of_id')->whereNull('inventory_movements.scrap_of_id')
                 ->whereNull('inventory_movements.shipment_transit_item_id')->whereNull('inventory_movements.shipment_receipt_item_id')
@@ -69,7 +82,10 @@ class MovementListing
         if ($f['kind'] === 'quarantined') $query->whereNotNull('inventory_movements.return_of_id')->where('type', 'in')
             ->whereRaw('inventory_movements.quarantined_quantity > (SELECT COALESCE(SUM(return_quality_actions.quantity), 0) FROM return_quality_actions WHERE return_quality_actions.return_movement_id = inventory_movements.id)');
         foreach (['type', 'product_id', 'warehouse_id', 'user_id', 'partner_id'] as $key) {
-            if ($f[$key] !== null && $f[$key] !== '') $query->where('inventory_movements.'.$key, $f[$key]);
+            if ($f[$key] !== null && $f[$key] !== '') {
+                if ($key==='partner_id' && ($f['partner_analysis']??null)==='1') $query->whereRaw(\App\Support\MovementFlow::partnerSql('inventory_movements').' = ?',[(int)$f[$key]]);
+                else $query->where('inventory_movements.'.$key, $f[$key]);
+            }
         }
         foreach (preg_split('/\s+/u', $f['search'], -1, PREG_SPLIT_NO_EMPTY) as $token) {
             $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $token).'%';
@@ -94,8 +110,8 @@ class MovementListing
                 if ($movementId !== null) $q->orWhere('inventory_movements.id', $movementId);
             });
         }
-        if ($f['date_from']) $query->where('inventory_movements.created_at', '>=', Carbon::createFromFormat('!Y-m-d', $f['date_from']));
-        if ($f['date_to']) $query->where('inventory_movements.created_at', '<', Carbon::createFromFormat('!Y-m-d', $f['date_to'])->addDay());
+        if ($f['date_from']) $query->where('inventory_movements.created_at', '>=', Carbon::createFromFormat('!Y-m-d', $f['date_from'], ($f['partner_analysis']??null)==='1'?'Europe/Budapest':'UTC')->utc());
+        if ($f['date_to']) $query->where('inventory_movements.created_at', '<', Carbon::createFromFormat('!Y-m-d', $f['date_to'], ($f['partner_analysis']??null)==='1'?'Europe/Budapest':'UTC')->addDay()->utc());
         foreach (ListingSort::levels($this->filters, self::SORTS, 'created_at', 'desc') as ['field' => $field, 'direction' => $direction]) {
             $related = match ($field) {
                 'product_name' => Product::select('product_name')->whereColumn('products.product_id', 'inventory_movements.product_id'),
@@ -147,6 +163,7 @@ class MovementListing
             $partner = Partner::findOrFail($f['partner_id']);
             $labels['partner_id'] = 'Partner: '.$partner->name.($partner->isArchived() ? ' (Archivált)' : '');
         }
+        if ($this->analysisScope && $this->analysisScope->filters['category_id']!==null) $labels['category_id']='Kategóriaág: '.$this->analysisScope->categories->get($this->analysisScope->filters['category_id'])?->category_name;
         if ($f['date_from']) $labels['date_from'] = 'Ettől: '.$f['date_from'];
         if ($f['date_to']) $labels['date_to'] = 'Eddig: '.$f['date_to'];
         return $labels;

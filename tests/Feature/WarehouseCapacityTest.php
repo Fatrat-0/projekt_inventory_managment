@@ -27,6 +27,8 @@ class WarehouseCapacityTest extends TestCase
         $this->manager = User::factory()->create(['role' => 'manager']);
         $this->source = Warehouse::create(['warehouse_name' => 'Induló raktár']);
         $this->target = Warehouse::create(['warehouse_name' => 'Célraktár']);
+        $this->manager->addWarehouseMembership($this->target->getKey(), ['supervisor']);
+        $this->manager->addWarehouseMembership($this->source->getKey(), ['supervisor']);
         $category = Category::create(['category_name' => 'Tárhely teszt']);
         $this->product = Product::create(['product_name' => 'Csavar', 'sku' => 'TAR-1', 'category_id' => $category->category_id, 'price' => 100]);
         $this->stock($this->source)->update(['quantity' => 300]);
@@ -153,7 +155,7 @@ class WarehouseCapacityTest extends TestCase
         $this->post($place, $data)->assertRedirect()->assertSessionHasNoErrors();
         $this->post($place, array_replace($data, ['cargo_weight_kg' => '75.000']))->assertRedirect()->assertSessionHasNoErrors();
         $this->postJson($place, array_replace($data, ['quantity' => 7]))->assertUnprocessable()->assertJsonValidationErrors('request_key');
-        $this->deleteJson(route('products.destroy', $this->product))->assertUnprocessable()->assertJsonValidationErrors('product');
+        $this->deleteJson(route('products.destroy', $this->product))->assertForbidden();
         $this->assertSame(10, $stock->fresh()->quantity);
         $this->assertSame(2, $stock->fresh()->quarantined_quantity);
         $this->postJson(route('transfers.store'), $this->transferData(['quantity' => 1]))->assertUnprocessable()->assertJsonValidationErrors('quantity');
@@ -231,7 +233,7 @@ class WarehouseCapacityTest extends TestCase
         $this->post(route('transfers.store'), $this->transferData($transfer))->assertRedirect()->assertSessionHasNoErrors();
 
         $url = route('warehouses.statistics');
-        $this->get($url)->assertForbidden();
+        $this->get($url)->assertOk();
         $result = $this->actingAs($this->manager)->get($url)->assertOk()->viewData('rows');
         $source = $result->firstWhere('warehouse_id', $this->source->warehouse_id);
         $this->assertNull($source->max_weight);
@@ -261,9 +263,9 @@ class WarehouseCapacityTest extends TestCase
         $this->location(['max_weight_grams' => 80000]);
         $this->location(['max_weight_grams' => 900000], $this->source);
         $url = route('warehouses.statistics-pdf');
-        $this->get($url)->assertForbidden();
-        $this->actingAs($this->manager)->getJson($url.'?orientation=bad&show_weight[]=1&warehouse_id=999999')
-            ->assertUnprocessable()->assertJsonValidationErrors(['orientation', 'show_weight', 'warehouse_id']);
+        $this->get($url)->assertOk();
+        $this->actingAs($this->manager)->getJson($url.'?orientation=bad&show_weight[]=1')
+            ->assertUnprocessable()->assertJsonValidationErrors(['orientation', 'show_weight']);
 
         Pdf::shouldReceive('loadView')->once()->withArgs(function ($view, $data) {
             $this->assertSame('pdf.warehouse-statistics', $view);

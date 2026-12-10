@@ -44,11 +44,21 @@ export default (page, state = {}) => {
                         if (option.required) continue;
                         if (typeof saved[option.key] === 'boolean') {
                             cols[option.key] = saved[option.key];
+                        } else if (option.standaloneFields && Object.keys(option.fields).some(field => typeof saved[field] === 'boolean')) {
+                            // Keep explicit individual choices when a new compact alternative is introduced.
+                            cols[option.key] = false;
                         } else if (option.fields && Object.keys(option.fields).every(field => saved[field] === false)) {
                             // Hide a merged column only if every one of its previous fields was hidden.
                             cols[option.key] = false;
                         }
                     }
+                }
+                // Compact alternatives and their individual fields are mutually exclusive.
+                for (const option of options.filter(item => item.standaloneFields)) {
+                    const fields = Object.keys(option.fields);
+                    if (cols[option.key] && saved?.[option.key] === true && !fields.some(field => saved?.[field] === true)) {
+                        for (const field of fields) cols[field] = false;
+                    } else if (fields.some(field => cols[field] === true)) cols[option.key] = false;
                 }
             } catch { /* Ignore blocked storage and obsolete or damaged preferences. */ }
             this.cols = cols;
@@ -60,7 +70,15 @@ export default (page, state = {}) => {
         visibleColumnCount() { return this.columnOptions.filter(option => this.columnVisible(option.key)).length; },
         setColumn(key, visible) {
             const option = this.columnOptions.find(option => option.key === key);
-            if (option && !option.required && typeof visible === 'boolean') this.cols[key] = visible;
+            if (option && !option.required && typeof visible === 'boolean') {
+                this.cols[key] = visible;
+                if (visible) {
+                    if (option.standaloneFields) for (const field of Object.keys(option.fields)) this.cols[field] = false;
+                    for (const group of this.columnOptions.filter(item => item.standaloneFields)) {
+                        if (Object.hasOwn(group.fields,key)) this.cols[group.key] = false;
+                    }
+                }
+            }
         },
         resetColumns() { this.cols = Object.fromEntries(this.columnOptions.map(option => [option.key, option.defaultVisible ?? true])); },
         closeMenus(preserveColumns = false) {

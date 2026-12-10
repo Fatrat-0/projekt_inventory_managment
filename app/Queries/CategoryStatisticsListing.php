@@ -15,9 +15,12 @@ class CategoryStatisticsListing
     public const SORTS = ['category_name' => 'Kategória', 'physical' => 'Fizikai készlet', 'available' => 'Kitárolható készlet',
         'aggregate_min_stock' => 'Kategóriaág minimuma (globális)', 'transit' => 'Úton lévő készlet', 'stock_value' => 'Fizikai készletérték', 'products_count' => 'Termékfajták'];
     public array $filters;
+    public ?\App\Support\StockAnalysisScope $readScope = null;
 
     public function __construct(Request $request)
     {
+        if ($request->user()) $this->readScope = new \App\Support\StockAnalysisScope($request, $request->user());
+        abort_if($this->readScope && !$this->readScope->global() && ($request->input('stock_status')==='low' || $request->input('sort_by')==='aggregate_min_stock' || $request->input('then_by')==='aggregate_min_stock'),403,'A globális kategóriaminimumok vizsgálatához hálózati vezetői nézet szükséges.');
         $data = $request->validate([
             'search' => 'nullable|string|max:200', 'warehouse_id' => 'nullable|integer|exists:warehouses,warehouse_id',
             'category_id' => 'nullable|integer|exists:categories,category_id', 'stock_status' => 'nullable|in:all,low,unknown,positive,zero',
@@ -32,7 +35,7 @@ class CategoryStatisticsListing
             'page.*' => 'Az oldalszám 1 és 2 147 483 647 közötti egész szám lehet.',
             'per_page.*' => 'Oldalanként 15, 25, 50 vagy 100 kategória jeleníthető meg.',
         ]);
-        $this->filters = ListingSort::normalize(['search' => trim($data['search'] ?? ''), 'warehouse_id' => $data['warehouse_id'] ?? null,
+        $this->filters = ListingSort::normalize(['scope'=>$this->readScope?->mode ?? 'network', 'search' => trim($data['search'] ?? ''), 'warehouse_id' => $data['warehouse_id'] ?? null,
             'category_id' => $data['category_id'] ?? null, 'stock_status' => $data['stock_status'] ?? 'all', 'mode' => $data['mode'] ?? 'tree',
             'detail_category_id' => $data['detail_category_id'] ?? null,
             'per_page' => (int) ($data['per_page'] ?? 25)] + array_intersect_key($data, array_flip(['sort_by', 'sort_dir', 'then_by', 'then_dir'])), self::SORTS, 'category_name', 'asc');

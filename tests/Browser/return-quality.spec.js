@@ -2,9 +2,9 @@ import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { seedUsableStock } from './movement-fixtures';
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, testInfo) => {
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill('manual-issue@example.test');
+    await page.getByLabel('Email', { exact: true }).fill(testInfo.title.startsWith('confirmation fits extreme') ? 'business-manager@example.test' : 'business-operator@example.test');
     await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
     await page.getByRole('button', { name: 'Log in', exact: true }).click();
     await expect(page).toHaveURL(/dashboard/);

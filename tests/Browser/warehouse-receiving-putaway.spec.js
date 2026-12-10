@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { shipmentCommand as command } from './shipment-fixtures';
 import { verifyPutawayDialogIsolation } from './putaway-dialog-regression';
+import { openModuleLink } from './module-navigation-helpers';
 
 const workUrl = '/raktari-feladatok';
 const receivingUrl = workUrl + '/atvetel';
@@ -659,6 +660,7 @@ const lastLocation = page => page.locator('[data-putaway-success-location]');
 
 async function expectTaskCounts(page, picking, receiving, putaway) {
     const tabs = taskTabs(page);
+    const navigation = tabs.getByRole('navigation', { name: 'Raktári feladatok munkatípusai' });
     for (const [name, label, count] of [
         ['picking', 'Kitárolás', picking], ['receiving', 'Átvétel', receiving], ['putaway', 'Betárolás', putaway],
     ]) {
@@ -666,23 +668,33 @@ async function expectTaskCounts(page, picking, receiving, putaway) {
             await expect(link(tabs, label)).toHaveCount(0);
             continue;
         }
-        await expect(link(tabs, label)).toBeVisible();
+        await openModuleLink(navigation, label);
         await expect(link(tabs, label)).toHaveAccessibleDescription(count + ' nyitott feladat');
         await expect(tabs.locator('[data-task-count="' + name + '"]')).toHaveText(new RegExp('^\\(?\\s*' + count + '\\s*\\)?$'));
     }
+    if (await navigation.locator('[data-module-menu]:popover-open').count()) await page.keyboard.press('Escape');
 }
 
 async function captureTaskUx(page, name) {
     for (const width of [1440, 1024, 768, 375, 320]) {
         await geometry(page, width, name);
-        const fits = await taskTabs(page).evaluate(tabs => {
+        const navigation = taskTabs(page).getByRole('navigation', { name: 'Raktári feladatok munkatípusai' });
+        await expect(navigation).toHaveAttribute('data-ready', '');
+        await expect.poll(() => navigation.evaluate(tabs => {
             const bounds = tabs.getBoundingClientRect();
-            return [...tabs.querySelectorAll('a')].every(link => {
+            return [...tabs.querySelectorAll('[data-module-primary] > a, [data-module-more]')].filter(link => link.getClientRects().length).every(link => {
                 const box = link.getBoundingClientRect();
                 return box.left >= bounds.left && box.right <= bounds.right;
             });
-        });
-        expect(fits, name + ' – munkatípusok, ' + width + ' px').toBe(true);
+        }), { message: name + ' – munkatípusok, ' + width + ' px' }).toBe(true);
+        for (const label of ['Kitárolás', 'Átvétel', 'Betárolás']) {
+            if (!await navigation.locator('a[aria-label="' + label + '"]').count()) continue;
+            const target = await openModuleLink(navigation, label);
+            const box = await target.boundingBox();
+            expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x + box.width).toBeLessThanOrEqual(width);
+            expect(box.y).toBeGreaterThanOrEqual(0);expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize().height);
+        }
+        if (await navigation.locator('[data-module-menu]:popover-open').count()) await page.keyboard.press('Escape');
         await capture(page, name + '-' + width, null, process.env.WAREHOUSE_TASKS_UX_SCREENSHOT_DIR);
     }
     await geometry(page, 1440, name);
@@ -726,7 +738,7 @@ test('élő feladatszámok, tételenkénti átvétel és a legutóbbi sikeres re
     await page.goto(receivingUrl + '?search=nincs-talalat');
     await expect(page.getByTestId('receiving-stop-row').filter({ visible: true })).toHaveCount(0);
     await expectTaskCounts(page, 1, 1, 0);
-    await link(taskTabs(page), 'Kitárolás').click();
+    await (await openModuleLink(taskTabs(page).getByRole('navigation', { name: 'Raktári feladatok munkatípusai' }), 'Kitárolás')).click();
     await expectTaskCounts(page, 1, 1, 0);
     await page.goto(workUrl + '/kitarolas/' + shipment.pickingIntent);
     await expectTaskCounts(page, 1, 1, 0);

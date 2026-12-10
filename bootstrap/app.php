@@ -16,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        $middleware->web(append: [\App\Http\Middleware\EnsureActiveSession::class]);
+        $middleware->web(append: [\App\Http\Middleware\EnsureActiveSession::class, \App\Http\Middleware\BusinessReadContext::class]);
         $middleware->prependToPriorityList(
             \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
             \App\Http\Middleware\EnsureActiveSession::class,

@@ -87,5 +87,5 @@ test('a dolgozói nézet nem kínál szerkesztést vagy PDF-et, az idegen raktá
     await page.getByRole('link', { name: 'Tárolórendszer megnyitása', exact: true }).click();
     await expect(page.locator('[data-rack-bin]')).toHaveCount(4);
     await expect(page.getByText('Rekesz szerkesztése', { exact: true })).toHaveCount(0);
-    expect((await page.goto('/warehouses/' + data.foreign_id + '/relocations/create')).status()).toBe(403);
+    expect((await page.goto('/warehouses/' + data.foreign_id + '/relocations/create')).status()).toBe(404);
 });

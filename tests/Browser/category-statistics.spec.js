@@ -207,10 +207,12 @@ test('a felső kereshető kategóriaszűrő és a gyors raktárváltás az utols
     await page.getByRole('button',{name:'Kategóriaszűrő törlése',exact:true}).click();
     await expect(page).toHaveURL(url=>!url.searchParams.get('category_id'));
     await page.goto(statsUrl());
-    await page.locator('#statistics-warehouse').evaluate((select,ids)=>{
+    const changed = await page.locator('#statistics-warehouse').evaluate((select,ids)=>{
         select.value=String(ids[0]); select.dispatchEvent(new Event('change',{bubbles:true}));
         select.value=String(ids[1]); select.dispatchEvent(new Event('change',{bubbles:true}));
+        return { warehouse: select.value, scope: select.form.elements.namedItem('scope').value, valid: select.form.checkValidity() };
     }, [fixture.warehouse,fixture.source]);
+    expect(changed).toEqual({warehouse:String(fixture.source),scope:'local',valid:true});
     await expect(page).toHaveURL(url=>url.searchParams.get('warehouse_id')===String(fixture.source));
     await expect(page.locator('[data-category-summary="physical"]')).toHaveText('0 db');
     await expect(page.locator('[data-category-summary="transit"]')).toHaveText('0 db');

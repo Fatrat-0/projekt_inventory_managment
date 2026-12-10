@@ -125,7 +125,8 @@ test('card actions preserve transfer context and receipt behavior and protect th
     await expect(toggle(page, 'cards')).toHaveAttribute('aria-pressed', 'true');
     await page.goto('/users?search=warehouse-admin%40example.test'); await toggle(page, 'cards').click();
     const self = page.locator('[data-listing-cards] article').filter({ hasText: 'warehouse-admin@example.test' });
-    await expect(self).toContainText('Az utolsó használható adminisztrátori fiók.');
+    // Other specs may have issued additional admins; either protection still forbids self-deactivation.
+    await expect(self).toContainText(/Az utolsó használható adminisztrátori fiók\.|Saját fiók · másik adminisztrátor inaktiválhatja\./);
     await self.getByRole('button', { name: /^Műveletek:/ }).click();
     await expect(self.getByRole('menuitem', { name: 'Inaktiválás', exact: true })).toHaveCount(0);
     await page.goto('/users?search=browser%40example.test');

@@ -20,6 +20,7 @@ class ExportController extends Controller
 {
     public function warehouseStatisticsPdf(Request $request)
     {
+        $scopeAccess = new \App\Support\StockAnalysisScope($request,$request->user());
         try {
             $options = WarehouseStatisticsPdfOptions::fromRequest($request);
         } catch (ValidationException $e) {
@@ -28,12 +29,12 @@ class ExportController extends Controller
         }
 
         $warehouseId = $options['warehouse_id'] ?? null;
-        $data = InventoryReadSnapshot::run(function () use ($warehouseId, $options) {
+        $data = InventoryReadSnapshot::run(function () use ($warehouseId, $options, $scopeAccess) {
             $rows = WarehouseStatistics::reportRows($warehouseId);
             if ($warehouseId !== null && $rows->isEmpty()) abort(404);
 
             $report = new WarehouseStatisticsReport($rows, $warehouseId !== null);
-            $scope = $warehouseId !== null ? $rows->first()->warehouse_name : 'Összes raktár';
+            $scope = $scopeAccess->label();
             $exportedAt = now();
             $distribution = StockDistribution::warehouses(null, $warehouseId);
             $inventorySummary = StockDistribution::summary($distribution);
@@ -82,7 +83,7 @@ class ExportController extends Controller
                 'show_sku'        => $request->boolean('show_sku', true),
                 'show_category'   => $request->boolean('show_category', true),
                 'show_warehouses' => $request->boolean('show_warehouses', true),
-                'show_prices'     => $request->boolean('show_prices'),
+                'show_prices'     => (\App\Support\BusinessReadAccess::current()?->values() ?? true) && $request->boolean('show_prices'),
                 'show_count_col'  => $request->boolean('show_count_col'),
                 'blind_mode'      => $request->boolean('blind_mode'),
                 'show_signatures' => $request->boolean('show_signatures'),

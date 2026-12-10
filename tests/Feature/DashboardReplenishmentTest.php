@@ -147,6 +147,7 @@ class DashboardReplenishmentTest extends TestCase
     {
         $empty = Warehouse::create(['warehouse_name' => 'Üres']);
         $this->actingAs(User::factory()->create(['role' => 'worker']));
+        foreach (Warehouse::all() as $warehouse) auth()->user()->addWarehouseMembership($warehouse->getKey(), ['requester']);
         $response = $this->get('/dashboard')->assertOk();
         $rows = $response->viewData('warehouseStocks')->keyBy('warehouse_id');
         $this->assertSame(20, $response->viewData('warehousePeak'));
@@ -159,6 +160,7 @@ class DashboardReplenishmentTest extends TestCase
 
     public function test_local_minimum_updates_only_the_setting_with_conflict_and_role_protection(): void
     {
+        auth()->user()->addWarehouseMembership((int)$this->target->warehouse_id, ['supervisor']);
         $url = route('stock.minimum', $this->target);
         $this->patch($url, ['min_quantity' => 20, 'expected_minimum' => 10])->assertRedirect();
         $this->assertSame(20, $this->target->fresh()->min_quantity);
@@ -166,9 +168,11 @@ class DashboardReplenishmentTest extends TestCase
         $this->patchJson($url, ['min_quantity' => 1, 'expected_minimum' => 10])->assertUnprocessable();
         foreach ([-1, 2147483648, ['bad'], 'bad'] as $value) $this->patchJson($url, ['min_quantity' => $value, 'expected_minimum' => 20])->assertUnprocessable();
         $this->actingAs(User::factory()->create(['role' => 'worker']));
+        foreach (Warehouse::all() as $warehouse) auth()->user()->addWarehouseMembership($warehouse->getKey(), ['requester']);
         $this->patch($url, ['min_quantity' => 1, 'expected_minimum' => 20])->assertForbidden();
         $this->get('/stock')->assertOk()->assertDontSee('name="expected_minimum"', false);
         $this->actingAs(User::factory()->create(['role' => 'manager']));
+        auth()->user()->addWarehouseMembership((int)$this->target->warehouse_id, ['supervisor']);
         $this->patch($url, ['min_quantity' => 0, 'expected_minimum' => 20])->assertRedirect();
         $this->assertSame(0, $this->target->fresh()->min_quantity);
     }

@@ -29,9 +29,9 @@ class AppWorkspaceTest extends TestCase
     public function test_empty_search_exposes_only_real_permitted_navigation_destinations(): void
     {
         $worker = $this->getJson('/search')->assertOk()->assertHeader('Cache-Control', 'no-store, private')->json('results');
-        $this->assertCount(6, $worker);
+        $this->assertCount(5, $worker);
         foreach ($worker as $result) { $this->assertSame('Oldal', $result['kind']); $this->get($result['url'])->assertOk(); }
-        foreach (['admin' => 10, 'manager' => 8] as $role => $count) {
+        foreach (['admin' => 10, 'manager' => 7] as $role => $count) {
             $this->actingAs(User::factory()->create(['role' => $role]));
             $this->getJson('/search')->assertOk()->assertJsonCount($count, 'results');
             $search = $this->getJson('/search?q=raktari+feladatok')->assertOk();
@@ -45,6 +45,7 @@ class AppWorkspaceTest extends TestCase
 
     public function test_search_combines_words_and_normalizes_hungarian_case_and_accents_without_treating_wildcards_as_patterns(): void
     {
+        $this->worker->addWarehouseMembership($this->warehouse->getKey(), ['receiving_operator']);
         foreach (['ekezetes CS', 'ÉKEZETES csavar', '100%_!'] as $query) {
             $response = $this->getJson(route('app-search.index', ['q' => $query]))->assertOk();
             $this->assertSame([route('products.show', $this->product)], array_column($response->json('results'), 'url'));
@@ -70,6 +71,7 @@ class AppWorkspaceTest extends TestCase
 
     public function test_return_quality_and_transfer_counts_use_remaining_open_business_records_only(): void
     {
+        $this->worker->addWarehouseMembership($this->warehouse->getKey(), ['receiving_operator']);
         $source = InventoryMovement::create(['product_id' => $this->product->product_id, 'warehouse_id' => $this->warehouse->warehouse_id,
             'user_id' => $this->worker->id, 'type' => 'out', 'quantity' => 10]);
         $service = app(InventoryService::class);
@@ -126,10 +128,11 @@ class AppWorkspaceTest extends TestCase
 
     public function test_product_search_destinations_show_real_read_only_product_details_and_links(): void
     {
+        $this->worker->addWarehouseMembership($this->warehouse->getKey(), ['requester']);
         Stock::query()->update(['quarantined_quantity' => 3]);
         $before = Stock::get()->toArray();
         $this->get(route('products.show', $this->product))->assertOk()->assertHeader('Cache-Control', 'no-store, private')
-            ->assertSee('ÉKEZETES csavar')->assertSee('17')->assertSee('Raktári készlet')->assertSee('Termék szerkesztése')
+            ->assertSee('ÉKEZETES csavar')->assertSee('17')->assertSee('Raktári készlet')->assertDontSee('Termék szerkesztése')
             ->assertSee(route('stock.index', ['product_id' => $this->product->product_id]), false)
             ->assertSee(route('movements.index', ['product_id' => $this->product->product_id]), false);
         $this->assertSame($before, Stock::get()->toArray());
@@ -138,6 +141,7 @@ class AppWorkspaceTest extends TestCase
 
     public function test_product_details_handle_missing_stock_and_an_explicit_zero_global_minimum(): void
     {
+        $this->worker->addWarehouseMembership($this->warehouse->getKey(), ['receiving_operator']);
         $empty = Product::create(['product_name' => 'Üres termék', 'sku' => 'EMPTY', 'price' => 0, 'category_id' => $this->product->category_id, 'min_stock_override' => 0]);
         $this->get(route('products.show', $empty))->assertOk()->assertSee('0 raktári készletsorból')->assertSee('0 db')->assertDontSee('Nincs felülbírálva');
     }

@@ -1,3 +1,4 @@
+import {openModuleLink} from './module-navigation-helpers';
 import { test, expect } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -11,11 +12,12 @@ test.beforeEach(async ({ page }) => {
 test('warehouse PDF preserves applied filters, validates real PDF and supports blind count and reset', async ({ page }) => {
     await page.goto('/warehouses/1?stock=all&search=Alpha&sort_by=quantity&sort_dir=desc&per_page=25');
     const navigation = page.getByRole('navigation', { name: 'Raktári nézetek' });
-    const trigger = navigation.getByRole('link', { name: 'PDF-leltárív', exact: true });
+    const trigger = page.getByRole('button', { name: 'Leltárív (PDF)', exact: true });
+    const sourceUrl=page.url();
     await trigger.click();
-    await expect(page).toHaveURL(/\/warehouses\/1\/inventory-preview/);
-    await expect(trigger).toHaveAttribute('aria-current', 'page');
-    const preview = page.getByRole('region', { name: 'Raktári leltárív előnézete', exact: true });
+    expect(page.url()).toBe(sourceUrl);
+    await expect(navigation.locator('a[href*="inventory-preview"]')).toHaveCount(0);
+    const preview = page.getByRole('dialog', { name: /Raktári leltárív előnézete/ });
     await expect(preview).toBeVisible();
     const frame = preview.locator('iframe');
     await expect(frame).toHaveAttribute('src', /preview=1/);
@@ -40,11 +42,15 @@ test('warehouse PDF preserves applied filters, validates real PDF and supports b
     await expect(preview.getByLabel('Számolt mennyiség – üres oszlop', { exact: true })).toBeEnabled();
 
     const locations = navigation.getByRole('link', { name: 'Tárhelyek és kapacitás', exact: true });
-    await locations.click();
+    await preview.getByRole('button',{name:'Előnézet bezárása',exact:true}).click();
+    await (await openModuleLink(navigation,'Tárhelyek és kapacitás')).click();
+    await openModuleLink(navigation,'Tárhelyek és kapacitás');
     await expect(locations).toHaveAttribute('aria-current', 'page');
+    await page.keyboard.press('Escape');
+    await (await openModuleLink(navigation,'Áttekintés')).click();
     await trigger.click();
     await expect(frame).toHaveAttribute('src', /search=Alpha/);
-    await navigation.getByRole('link', { name: 'Raktári áttekintés', exact: true }).click();
+    await preview.getByRole('button',{name:'Előnézet bezárása',exact:true}).click();
     await expect(page).toHaveURL(url => url.pathname === '/warehouses/1' && url.searchParams.get('search') === 'Alpha' && url.searchParams.get('per_page') === '25');
 });
 
@@ -52,8 +58,8 @@ test('mobile PDF settings collapse releases preview space while the navigation r
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/warehouses/1');
     const navigation = page.getByRole('navigation', { name: 'Raktári nézetek' });
-    await navigation.getByRole('link', { name: 'PDF-leltárív', exact: true }).click();
-    const preview = page.getByRole('region', { name: 'Raktári leltárív előnézete', exact: true });
+    await page.getByRole('button',{name:'Leltárív (PDF)',exact:true}).click();
+    const preview = page.getByRole('dialog', { name: /Raktári leltárív előnézete/ });
     const frame = preview.locator('iframe');
     const before = await frame.boundingBox();
     await preview.locator('aside').getByRole('button', { name: 'Beállítások elrejtése', exact: true }).click();
@@ -64,6 +70,7 @@ test('mobile PDF settings collapse releases preview space while the navigation r
     expect(box.width).toBeLessThanOrEqual(390);
     expect(box.height).toBeLessThanOrEqual(844);
     expect(await preview.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-    await navigation.getByRole('link', { name: 'Tárhelyek és kapacitás', exact: true }).click();
+    await preview.getByRole('button',{name:'Előnézet bezárása',exact:true}).click();
+    await (await openModuleLink(navigation,'Tárhelyek és kapacitás')).click();
     await expect(page).toHaveURL(/\/warehouses\/1\/locations/);
 });

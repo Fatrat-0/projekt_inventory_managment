@@ -187,7 +187,8 @@ class CategoryManagementTest extends TestCase
     public function test_role_permissions_cover_all_management_actions(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'worker']));
-        foreach (['/categories', '/categories/create', route('categories.edit', $this->root)] as $url) $this->get($url)->assertForbidden();
+        $this->get('/categories')->assertOk()->assertDontSee('Új kategória');
+        foreach (['/categories/create', route('categories.edit', $this->root)] as $url) $this->get($url)->assertForbidden();
         $this->post('/categories', ['category_name' => 'Forbidden'])->assertForbidden();
         $this->put(route('categories.update', $this->root), ['lock_version' => $this->root->fresh()->lock_version, 'category_name' => 'Forbidden'])->assertForbidden();
         $this->delete(route('categories.destroy', $this->leaf))->assertForbidden();

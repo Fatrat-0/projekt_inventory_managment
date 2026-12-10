@@ -29,7 +29,7 @@ try {
         .'WarehouseRelocationTest|UserManagementTest|VehicleRegistryLifecycleTest|ReturnQualityListingTest|'
         .'TransferIntentPagesTest|LogisticsListingTest|TransferListSuggestionsTest|ManualReceiptTest';
     // Run query regressions, not SQLite-only audit-failure triggers or unrelated business-command fixtures.
-    $filter = '/(?:(?:'.$classes.')::test_[a-z0-9_]*(list|sort|search|filter|paginat|suggest|page|column|context|ties|numeric|queue)|(?:InventoryMetricsTest|CategoryStatisticsTest|CategoryAnalyticsTest|ReportPdfTest|WorksheetPdfTest|PdfConfigurationTest|PdfPrintLayoutTest)::test_)/';
+    $filter = '/(?:(?:'.$classes.')::test_[a-z0-9_]*(list|sort|search|filter|paginat|suggest|page|column|context|ties|numeric|queue)|(?:PdfSignatureLayoutTest|NavigationPdfPresentationTest|WarehouseInventoryPdfTest|ExportPdfTest|LeadershipCatalogAuthorizationTest|BusinessReadAuthorizationTest|BusinessWriteAuthorizationTest|UserModulePresentationTest|RoleOverviewTest|AccessOverviewTest|PartnerCoverageTest|PartnerAnalysisTest|ProductAnalysisTest|ProductAnalysisRenderingTest|StockAnalysisTest|InventoryMetricsTest|CategoryStatisticsTest|CategoryAnalyticsTest|ReportPdfTest|WorksheetPdfTest|PdfConfigurationTest|PdfPrintLayoutTest)::test_|UserManagementTest::test_(?!audit_failure)[a-z0-9_]+)/';
     $process = new Process([PHP_BINARY, base_path('vendor/phpunit/phpunit/phpunit'), '--configuration', base_path('phpunit.xml'),
         '--bootstrap', __DIR__.'/listings-bootstrap.php', '--filter', $filter, '--colors=never'], base_path(), [
         'APP_ENV' => 'testing', 'MAIL_MAILER' => 'array', 'QUEUE_CONNECTION' => 'sync', 'BCRYPT_ROUNDS' => '4',

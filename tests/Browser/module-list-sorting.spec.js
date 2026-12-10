@@ -631,7 +631,7 @@ test('nagyon alacsony ablakban minden rendezési mező és az utolsó művelet a
     health.assertHealthy();
 });
 
-test('valódi BFCache-vissza- és előrelépés megtartja a rendezési szinteket és a szűrőket', async ({ baseURL }) => {
+test('valódi BFCache kontrollált válasszal megtartja a rendezési szinteket és a szűrőket', async ({ baseURL }) => {
     test.setTimeout(90000);
     const shipment = fixture();
     // Playwright normally disables BFCache, which would hide a stale in-memory draft.
@@ -642,6 +642,15 @@ test('valódi BFCache-vissza- és előrelépés megtartja a rendezési szinteket
     });
     const context = await cacheBrowser.newContext({ baseURL, viewport: { width: 1440, height: 900 } });
     try {
+        // Production must retain no-store. Chrome evicts no-store documents when Laravel's
+        // encrypted HttpOnly session cookie changes (CacheControlNoStoreHTTPOnlyCookieModified).
+        // Make only this test's authorized list responses cacheable, so the real in-memory
+        // restoration path remains exercised rather than silently testing a fresh page load.
+        await context.route('**/atmozgatasok?*', async route => {
+            const response = await route.fetch();
+            expect(response.headers()['cache-control']).toContain('no-store');
+            await route.fulfill({ response, headers: { ...response.headers(), 'cache-control': 'private, max-age=0, must-revalidate' } });
+        });
         await context.addInitScript(() => {
             window.sortPageShows = [];
             window.sortDepartures = [];

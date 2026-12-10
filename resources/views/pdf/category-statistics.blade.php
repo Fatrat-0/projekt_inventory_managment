@@ -1,9 +1,9 @@
 @extends('pdf.layout', ['documentTitle'=>'Kategóriastatisztika', 'scope'=>$warehouseName.' · '.($analytics['selected']?->path ?? 'Összes kategória')])
 @section('content')
 @if($options['show_summary'])
-@include('pdf.summary', ['criticalLabels'=>['Minimum alatti kategóriák'], 'metrics'=>['Fizikai készlet'=>\App\Support\StockQuantity::format($analytics['summary']['physical']), 'Kitárolható készlet'=>\App\Support\StockQuantity::format($analytics['summary']['available']), 'Úton lévő készlet'=>\App\Support\StockQuantity::format($analytics['summary']['transit']), 'Minimum alatti kategóriák'=>$analytics['low']->count(), 'Fizikai készletérték'=>\App\Support\StockValue::format($analytics['summary']['stock_value']).' Ft']])
+@include('pdf.summary', ['criticalLabels'=>['Minimum alatti kategóriák'], 'metrics'=>['Fizikai készlet'=>\App\Support\StockQuantity::format($analytics['summary']['physical']), 'Kitárolható készlet'=>\App\Support\StockQuantity::format($analytics['summary']['available']), 'Úton lévő készlet'=>\App\Support\StockQuantity::format($analytics['summary']['transit']), ...((($scopeMode ?? 'network')==='network' || ($readAccess?->admin() ?? true)) ? ['Minimum alatti kategóriák'=>$analytics['low']->count()] : []), ...(($readAccess?->values() ?? true) ? ['Fizikai készletérték'=>\App\Support\StockValue::format($analytics['summary']['stock_value']).' Ft'] : [])]])
 @endif
-<p class="muted">A kategóriaág minimuma globális marad raktárszűréskor is. A szülő és a gyermek készlete átfed: soraikat nem szabad összeadni. A hiányokat nem összegezzük. A fizikai készletérték a jelenlegi egységárakon alapul.</p>
+<p class="muted">{{ ($scopeMode ?? 'network') === 'network' ? 'A kategóriaminimum a teljes hálózati készletre vonatkozik.' : 'Helyi mennyiségi nézet: a globális kategóriaminimum itt nem értékelhető.' }} A szülő és a gyermek készlete átfed: soraikat nem szabad összeadni. A hiányokat nem összegezzük. @if($readAccess?->values() ?? true)A fizikai készletérték a jelenlegi egységárakon alapul.@endif</p>
 @if($analytics['hierarchyIssue'])<p class="warning">Hibás kategóriahierarchia: egyes részfamutatók és hiányjelzések nem állapíthatók meg megbízhatóan. Ellenőrizd a kategóriák szülőkapcsolatát.</p>
 @endif
 @if($options['show_composition'])

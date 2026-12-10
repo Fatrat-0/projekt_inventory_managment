@@ -1,0 +1,1 @@
+<span class="inline-flex items-center gap-1.5 rounded-md bg-gray-50 px-2 py-1 text-xs font-medium text-gray-800"><span aria-hidden="true" class="h-2 w-2 rounded-full" style="background:{{ \App\Support\RoleReference::COLORS[$user->role] ?? '#64748b' }}"></span>{{ \App\Models\User::ROLES[$user->role] }}</span>

@@ -24,7 +24,8 @@ class ProductListingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->actingAs(User::factory()->create(['role' => 'worker']));
+        // These cases exercise unrestricted catalog sorting/export, including financial fields.
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
     }
 
     public function test_combined_filters_include_deep_descendants_and_match_pdf(): void

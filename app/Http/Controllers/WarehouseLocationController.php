@@ -170,7 +170,7 @@ class WarehouseLocationController extends Controller
 
     private function viewData(Request $request, Warehouse $warehouse): array
     {
-        $canManage = in_array($request->user()->role, ['admin', 'manager'], true);
+        $canManage = \Illuminate\Support\Facades\Gate::allows('configure-warehouse', $warehouse);
         $context = $this->context($request);
         return compact('warehouse', 'canManage') + ['params' => ['warehouse' => $warehouse] + $context];
     }

@@ -12,10 +12,19 @@ use Tests\TestCase;
 class PdfPrintLayoutTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\ChecksPdfSignatureGeometry;
+
+    protected function setUp(): void
+    {
+        parent::setUp();$this->trackSignatureGeometry();
+    }
 
     private function savePdf(string $name, string $route, array $parameters = []): void
     {
+        $this->signatureFrames=[];
         $response = $this->get(route($route, $parameters))->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertSignatureGeometry();
+        if(array_key_exists('show_signatures',$parameters))$this->assertCount($parameters['show_signatures']?2:0,$this->signatureFrames['signature-line']??[]);
         $this->assertStringStartsWith('%PDF-', $response->getContent());
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
         if ($name === 'unknown-warehouse-landscape') $this->assertSingleDistributionDoesNotLeaveItsTitleBehind($response->getContent());
@@ -88,6 +97,14 @@ class PdfPrintLayoutTest extends TestCase
         $this->savePdf('putaway-landscape','reports.putaway',['item'=>$item,'orientation'=>'landscape']);
         $this->savePdf('manual-putaway-landscape','reports.manual-putaway',['batch'=>$manual,'orientation'=>'landscape']);
         $this->savePdf('manifest-partial-landscape','reports.manifest',['shipment'=>$shipment,'orientation'=>'landscape']);
+        foreach(['portrait','landscape'] as $orientation)foreach([0,1] as $enabled) {
+            $params=['orientation'=>$orientation,'show_signatures'=>$enabled];
+            $suffix=$orientation.'-signatures-'.$enabled;
+            $this->savePdf('inventory-'.$suffix,'export.inventory',$params);
+            $this->savePdf('warehouse-inventory-'.$suffix,'warehouses.inventory-pdf',['warehouse'=>$shipment->origin_warehouse_id]+$params);
+            $this->savePdf('loading-'.$suffix,'shipments.pdf',['shipment'=>$shipment]+$params);
+            $this->savePdf('picking-'.$suffix,'reports.picking',['transferIntent'=>$intent]+$params);
+        }
         $this->assertSame($before,DB::table('stocks')->orderBy('id')->get()->toJson());
     }
 

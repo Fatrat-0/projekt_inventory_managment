@@ -10,6 +10,9 @@ use Illuminate\Support\Facades\DB;
 /** Aggregate stock in SQL, then roll up category totals once, bottom-up. Never loads products or stock records. */
 class CategoryStatistics
 {
+    private ?\App\Support\BusinessReadAccess $readAccess = null;
+    private bool $network = false;
+
     public const QUANTITIES = ['physical', 'available', 'direct', 'assigned', 'inactive', 'reserved', 'staged', 'pending', 'quarantined', 'loose', 'transit', 'products_count', 'low_products_count'];
     public const STATUSES = ['low' => 'Minimum alatt', 'ok' => 'Minimumot eléri', 'unset' => 'Nincs minimum', 'unknown' => 'Nem állapítható meg'];
 
@@ -28,11 +31,14 @@ class CategoryStatistics
 
     public function rows(?int $warehouseId = null, ?User $actor = null): Collection
     {
+        $current = \App\Support\BusinessReadAccess::current();
+        $this->readAccess = $actor && (!$current || !$current->actor->is($actor)) ? \App\Support\BusinessReadAccess::capture($actor) : $current;
+        $this->network = (!$actor || ($current && $current->actor->is($actor))) && (bool) request()->attributes->get('business-read-network');
         return InventoryReadSnapshot::run(function () use ($warehouseId, $actor) {
             $categories = Category::orderBy('category_id')->get()->keyBy('category_id');
             if ($categories->isEmpty()) return $categories;
             $tree = new CategoryTree($categories);
-            $catalog = DB::query()->fromSub(InventoryMetrics::products()->toBase(), 'catalog')->select('category_id')
+            $catalog = DB::query()->fromSub(InventoryMetrics::products(null, $this->readIds($warehouseId))->when($this->readIds($warehouseId) !== null, fn($q)=>$q->whereHas('stocks',fn($s)=>$s->whereIntegerInRaw('warehouse_id',$this->readIds($warehouseId))))->toBase(), 'catalog')->select('category_id')
                 ->selectRaw('COUNT(*) AS products_count, SUM(CASE WHEN minimum_quantity IS NOT NULL AND total_available < minimum_quantity THEN 1 ELSE 0 END) AS low_products_count')
                 ->groupBy('category_id')->get()->keyBy('category_id');
             $globalDirect = $this->direct(null, $actor, $categories, $catalog);
@@ -42,6 +48,7 @@ class CategoryStatistics
 
             foreach ($categories as $id => $category) {
                 $minimum = $category->aggregate_min_stock;
+                if ($this->readAccess && !$this->network && !$this->readAccess->admin()) { $minimum = null; $category->setAttribute('aggregate_min_stock', null); }
                 $available = $global[$id]['available'];
                 $state = isset($invalid[$id]) || $available === null ? 'unknown' : ($minimum === null ? 'unset' : ($available < $minimum ? 'low' : 'ok'));
                 $category->setAttribute('metrics', $local[$id]);
@@ -73,9 +80,9 @@ class CategoryStatistics
     {
         $stock = InventoryMetrics::stockRows()->when($warehouseId !== null, fn ($q) => $q->where('warehouse_id', $warehouseId))
             ->join('products as metric_products', 'metric_products.product_id', '=', 'stock_balances.product_id')
-            ->addSelect('metric_products.category_id', 'metric_products.price');
-        $balances = InventoryMetrics::totals($stock, ['category_id'])->selectRaw(StockValue::sumSql('price', 'quantity').' AS stock_value')->get()->keyBy('category_id');
-        $transit = InventoryMetrics::transitRows($actor)->when($warehouseId !== null, fn ($q) => $q->where('to_warehouse_id', $warehouseId))
+            ->addSelect('metric_products.category_id', 'metric_products.price')->when($this->readIds($warehouseId) !== null,fn($q)=>$q->whereIntegerInRaw('stock_balances.warehouse_id',$this->readIds($warehouseId)));
+        $balances = InventoryMetrics::totals($stock, ['category_id'])->when($this->readAccess?->values() ?? true,fn($q)=>$q->selectRaw(StockValue::sumSql('price', 'quantity').' AS stock_value'),fn($q)=>$q->selectRaw('NULL AS stock_value'))->get()->keyBy('category_id');
+        $transit = InventoryMetrics::transitRows()->when($this->readIds($warehouseId) !== null,fn($q)=>$q->where(fn($q)=>$q->whereIntegerInRaw('from_warehouse_id',$this->readIds($warehouseId))->orWhereIntegerInRaw('to_warehouse_id',$this->readIds($warehouseId))))->when($warehouseId !== null, fn ($q) => $q->where('to_warehouse_id', $warehouseId))
             ->join('products as transit_products', 'transit_products.product_id', '=', 'transit.product_id')
             ->select('transit_products.category_id')->selectRaw('SUM(transit.quantity) AS quantity')->groupBy('transit_products.category_id')->get()->keyBy('category_id');
         $direct = [];
@@ -85,7 +92,7 @@ class CategoryStatistics
                 foreach (['physical', 'available', 'direct', 'assigned', 'inactive', 'reserved', 'staged', 'pending', 'quarantined', 'loose', 'products_count'] as $key) {
                     $metrics[$key] = $row->$key === null ? null : (int) $row->$key;
                 }
-                $metrics['stock_value'] = StockValue::add('0', (string) $row->stock_value);
+                $metrics['stock_value'] = $row->stock_value === null ? null : StockValue::add('0', (string) $row->stock_value);
             }
             if ($warehouseId === null) $metrics['products_count'] = (int) ($catalog->get($id)?->products_count ?? 0);
             $metrics['low_products_count'] = (int) ($catalog->get($id)?->low_products_count ?? 0); // Product thresholds remain global.
@@ -95,7 +102,16 @@ class CategoryStatistics
         return $direct;
     }
 
-    private function rollUp(Collection $categories, array $direct): array
+    private function readIds(?int $warehouseId): ?array
+    {
+        $access = $this->readAccess;
+        if (!$access || $access->admin() || $this->network) return $warehouseId === null ? null : [$warehouseId];
+        $ids = request()->routeIs('categories.statistics','reports.category') ? $access->analysisIds() : $access->warehouseIds();
+        if ($warehouseId !== null) { abort_unless(in_array($warehouseId,$ids,true),404); return [$warehouseId]; }
+        return $ids;
+    }
+
+    public function rollUp(Collection $categories, array $direct): array
     {
         $totals = $direct;
         $remaining = array_fill_keys($categories->keys()->all(), 0);

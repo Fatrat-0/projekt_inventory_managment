@@ -37,13 +37,14 @@ class ReportPdfController extends Controller
 
     public function category(Request $request)
     {
-        $options = ReportPdfOptions::fromRequest($request, 'category');
-        $data = InventoryReadSnapshot::run(function () use ($request, $options) {
+        $data = InventoryReadSnapshot::run(function () use ($request) {
             $listing = new CategoryStatisticsListing($request);
+            $options = ReportPdfOptions::fromRequest($request, 'category');
             $data = $listing->data($request->user());
             $f = $listing->filters;
+            $scopeMode = $listing->readScope?->mode ?? 'network';
             return $data + ['options' => $options, 'filters' => $f, 'analytics' => CategoryAnalytics::data($data['categories'], $f['category_id'], $f['warehouse_id']),
-                'warehouseName' => $f['warehouse_id'] ? \App\Models\Warehouse::findOrFail($f['warehouse_id'])->warehouse_name : 'Összes raktár', 'exportedAt' => now()];
+                'scopeMode'=>$scopeMode, 'warehouseName' => $f['warehouse_id'] ? \App\Models\Warehouse::findOrFail($f['warehouse_id'])->warehouse_name : 'Összes raktár', 'exportedAt' => now()];
         });
         return PdfDocument::response($request, 'pdf.category-statistics', $data, 'kategoriastatisztika.pdf');
     }

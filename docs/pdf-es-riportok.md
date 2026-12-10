@@ -1,12 +1,14 @@
 # PDF-exportok és raktári riportok – 9/C.3
 
+> 2026. december 10-i záróellenőrzés: [9/D.4.9 – integrációs audit](9-d-4-zaroellenorzes.md). A korábbi fázisok mátrixai és futási eredményei történeti bizonyítékok; az aktuális hatókört és korlátokat a zárójelentés rögzíti.
+
 ## Elérhető dokumentumok
 
 Minden dokumentum hitelesített, olvasási célú GET-végpont. A `preview=1` beágyazható PDF-et, nélküle ugyanazokból az adatokból letölthető mellékletet ad. Az adatállapot minden kéréskor frissen készül; két kérés közötti üzleti változás új pillanatképet eredményez.
 
 | Dokumentum | Felületi elérés | Végpont / útvonalnév | Rendeltetés |
 | --- | --- | --- | --- |
-| Termékleltárív | Termékek fejléc → PDF-leltárív | `/export-inventory`, `export.inventory` | A szűrt termékek minden raktári fizikai készletének megszámlálása. |
+| Termékleltárív | Termékek fejléc → PDF-leltárív | `/export-inventory`, `export.inventory` | A szűrt termékek jogosult raktárkörből összesített fizikai készletének megszámlálása. |
 | Egy raktár leltáríve | Raktár adatlap → PDF-leltárív | `/warehouses/{warehouse}/inventory.pdf`, `warehouses.inventory-pdf` | Kizárólag az adott raktár szűrt készletsorai, nulla mennyiségű sorokkal is. |
 | Készletkimutatás | Készlet fejléc → Készletkimutatás PDF | `/riportok/keszlet.pdf`, `reports.stock` | Fizikai, közvetlenül kiadható, kitárolható, elkülönített készlet, helyi minimum és állapot; nem számlálólap. |
 | Kategóriastatisztika | Kategóriák → Statisztika → Statisztika PDF | `/riportok/kategoriastatisztika.pdf`, `reports.category` | Elemzési mutatók, diagramok, minimumteljesülés és részletes kategóriaelemzés. |
@@ -66,8 +68,8 @@ A konkrét munkalapok adatforrásai: `WarehouseTransferTaskService::status`, `Sh
 ## Jogosultság és adatvédelem
 
 - A belépés, az aktív fiók, a munkamenet-verzió és a kötelező első jelszócsere közös middleware-ellenőrzése minden exportnál érvényes.
-- Készlet, termékleltár, mozgásnapló és minősítés: a meglévő közös készletmodul globális szerepkörei. Ezek ugyanazt a közös adatállományt engedik, mint a képernyős listák; nem vezetünk be eltérő PDF-jogosultságot.
-- Raktári leltár/statisztika és kategóriastatisztika: a meglévő adminisztrátori/raktárvezetői hozzáférés.
+- Készlet, termékleltár és mozgásnapló: a képernyős listával közös helyi olvasási hatókör, workernek ár- és értékadat nélkül. Minősítés: külön operatív (pick vagy receive) jogosultságú raktárak; a puszta requester tagság nem elegendő.
+- Raktári leltár és helyi statisztika: saját tagsági raktár; admin minden raktár. Részletes kategóriastatisztika: workernek csak helyi supervise raktárak, pénzügyi adatok nélkül. Manager hálózati összesítése nem enged idegen raktári lefúrást.
 - Igénykimutatás: csak a `TransferIntentPolicy::visibleTo()` által látható igények. Egy átadott idegen raktárazonosítóból nem kérjük le jogosulatlanul a raktár nevét.
 - Kitárolás: `viewPickingTask`; a `task` azonosítónak az adott igényhez kell tartoznia.
 - Átvétel: az adott fuvarhoz tartozó célmegálló és `receiveStop` ellenőrzés.
@@ -134,9 +136,9 @@ A kategória- és raktári statisztikában legalább egy valódi tartalmi blokk 
 
 ### Leltár hatóköre
 
-Valódi PDF-ből is ellenőrizve: a termékoldali raktárszűrés a termékhalmazt szűkíti, de a leltáríven a kiválasztott termékek összes raktári fizikai készlete szerepel. A próbában az egyik raktár 100 és a másik 23 darabja **123 db**-ként került a termékleltárra; az önálló helyi leltár **100 db**-ot tartalmazott.
+Valódi PDF-ből is ellenőrizve: a termékoldali raktárszűrés a termékhalmazt szűkíti, de a leltáríven a kiválasztott termékek jogosult raktárkörből összesített fizikai készlete szerepel. Adminnál ez minden raktár; más fióknál csak a saját tagsági raktárak. A próbában az egyik raktár 100 és a másik 23 darabja **123 db**-ként került a termékleltárra; az önálló helyi leltár **100 db**-ot tartalmazott.
 
-A konfiguráció ezért már megnyitáskor kimondja: **Leltár hatóköre: minden raktár.** Raktárszűréskor az arra jogosult adminisztrátor/raktárvezető külön hivatkozással érheti el az adott raktár meglévő leltár-előnézetét. Ez a raktár saját teljes helyi listája és saját szűrői, nem a termékoldal szűrőinek csendes átértelmezése. A raktárosnak nem jelenik meg jogosulatlan rövidítés. A vakleltár mennyiség- és árrejtése változatlan.
+A konfiguráció ezért már megnyitáskor kimondja: **Leltár hatóköre: jogosult raktárak.** Raktárszűréskor az arra jogosult adminisztrátor/raktárvezető külön hivatkozással érheti el az adott raktár meglévő leltár-előnézetét. Ez a raktár saját teljes helyi listája és saját szűrői, nem a termékoldal szűrőinek csendes átértelmezése. Csak az olvasásra jogosult raktár hivatkozása jelenik meg. A vakleltár mennyiség- és árrejtése változatlan.
 
 ### Ellenőrzési módszer és korlátok
 
@@ -212,3 +214,22 @@ A korábbi fázisok többi munkafájlja megmaradt. Ezek felsorolása nem jelenti
 ## Teljes záróellenőrzés – 9/C.4
 
 A pozitív minimum-alatti kategóriaszám visszafogott piros kiemelést kap; a nulla/ismeretlen nem kritikus. A figyelmeztető táblázat külön magyarázza a saját minimum, hiányos leszármazott és ismeretlen állapot együttes adatkörét. A `show_notes=0` az opcionális raktári diagramalcímet is kikapcsolja, a biztonsági szövegeket nem. A futási parancsok, hibajavítások, pontos eredmények és merge-állásfoglalás a [9/C.4 zárójelentésben](9c4-regresszios-zaroellenorzes.md) szerepelnek.
+
+
+## 9/D.4.8/D – Közös előnézet és belépési pontok
+
+A meglévő `pdf-preview` Blade- és Alpine-komponens maradt a közös, natív böngészős PDF-előnézet. A termékleltár, készletriport, mozgásnapló, minősítési lista, igénylista, raktári munkalapok, szállítmányjegyzék, rakodólista, kategória- és raktárstatisztika már ezt használta. A raktári leltárív ugyanebbe a modális mintába került; közvetlen teljes oldalas előnézete megmaradt. Az örökölt egyedi átmozgatási dokumentum meglévő közvetlen letöltése rekordművelet marad.
+
+A termékstatisztika/ABC, készletstatisztika/hiánylista, partnerstatisztika és felhasználómodul számára ebben a fázisban nem készül új PDF. Az összes belépési pont és kapcsolódó komponens a [D jelentés](pdf-elonezet-es-modulnavigacio.md) táblázatában szerepel.
+
+A közös előnézet dokumentumcímét opcionális kontextus egészíti ki. A testreszabás saját paneljében összecsukható, a PDF a felszabaduló helyet felveszi. A natív dialog inaktívvá teszi a hátteret, megőrzi a forrásoldalt és bezáráskor visszaállítja a fókuszt/görgetést. Mindig látható bezárógomb, külön lap és letöltés van. A natív PDF-olvasó saját fókuszából az Escape kezelése böngészőfüggő; a fejléc bezárógombja biztos kilépés.
+
+Minden opcióváltás azonnal érvényteleníti a korábbi iframe-et, majd a rövid összevonási késleltetés után új előnézet indul. A keret a létrehozásakor kapott kérésverziót tárolja; leválasztott vagy elavult keret load/error eseménye nem módosíthatja az új előnézet állapotát. Bezárás és komponensmegsemmisítés megszakítja az időzítőket. Az iframe-hiba, HTML-hibaválasz vagy időtúllépés mellett a külön lap és letöltés megmarad.
+
+A generátorok, adathatókörök, validátorok, vakleltári védelem és friss szerveroldali jogosultságellenőrzés változatlanok. Nincs kliensoldali PDF-olvasó, új függőség, migráció vagy helyi üzletiadat-módosítás.
+
+## 9/D.4.8/D.1 – Fizikai méretű közös aláírások
+
+A termékleltár, raktári leltár, mozgáskimutatás, rakodólista, munkalapok és örökölt szállítólevél aláírásai a közös `pdf.signatures` résznézetet használják, a korábbi felirataikkal. A vonal 65 mm, 0,5 pt, a cellában középre igazítva. Szűk cellában legfeljebb a rendelkezésre álló helyig rövidül; a három aláírásos álló mintán 58,709 mm. A felirat saját vonala alatt középre kerül, a kész PDF szövegkoordinátáival mérve 2,861 mm távolságra. A megelőző tartalomdoboz és vonal között 13 mm marad. A vonal és felirat együtt törik oldalra, a kapcsolók és adatvédelmi szabályok megmaradtak.
+
+A Dompdf betűmetrikája miatt a felirat CSS-dobozának margója 1 mm; ez adja a ténylegesen festett szöveg 2–3 mm-es távolságát. A regressziók a renderelési menet PDF-pontjait, valódi HTTP-PDF-eket és a kész dokumentum vektorait is ellenőrzik. Nem kizárólag sablonszöveg alapján történt az ellenőrzés. A pontos méretek, ellenőrzött dokumentumok és eredmények: [D.1 jelentés](pdf-alairas-es-felso-sav-regresszio.md).

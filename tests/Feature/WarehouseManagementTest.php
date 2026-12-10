@@ -177,21 +177,38 @@ class WarehouseManagementTest extends TestCase
     #[DataProvider('allowedRoles')]
     public function test_admin_and_manager_can_access_management_forms(string $role): void
     {
-        $this->actor->role = $role; $this->actingAs($this->actor);
+        $this->actor->role=$role; if(array_key_exists($role, User::ROLES)) $this->actor->save();
+        $this->actingAs($this->actor);
+        if ($role === 'manager') $this->actor->addWarehouseMembership($this->warehouse->getKey(), ['supervisor']);
         foreach (['warehouses.index', 'warehouses.create', 'warehouses.edit'] as $route) $this->get(route($route, $route === 'warehouses.edit' ? $this->warehouse : []))->assertOk();
         $this->post(route('warehouses.store'), ['warehouse_name' => 'Engedélyezett', 'location' => 'Cím'])->assertRedirect(route('warehouses.index'));
         $created = Warehouse::where('warehouse_name', 'Engedélyezett')->sole();
+        $this->assertFalse($this->actor->warehouseMemberships()->where('warehouse_id', $created->getKey())->exists());
+        if ($role === 'manager') {
+            $this->get(route('warehouses.edit', $created))->assertForbidden();
+            $this->put(route('warehouses.update', $created), ['lock_version' => $created->fresh()->lock_version, 'warehouse_name' => 'Tiltott', 'location' => 'Cím'])->assertForbidden();
+            $this->delete(route('warehouses.destroy', $created))->assertForbidden();
+            $this->assertSame('Engedélyezett', $created->fresh()->warehouse_name);
+            $this->actor->addWarehouseMembership($created->getKey(), ['supervisor']);
+        }
         $this->put(route('warehouses.update', $created), ['lock_version' => $created->fresh()->lock_version, 'warehouse_name' => 'Módosítva', 'location' => 'Új cím'])->assertRedirect(route('warehouses.index'));
         $this->assertSame('Módosítva', $created->fresh()->warehouse_name);
-        $this->delete(route('warehouses.destroy', $created))->assertRedirect(route('warehouses.index'));
-        $this->assertModelMissing($created);
+        if ($role === 'manager') {
+            // A local membership is an existing protected relation, even without stock.
+            $this->deleteJson(route('warehouses.destroy', $created))->assertUnprocessable()->assertJsonValidationErrors('warehouse');
+            $this->assertModelExists($created);
+            $this->assertTrue($this->actor->warehouseMemberships()->where('warehouse_id', $created->getKey())->exists());
+        } else {
+            $this->delete(route('warehouses.destroy', $created))->assertRedirect(route('warehouses.index'));
+            $this->assertModelMissing($created);
+        }
     }
 
     public static function deniedRoles(): array { return [[null], ['worker'], ['invalid']]; }
     #[DataProvider('deniedRoles')]
     public function test_guests_workers_and_invalid_roles_cannot_read_or_modify_warehouses(?string $role): void
     {
-        if ($role === null) auth()->logout(); else { $this->actor->role = $role; $this->actingAs($this->actor); }
+        if ($role === null) auth()->logout(); else { $this->actor->role=$role; if(array_key_exists($role, User::ROLES)) $this->actor->save(); $this->actingAs($this->actor); }
         $status = $role === null ? 401 : 403;
         foreach (['warehouses.index', 'warehouses.create', 'warehouses.edit'] as $route) $this->getJson(route($route, $route === 'warehouses.edit' ? $this->warehouse : []))->assertStatus($status);
         $this->postJson(route('warehouses.store'), ['warehouse_name' => 'Tiltott', 'location' => 'Tiltott'])->assertStatus($status);

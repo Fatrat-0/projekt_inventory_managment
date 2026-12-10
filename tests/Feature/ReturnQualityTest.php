@@ -26,6 +26,7 @@ class ReturnQualityTest extends TestCase
         $category = Category::create(['category_name' => 'Minősítés']);
         $this->product = Product::create(['product_name' => 'Minősítendő termék', 'sku' => 'QUALITY-001', 'price' => 100, 'category_id' => $category->category_id]);
         $this->warehouse = Warehouse::create(['warehouse_name' => 'Minősítő raktár', 'location' => 'Test']);
+        $this->user->addWarehouseMembership($this->warehouse->getKey(), ['supervisor']);
         Stock::create(['product_id' => $this->product->product_id, 'warehouse_id' => $this->warehouse->warehouse_id, 'quantity' => 10]);
     }
 
@@ -161,6 +162,7 @@ class ReturnQualityTest extends TestCase
         $this->process($first, $data)->assertRedirect();
         $this->process($second, $data)->assertUnprocessable()->assertJsonValidationErrors('request_key');
         $this->actingAs(User::factory()->create(['role' => 'manager']));
+        auth()->user()->addWarehouseMembership($this->warehouse->getKey(), ['supervisor']);
         $this->process($first, $data)->assertRedirect();
         $this->process($first)->assertUnprocessable()->assertJsonValidationErrors('quantity');
         $this->assertDatabaseCount('return_quality_actions', 2);
@@ -309,10 +311,11 @@ class ReturnQualityTest extends TestCase
     public static function roles(): array { return [['admin'], ['manager'], ['worker']]; }
 
     #[DataProvider('roles')]
-    public function test_all_inventory_operator_roles_can_process_a_return(string $role): void
+    public function test_all_global_roles_with_local_supervision_can_process_a_return(string $role): void
     {
         $return = $this->returned();
         $actor = User::factory()->create(['role' => $role]);
+        $actor->addWarehouseMembership($this->warehouse->getKey(), ['supervisor']);
         $this->actingAs($actor);
         $this->process($return)->assertRedirect();
         $this->assertSame($actor->id, (int)ReturnQualityAction::sole()->user_id);
@@ -331,6 +334,7 @@ class ReturnQualityTest extends TestCase
     {
         $return = $this->returned();
         $operator = User::factory()->create(['role' => 'worker', 'password' => 'password']);
+        $operator->addWarehouseMembership($this->warehouse->getKey(), ['supervisor']);
         $this->actingAs($operator);
         $this->process($return)->assertRedirect();
         $this->actingAs(User::factory()->create(['role' => 'admin']));
@@ -346,7 +350,9 @@ class ReturnQualityTest extends TestCase
     {
         $return = $this->returned();
         $operator = User::factory()->create(['role' => 'worker']);
+        $operator->addWarehouseMembership($this->warehouse->getKey(), ['supervisor']);
         $operatorId = $operator->id;
+        $operator->warehouseMemberships->each(function ($membership) { $membership->roleAssignments()->delete(); $membership->delete(); });
         $operator->delete();
         try {
             app(InventoryService::class)->processReturnQuality($return, ['user_id' => $operatorId, 'action' => 'release',
@@ -365,6 +371,7 @@ class ReturnQualityTest extends TestCase
     {
         $return = $this->returned();
         $operator = User::factory()->create(['role' => 'worker']);
+        $operator->addWarehouseMembership($this->warehouse->getKey(), ['supervisor']);
         $dispatcher = User::getEventDispatcher();
         // Preserve the model guard and restore every original listener after this test.
         User::setEventDispatcher(clone $dispatcher);
@@ -397,6 +404,7 @@ class ReturnQualityTest extends TestCase
     {
         $return = $this->returned();
         $operator = User::factory()->create(['role' => 'worker', 'password' => 'password']);
+        $operator->addWarehouseMembership($this->warehouse->getKey(), ['supervisor']);
         $this->actingAs($operator);
         $this->process($return)->assertRedirect();
         $this->delete('/profile', ['password' => 'password'])->assertMethodNotAllowed();

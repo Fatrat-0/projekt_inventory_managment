@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { shipmentCommand as command } from './shipment-fixtures';
 import { verifyPutawayDialogIsolation } from './putaway-dialog-regression';
+import { openModuleLink } from './module-navigation-helpers';
 
 const modulePath = '/raktari-feladatok/athelyezes';
 const fixture = key => JSON.parse(execFileSync('php', ['tests/Browser/warehouse-relocation-fixture.php', key], { encoding: 'utf8' }));
@@ -272,11 +273,13 @@ test('warehouse and bin entry points keep their context and the compact rows wor
     await login(page, false);
     await page.goto(warehouse);
     const nav = page.getByRole('navigation', { name: 'Raktári nézetek' });
-    await expect(nav.getByRole('link', { name: 'Áthelyezési előzmények', exact: true })).toHaveAttribute('href', new RegExp(relocation));
+    await expect(await openModuleLink(nav, 'Áthelyezési előzmények')).toHaveAttribute('href', new RegExp(relocation));
+    if (await nav.locator('[data-module-menu]:popover-open').count()) await page.keyboard.press('Escape');
     await page.getByRole('link', { name: '+ Új áthelyezés', exact: true }).click();
     await expect(page).toHaveURL(url => url.pathname === relocation + '/create');
     await expect(page.locator('#relocation-warehouse')).toHaveText(data.warehouse_name);
-    await expect(nav.getByRole('link', { name: 'Áthelyezési előzmények', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(await openModuleLink(nav, 'Áthelyezési előzmények')).toHaveAttribute('aria-current', 'page');
+    if (await nav.locator('[data-module-menu]:popover-open').count()) await page.keyboard.press('Escape');
     await page.getByRole('link', { name: 'Vissza az előzményekhez', exact: true }).click();
     await expect(page).toHaveURL(url => url.pathname === relocation);
     await expect(page.getByRole('heading', { name: 'Áthelyezési előzmények' })).toBeVisible();

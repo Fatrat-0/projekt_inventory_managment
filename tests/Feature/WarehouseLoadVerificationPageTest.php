@@ -84,8 +84,8 @@ class WarehouseLoadVerificationPageTest extends TestCase
             ->assertJsonPath('measurement.weight_difference_grams', -3750)->assertJsonPath('measurement.pallet_slots', 0)
             ->assertJsonPath('can_confirm', false);
         $this->postJson($save, $data)->assertForbidden();
-        $this->actingAs($foreign)->get($detail)->assertForbidden();
-        $this->get($index.'?state=history')->assertForbidden();
+        $this->actingAs($foreign)->get($detail)->assertNotFound();
+        $this->get($index.'?state=history')->assertNotFound();
         $this->actingAs($supervisor)->get($detail)->assertOk()->assertSee('Helyszíni mérés megerősítése');
         $this->postJson($save, ['pallet_slots' => null] + $data)->assertUnprocessable()->assertJsonMissingPath('verification')
             ->assertJsonValidationErrors('pallet_slots');

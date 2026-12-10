@@ -1,6 +1,8 @@
 @props(['name'])
 @php
 $paths = [
+    'shield' => 'M12 3 3 7v5c0 5 5 8 9 10 4-2 9-5 9-10V7l-9-4z M8 12l3 3 5-6',
+    'info' => 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z M12 11v6 M12 7h.01',
     'warning' => 'M12 3 2 20h20L12 3z M12 9v5 M12 17h.01',
     'check-circle' => 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z M7 12l3 3 7-7',
     'tasks' => 'M9 4H5v18h14V4h-4 M9 2h6v4H9z M8 12l2 2 5-5 M8 18h8',

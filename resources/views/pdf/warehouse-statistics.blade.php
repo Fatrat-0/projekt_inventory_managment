@@ -1,8 +1,8 @@
 @extends('pdf.layout', ['documentTitle'=>'Raktári statisztika'])
 @section('content')
 @if($options['show_summary'] ?? false)
-@include('pdf.summary', ['metrics'=>['Fizikai készlet'=>\App\Support\StockQuantity::format($inventorySummary['physical']), 'Kitárolható készlet'=>\App\Support\StockQuantity::format($inventorySummary['available']), 'Fizikai készletérték'=>\App\Support\StockValue::format($inventorySummary['stock_value']).' Ft']])
-<p class="muted">Aktuális egységárakon alapuló nyilvántartási érték.</p>
+@include('pdf.summary', ['metrics'=>['Fizikai készlet'=>\App\Support\StockQuantity::format($inventorySummary['physical']), 'Kitárolható készlet'=>\App\Support\StockQuantity::format($inventorySummary['available']), ...(($readAccess?->values() ?? true)?['Fizikai készletérték'=>\App\Support\StockValue::format($inventorySummary['stock_value']).' Ft']:[])]])
+@if($readAccess?->values() ?? true)<p class="muted">Aktuális egységárakon alapuló nyilvántartási érték.</p>@endif
 @endif
 @php($pairedCapacity = $options['orientation'] === 'landscape' && $options['show_weight'] && $options['show_pallets'])
 @if($pairedCapacity)

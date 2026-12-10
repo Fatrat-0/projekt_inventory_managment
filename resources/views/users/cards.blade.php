@@ -4,13 +4,14 @@
             <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                     <h2 class="[overflow-wrap:anywhere] font-semibold"><a href="{{ route('users.show', ['user' => $user, 'context' => $context ?: null]) }}" class="text-indigo-700 hover:underline">{{ $user->name }}</a></h2>
-                    <p data-listing-column="email" x-show="columnVisible('email')" class="mt-1 break-all text-sm text-gray-600">{{ $user->email }}</p>
+                    @include('users.assign-link')
                 </div>
                 @include('users.actions', ['variant' => 'card'])
             </div>
             <dl class="grid grid-cols-2 gap-3 border-t border-gray-100 pt-3 text-sm">
-                <div><dt class="text-xs text-gray-500">Globális szerepkör</dt><dd>{{ \App\Models\User::ROLES[$user->role] }}</dd></div>
+                <div><dt class="text-xs text-gray-500">Globális szerepkör</dt><dd>@include('users.role-badge')</dd></div>
                 <div><dt class="text-xs text-gray-500">Állapot</dt><dd>@include('users.status')</dd></div>
+                <div class="col-span-2" data-listing-column="email" x-show="columnVisible('email')"><dt class="text-xs text-gray-500">E-mail-cím</dt><dd class="break-all text-sm">{{ $user->email }}</dd></div>
                 <div class="col-span-2" data-listing-column="memberships_count" x-show="columnVisible('memberships_count')"><dt class="text-xs text-gray-500">Raktári hozzáférés</dt><dd class="[overflow-wrap:anywhere]">@include('users.warehouse-summary')</dd></div>
                 <div class="col-span-2" data-listing-column="created_at" x-show="columnVisible('created_at')"><dt class="text-xs text-gray-500">Fiók létrehozása</dt><dd>{{ $user->created_at?->format('Y.m.d. H:i') ?? '–' }}</dd></div>
             </dl>

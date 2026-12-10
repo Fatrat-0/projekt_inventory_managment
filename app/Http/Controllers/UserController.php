@@ -16,7 +16,7 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class UserController extends Controller
 {
-    public const STATES = ['active' => 'Aktív', 'inactive' => 'Inaktív', 'unassigned' => 'Aktív, tagság nélküli munkatárs'];
+    public const STATES = ['active' => 'Aktív', 'inactive' => 'Inaktív', 'unassigned' => 'Aktív, tagság nélküli munkatárs', 'assigned'=>'Aktív, tárolt tagságú munkatárs','unusable'=>'Aktív munkatárs, tárolt tagság, használható helyi jog nélkül','retained'=>'Inaktív fiók, megőrzött tagsággal','usable_admin'=>'Használható adminfiók','inactive_staff'=>'Inaktív munkatárs'];
 
     public const SORTS = [
         'name' => 'Név', 'email' => 'E-mail', 'role' => 'Globális szerepkör',
@@ -29,6 +29,9 @@ class UserController extends Controller
             'search' => 'nullable|string|max:200',
             'role' => ['nullable', Rule::in(array_keys(User::ROLES))],
             'state' => ['nullable', Rule::in(array_keys(self::STATES))],
+            'capability'=>['nullable',Rule::in(array_keys(WarehouseMembership::CAPABILITIES))],
+            'local_role'=>['nullable',Rule::in(array_keys(WarehouseMembership::ROLES))],
+            'assign_warehouse'=>'nullable|integer|min:1|exists:warehouses,warehouse_id',
             'warehouse' => ['nullable', function ($attribute, $value, $fail) {
                 if ($value !== 'none' && (!is_scalar($value) || !ctype_digit((string) $value) || !Warehouse::whereKey($value)->exists())) {
                     $fail('Válassz létező raktárat.');
@@ -37,7 +40,7 @@ class UserController extends Controller
             ...ListingSort::rules(self::SORTS),
             'per_page' => 'nullable|in:10,25,50,100',
             'page' => 'nullable|integer|min:1|max:2147483647',
-        ]) + ['search' => null, 'role' => null, 'state' => null, 'warehouse' => null, 'sort_by' => null, 'sort_dir' => null, 'per_page' => null];
+        ], ['capability.*'=>'Válassz érvényes helyi képességet.','state.*'=>'Válassz érvényes fiókszűrőt.','local_role.*'=>'Válassz létező helyi szerepkört.','assign_warehouse.*'=>'Válassz létező hozzárendelési raktárat.']) + ['search' => null, 'role' => null, 'state' => null, 'capability'=>null, 'local_role'=>null, 'assign_warehouse'=>null, 'warehouse' => null, 'sort_by' => null, 'sort_dir' => null, 'per_page' => null];
         $filters = ListingSort::normalize($filters, self::SORTS, 'created_at');
         $filters['per_page'] = (int) ($filters['per_page'] ?? 10);
         $query = User::query()->select(['id', 'name', 'email', 'role', 'deactivated_at', 'created_at', 'lock_version', 'password_change_required'])
@@ -49,9 +52,19 @@ class UserController extends Controller
                 ->orWhereRaw("LOWER(email) LIKE LOWER(?) ESCAPE '!'", [$pattern]));
         }
         if ($filters['role']) $query->where('role', $filters['role']);
+        if ($filters['assign_warehouse']) $query->whereIn('role',['worker','manager']);
+        if ($filters['local_role']) $query->whereIn('role',['worker','manager'])->whereHas('warehouseMemberships',fn($m)=>$m
+            ->whereHas('roleAssignments',fn($r)=>$r->where('role',$filters['local_role']))
+            ->when($filters['warehouse'] && $filters['warehouse']!=='none',fn($m)=>$m->where('warehouse_id',$filters['warehouse'])));
         if ($filters['state'] === 'active') $query->whereNull('deactivated_at');
         if ($filters['state'] === 'inactive') $query->whereNotNull('deactivated_at');
         if ($filters['state'] === 'unassigned') $this->unassignedWorkers($query);
+        if ($filters['state']==='assigned') $query->whereNull('deactivated_at')->whereIn('role',['worker','manager'])->has('warehouseMemberships');
+        if ($filters['state']==='unusable') $query->whereNull('deactivated_at')->whereIn('role',['worker','manager'])->has('warehouseMemberships')->where(fn($q)=>$q->where('password_change_required',true)->orWhereDoesntHave('warehouseMemberships',fn($m)=>$m->withCapability('request')));
+        if ($filters['state']==='usable_admin') $query->whereIn('id',UserAccess::usableAdmins()->select('id'));
+        if ($filters['state']==='inactive_staff') $query->whereNotNull('deactivated_at')->whereIn('role',['worker','manager']);
+        if ($filters['state']==='retained') $query->whereNotNull('deactivated_at')->has('warehouseMemberships');
+        if ($filters['capability']) $query->whereNull('deactivated_at')->where('password_change_required',false)->whereIn('role',['worker','manager'])->whereHas('warehouseMemberships',fn($m)=>$m->withCapability($filters['capability'])->when($filters['warehouse'] && $filters['warehouse']!=='none',fn($q)=>$q->where('warehouse_id',$filters['warehouse'])));
         if ($filters['warehouse'] === 'none') $query->doesntHave('warehouseMemberships');
         elseif ($filters['warehouse']) $query->whereHas('warehouseMemberships', fn ($q) => $q->where('warehouse_id', $filters['warehouse']));
         if (ListingSuggestions::requested($request)) {
@@ -78,6 +91,9 @@ class UserController extends Controller
         $warehouses = $this->warehouses();
         $filterLabels = array_filter([
             'search' => $filters['search'],
+            'capability'=>WarehouseMembership::CAPABILITIES[$filters['capability']]['label']??null,
+            'local_role'=>isset(WarehouseMembership::ROLES[$filters['local_role']])?'Tárolt helyi szerepkör: '.WarehouseMembership::ROLES[$filters['local_role']]:null,
+            'assign_warehouse'=>$filters['assign_warehouse']?'Hozzárendelés: '.$warehouses->firstWhere('warehouse_id',$filters['assign_warehouse'])?->warehouse_name:null,
             'role' => User::ROLES[$filters['role']] ?? null,
             'state' => self::STATES[$filters['state']] ?? null,
             'warehouse' => $filters['warehouse'] === 'none' ? 'Tagság nélkül'
@@ -86,14 +102,15 @@ class UserController extends Controller
 
         return $this->page('users.index', [
             'users' => $users, 'filters' => $filters, 'filterLabels' => $filterLabels, 'warehouses' => $warehouses, 'totals' => $totals,
+            'assignmentWarehouse'=>$filters['assign_warehouse']?$warehouses->firstWhere('warehouse_id',$filters['assign_warehouse']):null,
             'context' => $request->query() ? ListingReturnContext::encode('users.index', $filters) : '',
             'mailAvailable' => UserAccess::mailAvailable(), 'onlyUsableAdmin' => UserAccess::usableAdmins()->count() === 1,
         ]);
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        return $this->form(new User(['role' => 'worker']));
+        return $this->form(new User(['role' => 'worker']),context:ListingReturnContext::token(old('context',$request->query('context'))));
     }
 
     public function store(Request $request, UserAccess $access)
@@ -116,7 +133,7 @@ class UserController extends Controller
             }
         }
 
-        return redirect()->route('users.index')->with('success', $data['password_delivery'] === 'link'
+        return redirect(ListingReturnContext::url('users.index',$request->input('context')))->with('success', $data['password_delivery'] === 'link'
             ? 'A fiók létrejött, a jelszóbeállító linket elküldtük.'
             : 'A fiók létrejött. Az első belépéskor kötelező a jelszócsere.');
     }
@@ -266,9 +283,11 @@ class UserController extends Controller
 
     private function form(User $user, int $status = 200, string $context = '')
     {
+        $assignment=request()->isMethod('GET')?request()->validate(['assign_warehouse'=>'nullable|integer|min:1|exists:warehouses,warehouse_id'],['assign_warehouse.*'=>'Válassz létező hozzárendelési raktárat.']):[];
         $user->load(['warehouseMemberships.warehouse:warehouse_id,warehouse_name', 'warehouseMemberships.roleAssignments']);
         return $this->page('users.create', [
             'user' => $user, 'warehouses' => $this->warehouses(), 'mailAvailable' => UserAccess::mailAvailable(), 'context' => $context,
+            'assignmentWarehouse'=>isset($assignment['assign_warehouse'])?Warehouse::findOrFail($assignment['assign_warehouse']):null,
             'lastUsableAdmin' => $user->isUsableAdministrator() && UserAccess::usableAdmins()->count() === 1,
         ], $status);
     }

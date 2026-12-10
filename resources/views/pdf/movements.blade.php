@@ -18,8 +18,6 @@
         .badge-in { color: #22543d; font-weight: bold; }
         .badge-out { color: #742a2a; font-weight: bold; }
         .summary-box { margin-top: 20px; width: 50%; margin-left: auto; }
-        .signatures { margin-top: 50px; width: 100%; }
-        .signatures td { border: none; text-align: center; padding-top: 40px; }
     </style>
     @include('pdf.shared-style')
 </head>
@@ -159,12 +157,7 @@
     @endif
 
     @if($options['show_signatures'])
-        <table class="signatures">
-            <tr>
-                <td>___________________________<br>Kimutatást készítette</td>
-                <td>___________________________<br>Raktárvezető jóváhagyása</td>
-            </tr>
-        </table>
+        @include('pdf.signatures', ['signatureLabels'=>['Kimutatást készítette', 'Raktárvezető jóváhagyása']])
     @endif
 
 </body>

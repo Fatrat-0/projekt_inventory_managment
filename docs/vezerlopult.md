@@ -1,5 +1,8 @@
 # Vezérlőpult
 
+> 9/D.4.8/B: az alábbi korábbi fejlesztési beszámolók szerepkörös állításai történeti állapotot rögzítenek. A készletfogalmak és könyvelési szabályok változatlanok. A jelenlegi rekord- és mezőhatókör elsődleges leírása az [olvasási jogosultságok dokumentációja](jogosultsagi-rendszer-olvasasi-jogok.md).
+
+
 A `/dashboard` oldal minden raktár készletéről és nyitott feladatairól ad áttekintést. Az oldal megnyitása, az időszakváltás és a frissítés nem módosít üzleti adatot. A személyes elrendezés beállításait és telepítési igényeit külön fejezet ismerteti alább.
 
 ## Aktuális állapot és feladatok
@@ -95,3 +98,12 @@ php tests/Concurrency/run.php
 ```
 
 A tesztek az üres állapotokat, null/0 minimumot, pontos határértékeket, elkülönített készletet, több raktár összegzését, közvetlen kategóriatagságot, teljes számlálókat és korlátozott előnézeteket, dátumhatárokat, jövőbeli adatokat, bizonylattípusokat, jogosultságokat és adatváltozatlanságot vizsgálnak. Böngészőben 320–1440 pixel között, JavaScript nélkül, időszakváltással és visszaállított oldallal is ellenőrizzük a felületet. A MySQL-futtató saját eldobható adatbázisán külön összeveti a vezérlőpult SQL-eredményeit a terméklistával és függetlenül számolt elvárt összesítésekkel.
+
+
+## Készletelemzés és utánpótlás – 9/D.1
+
+A Készlet modul új statisztikai és hiánykezelési aloldalainak hatóköre, a helyi/globális minimumok, a meglévő utánpótlási szabályok újrafelhasználása és a külön raktári hozzáférési határok a [készletstatisztikai dokumentációban](keszletstatisztika-es-utanpotlas.md) szerepelnek. A korábbi közös készletlista és üzleti szolgáltatások jogosultsági jelentése megmarad.
+
+## Aktuális adathatókör – 9/D.4.8/B
+
+A korábbi fejlesztési beszámolók szerepkör- és tesztadatai a készítéskori állapotot mutatják. A jelenlegi olvasási szabályok elsődleges leírása az [olvasási jogosultságok](jogosultsagi-rendszer-olvasasi-jogok.md). Worker számára nincs ár, érték vagy ABC. A közös operatív listák helyi tagságra, a részletes termék-/kategóriaelemzések worker esetén helyi supervise raktárakra szűrtek. A manager külön hálózati összesítést választhat, idegen raktári lefúrás nélkül. Partnerforgalom csak admin vagy helyi tagsággal rendelkező manager számára érhető el. A meglévő PDF ugyanazt a rekord- és mezőhatókört követi, mint a képernyő. A mennyiségi és könyvelési igazságforrások nem változtak.

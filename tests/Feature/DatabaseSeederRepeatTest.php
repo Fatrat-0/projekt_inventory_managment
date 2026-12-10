@@ -89,7 +89,7 @@ class DatabaseSeederRepeatTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $partner = Partner::whereNotNull('email')->firstOrFail();
         $count = Partner::count();
-        $this->actingAs(User::where('role', 'worker')->firstOrFail());
+        $this->actingAs(User::where('role', 'manager')->firstOrFail());
         $this->patch(route('partners.archive', $partner))->assertRedirect();
         $archivedAt = $partner->fresh()->archived_at;
         $this->travel(1)->hour();

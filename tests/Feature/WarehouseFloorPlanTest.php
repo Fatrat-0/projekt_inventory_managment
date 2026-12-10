@@ -36,6 +36,7 @@ class WarehouseFloorPlanTest extends TestCase
         $url = route('warehouses.floor-plan.update', $this->warehouse);
         $data = ['columns' => 10, 'rows' => 8, 'version' => 1, 'positions' => [$this->position($this->shelf), $this->position($this->pallet, 2)]];
         $this->actingAs(User::factory()->create(['role' => 'manager']));
+        auth()->user()->addWarehouseMembership($this->warehouse->getKey(), ['supervisor']);
         $this->putJson($url, $data)->assertOk()->assertJsonPath('version', 2);
         $this->assertSame(2, $this->pallet->fresh()->floor_x);
         $this->assertSame(0, $this->shelf->fresh()->floor_x);
@@ -76,6 +77,7 @@ class WarehouseFloorPlanTest extends TestCase
     public function test_workers_can_read_the_plan_but_cannot_change_it(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'worker']));
+        auth()->user()->addWarehouseMembership($this->warehouse->getKey(), ['requester']);
         $this->get(route('warehouses.floor-plan.show', $this->warehouse))->assertOk()->assertDontSee('Tervrajz szerkesztése');
         $this->putJson(route('warehouses.floor-plan.update', $this->warehouse), ['columns' => 10, 'rows' => 8, 'version' => 1, 'positions' => []])->assertForbidden();
     }

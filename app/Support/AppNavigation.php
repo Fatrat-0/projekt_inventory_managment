@@ -25,6 +25,8 @@ class AppNavigation
 
     public static function groups(?User $user): array
     {
+        $read = BusinessReadAccess::current();
+        $local = $read?->hasLocal() ?? true;
         $manage = in_array($user?->role, ['admin', 'manager'], true);
         $work = $manage || $user?->role === 'worker';
         $groups = [['label' => 'Áttekintés', 'items' => [
@@ -32,8 +34,8 @@ class AppNavigation
         ]]];
         if ($work) {
             $groups[] = ['label' => 'Készletkezelés', 'items' => array_values(array_filter([
-                ['route' => 'stock.index', 'label' => 'Készlet', 'icon' => 'layers', 'patterns' => $manage ? ['stock.*'] : ['stock.*', 'warehouses.locations.*', 'warehouses.floor-plan.*', 'warehouses.storage-systems.*', 'warehouses.relocations.*', 'warehouse-relocation-pages.*']],
-                ['route' => 'movements.index', 'label' => 'Készletmozgások', 'icon' => 'activity', 'patterns' => ['movements.*', 'quality-returns.*']],
+                ($local || $manage) ? ['route' => $local ? 'stock.index' : 'stock.statistics', 'label' => 'Készlet', 'icon' => 'layers', 'patterns' => $manage ? ['stock.*'] : ['stock.*', 'warehouses.locations.*', 'warehouses.floor-plan.*', 'warehouses.storage-systems.*', 'warehouses.relocations.*', 'warehouse-relocation-pages.*']] : null,
+                $local ? ['route' => 'movements.index', 'label' => 'Készletmozgások', 'icon' => 'activity', 'patterns' => ['movements.*', 'quality-returns.*']] : null,
                 self::warehouseTaskHome($user) !== null
                     ? ['route' => 'warehouse-tasks.index', 'label' => 'Raktári feladatok', 'icon' => 'tasks', 'patterns' => array_map(
                         fn ($section) => $section.'.*', array_column(self::WAREHOUSE_TASK_TABS, 0))]
@@ -42,8 +44,8 @@ class AppNavigation
             ]))];
             $groups[] = ['label' => 'Törzsadatok', 'items' => array_values(array_filter([
                 ['route' => 'products.index', 'label' => 'Termékek', 'icon' => 'box', 'patterns' => ['products.*']],
-                $manage ? ['route' => 'categories.index', 'label' => 'Kategóriák', 'icon' => 'folder', 'patterns' => ['categories.*']] : null,
-                $manage ? ['route' => 'warehouses.index', 'label' => 'Raktárak', 'icon' => 'warehouse', 'patterns' => ['warehouses.*', 'warehouse-relocation-pages.*']] : null,
+                ['route' => 'categories.index', 'label' => 'Kategóriák', 'icon' => 'folder', 'patterns' => ['categories.*']],
+                ($manage || $local) ? ['route' => $local ? 'warehouses.index' : 'warehouses.statistics', 'label' => 'Raktárak', 'icon' => 'warehouse', 'patterns' => ['warehouses.*', 'warehouse-relocation-pages.*']] : null,
                 ['route' => 'partners.index', 'label' => 'Partnerek', 'icon' => 'contacts', 'patterns' => ['partners.*']],
             ]))];
         }
@@ -88,14 +90,21 @@ class AppNavigation
             'vehicle-pages' => ['Járművek', 'vehicle-pages.index', null],
             'quality-returns' => ['Visszáru-minősítés', 'quality-returns.index', null],
             'users' => ['Felhasználók', 'users.index', 'Új felhasználó'],
+            'role-help' => ['Szerepkörök és jogosultságok', 'role-help', null],
             'profile' => ['Profil', 'profile.edit', null],
             'app-search' => ['Gyorskereső', 'app-search.index', null],
             default => ['Vezérlőpult', 'dashboard', null],
         };
         $detail = match (true) {
             $request->routeIs('dashboard.customize', 'dashboard.layout.update') => 'Testreszabás',
+            $request->routeIs('warehouses.coworkers') => 'Munkatársak',
             $request->routeIs('warehouses.statistics') => 'Statisztika',
-            $request->routeIs('categories.statistics') => 'Statisztika',
+            $request->routeIs('categories.statistics', 'stock.statistics', 'products.statistics', 'partners.statistics') => 'Statisztika',
+            $request->routeIs('users.access-overview') => 'Hozzáférések',
+            $request->routeIs('users.roles') => 'Szerepkörök',
+            $request->routeIs('products.abc') => 'ABC-elemzés',
+            $request->routeIs('stock.shortages') => 'Készlethiányok',
+            $request->routeIs('stock.replenishment') => 'Utánpótlás',
             $request->routeIs('warehouses.floor-plan.*') => 'Tervrajz',
             $request->routeIs('warehouse-picking-pages.plan', 'warehouse-putaway-pages.plan', 'warehouse-putaway-pages.manual-plan') => 'Alaprajz',
             $request->routeIs('warehouse-picking-pages.show') => 'Kitárolási feladat',

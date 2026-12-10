@@ -1,5 +1,8 @@
 # Partnerek
 
+> 9/D.4.8/B: az alábbi korábbi fejlesztési beszámolók szerepkörös állításai történeti állapotot rögzítenek. A készletfogalmak és könyvelési szabályok változatlanok. A jelenlegi rekord- és mezőhatókör elsődleges leírása az [olvasási jogosultságok dokumentációja](jogosultsagi-rendszer-olvasasi-jogok.md).
+
+
 A Partnerek oldal a vevők és beszállítók törzsadat-nyilvántartása, kapcsolattartóval, címmel, belső megjegyzéssel és készletmozgási előzményekkel. Telepítéskor `php artisan migrate` szükséges: az archiválási mező mellett új partnermezők és opcionális mozgáskapcsolat jön létre. A régi partneradatok és mozgások megmaradnak; a korábbi naplóbejegyzésekhez nem találunk ki utólag partnert. Az átmozgatások és szállítmányok továbbra is raktárak közötti folyamatok.
 
 ## Lista és keresés
@@ -79,3 +82,11 @@ npm run test:browser -- partner-movements.spec.js
 A PHP-tesztek kombinált keresést és szűrést, literális karaktereket, hiányzó kontaktadatokat, stabil rendezést és lapozást, írási validációt, opcionális mezők törlését, kontextust, szerepköröket, XSS-kimenetvédelmet és 404-es eseteket ellenőriznek. A böngészőtesztek az elkülönített SQLite alkalmazást használják: keresőjavaslatok, automatikus szűrés, űrlaphiba javítása, minden rendezési oszlop, lapozás, billentyűzetes menü, törlés megszakítása/megerősítése, 320/390 pixeles mobilnézet és visszaállított űrlap. A felhasználó Laragon-adatbázisát nem módosítják.
 
 Az archiválás tesztjei az állapotszűrést, az ismételt állapotváltást, a jogosultságokat és az újraseedelés utáni megőrzést is vizsgálják. A duplikációjelzés ellenőrzése kiterjed a normalizálásra, az archivált egyezésekre, az öt találatos megjelenítési korlátra, a hamis vagy elavult megerősítésre, a közben módosított/törölt egyezésekre és az egyéb mezőhiba után megőrzött érvényes megerősítésre. Böngészőben a lassú és hibás válasz, a folyamatban lévő ellenőrzés közbeni mentés, az időközben archivált egyezés és a JavaScript nélküli munkafolyamat is tesztelt.
+
+## Partnerstatisztika – 9/D.3
+
+A felső Partnerlista/Statisztika navigáció, a jogosult raktári partnerforgalom, az eredeti mozgásból igazolható visszáruk, a partner nélküli sorok és a szűkített mozgásnapló-lefúrás pontos jelentését a [partnerstatisztikai dokumentáció](partnerstatisztika.md) írja le. Az elemzés nem CRM, nem pénzügyi vagy személyes aktivitásfigyelő rendszer; a meglévő törzsadatírás és duplikációvédelem megmaradt.
+
+## Aktuális adathatókör – 9/D.4.8/B
+
+A korábbi fejlesztési beszámolók szerepkör- és tesztadatai a készítéskori állapotot mutatják. A jelenlegi olvasási szabályok elsődleges leírása az [olvasási jogosultságok](jogosultsagi-rendszer-olvasasi-jogok.md). Worker számára nincs ár, érték vagy ABC. A közös operatív listák helyi tagságra, a részletes termék-/kategóriaelemzések worker esetén helyi supervise raktárakra szűrtek. A manager külön hálózati összesítést választhat, idegen raktári lefúrás nélkül. Partnerforgalom csak admin vagy helyi tagsággal rendelkező manager számára érhető el. A meglévő PDF ugyanazt a rekord- és mezőhatókört követi, mint a képernyő. A mennyiségi és könyvelési igazságforrások nem változtak.

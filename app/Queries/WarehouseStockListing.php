@@ -13,6 +13,7 @@ class WarehouseStockListing
 
     public function __construct(Request $request, private Warehouse $warehouse)
     {
+        \App\Support\BusinessReadAccess::current()?->assertWarehouse((int)$warehouse->getKey());
         $data = $request->validate([
             'search' => 'nullable|string|max:200',
             'product_id' => ['nullable', 'integer', Rule::exists('stocks', 'product_id')->where('warehouse_id', $warehouse->warehouse_id)],

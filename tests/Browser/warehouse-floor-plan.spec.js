@@ -1,3 +1,4 @@
+import {openModuleLink} from './module-navigation-helpers';
 import { test, expect } from '@playwright/test';
 
 test('warehouse floor plan supports dragging, keyboard placement, collision feedback and saving', async ({ page }) => {
@@ -20,11 +21,13 @@ test('warehouse floor plan supports dragging, keyboard placement, collision feed
     await create('FLOOR-A', 'Bemutató polc A');
     await create('FLOOR-B', 'Bemutató polc B');
 
-    const tab = page.getByRole('link', { name: 'Raktári tervrajz', exact: true });
-    await tab.click();
+    const tab = page.getByRole('link', { name: 'Tervrajz', exact: true });
+    await (await openModuleLink(page.getByRole('navigation',{name:'Raktári nézetek',exact:true}),'Tervrajz')).click();
+    await openModuleLink(page.getByRole('navigation',{name:'Raktári nézetek',exact:true}),'Tervrajz');
     await expect(page.locator('[data-app-topbar]').getByRole('navigation', { name: 'Raktári nézetek', exact: true })).toBeVisible();
     await expect(page.locator('[data-warehouse-task-tabs]')).toHaveCount(0);
     await expect(tab).toHaveAttribute('aria-current', 'page');
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Tervrajz szerkesztése', exact: true }).click();
     await page.getByRole('button', { name: 'FLOOR-A elhelyezése', exact: true }).click();
     await page.getByRole('button', { name: 'FLOOR-B elhelyezése', exact: true }).click();

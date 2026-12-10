@@ -1,5 +1,10 @@
 @props(['form', 'sorts', 'filters', 'labels' => [], 'columns' => null])
-@php($columns ??= \App\Support\ListingColumns::forRoute(request()->route()?->getName()))
+@php
+    $columns ??= \App\Support\ListingColumns::forRoute(request()->route()?->getName());
+    if (isset($readAccess) && !$readAccess->values()) $sorts = array_diff_key($sorts,array_flip(['price','stock_value','value','issue_value','class','shares']));
+    if (isset($readAccess) && !$readAccess->admin() && request()->routeIs('categories.statistics') && !request()->attributes->get('business-read-network')) unset($sorts['aggregate_min_stock']);
+    if (isset($readAccess) && !$readAccess->contacts() && request()->routeIs('partners.*')) $sorts = array_diff_key($sorts,array_flip(['email','phone']));
+@endphp
 <div data-listing-toolbar x-init="configureColumns({{ \Illuminate\Support\Js::from($columns) }})"
     class="grid min-w-0 gap-2 rounded-lg border border-gray-200 bg-white p-2.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
     <div data-listing-toolbar-search class="min-w-0">{{ $search }}</div>

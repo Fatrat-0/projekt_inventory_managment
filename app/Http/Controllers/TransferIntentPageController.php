@@ -148,7 +148,15 @@ class TransferIntentPageController extends Controller
             $requestWarehouseIds = $warehouses->pluck('warehouse_id')->map(fn ($id) => (string) $id)->all();
         }
 
+        $prefill = $request->validate([
+            'product_id'=>'nullable|integer|exists:products,product_id', 'from_warehouse_id'=>'nullable|integer|exists:warehouses,warehouse_id',
+            'to_warehouse_id'=>'nullable|integer|exists:warehouses,warehouse_id|different:from_warehouse_id', 'quantity'=>'nullable|integer|min:1|max:2147483647',
+        ],['product_id.*'=>'Válassz érvényes terméket.','from_warehouse_id.*'=>'Válassz érvényes forrásraktárat.','to_warehouse_id.*'=>'Válassz a forrástól különböző, érvényes célraktárat.','quantity.*'=>'A javasolt mennyiség 1 és 2 147 483 647 közötti egész darabszám legyen.']);
+        if (!empty($prefill['from_warehouse_id']) && !empty($prefill['to_warehouse_id'])) {
+            abort_unless($user->role === 'admin' || in_array((string)$prefill['from_warehouse_id'],$requestWarehouseIds,true) || in_array((string)$prefill['to_warehouse_id'],$requestWarehouseIds,true),403,'Ehhez az útvonalhoz nincs igénylési jogosultságod.');
+        }
         return view('transfer-intents.create', [
+            'prefill'=>$prefill,
             'products' => Product::select('product_id', 'product_name', 'sku')
                 ->with('defaultPackaging:id,product_id,name,pieces_per_package')->orderBy('product_name')->get(),
             'warehouses' => $warehouses,

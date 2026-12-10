@@ -89,7 +89,7 @@ class ReportPdfTest extends TestCase
         $this->assertStringContainsString('Nincs részletes találat.',$text);
         $this->assertStringContainsString('Gyermekág',$text); // upper distribution unaffected
         $this->assertStringNotContainsString('200 db',$text);
-        $this->assertStringContainsString('globális marad',$text);
+        $this->assertStringContainsString('kategóriaminimum',$text);
     }
 
     public function test_category_export_has_every_group_and_exact_small_positive_percentages(): void

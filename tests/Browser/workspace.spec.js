@@ -61,7 +61,9 @@ test('global search shortcuts preserve the current draft and keyboard navigation
     const local = page.getByRole('combobox', { name: 'Készlet keresése', exact: true });
     await local.fill('Megmaradó keresés');
     await page.keyboard.press('Control+k'); await expect(dialog(page)).toBeVisible(); await expect(input(page)).toBeFocused();
-    await expect(dialog(page).getByRole('option')).toHaveCount(6);
+    await expect(dialog(page).getByRole('option')).toHaveCount(8);
+    await expect(dialog(page).getByRole('option', { name: /Kategóriák/ })).toBeVisible();
+    await expect(dialog(page).getByRole('option', { name: /Raktárak/ })).toBeVisible();
     await expect(dialog(page).getByRole('link', { name: /Felhasználók/ })).toHaveCount(0);
     await expect(page.locator('body')).toHaveCSS('overflow', 'hidden');
     await page.keyboard.press('Control+k'); await expect(input(page)).toBeFocused();

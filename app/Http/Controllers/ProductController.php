@@ -59,8 +59,8 @@ class ProductController extends Controller
             'sortDir' => $filters['sort_dir'],
             'categoryOptions' => $listing->categoryOptions(),
             'selectedCategoryObj' => $listing->categories()->firstWhere('category_id', $filters['category_id']),
-            'sortOptions' => \App\Queries\ProductListing::SORTS,
-            'warehouses' => Warehouse::orderBy('warehouse_name')->get(),
+            'sortOptions' => $listing->sorts(),
+            'warehouses' => (\App\Support\BusinessReadAccess::current()?->warehouses() ?? Warehouse::orderBy('warehouse_name'))->get(),
         ]);
     }
 
@@ -104,8 +104,9 @@ class ProductController extends Controller
 
     private function showSnapshot(Request $request, string $id)
     {
-        $product = \App\Queries\InventoryMetrics::products()->with(['category', 'defaultPackaging'])
-            ->withCount('stocks')->findOrFail($id);
+        $product = \App\Queries\InventoryMetrics::products(null, \App\Support\BusinessReadAccess::current()?->admin() ? null : \App\Support\BusinessReadAccess::current()?->warehouseIds())->with(['category', 'defaultPackaging'])
+            ->withCount(['stocks' => fn ($q) => \App\Support\BusinessReadAccess::current()?->local($q)])->findOrFail($id);
+        if (\App\Support\BusinessReadAccess::current() && !\App\Support\BusinessReadAccess::current()->hasLocal()) { foreach (['total_stock','total_available','total_quarantined','minimum_quantity'] as $key) $product->setAttribute($key, null); }
         $context = ListingReturnContext::token($request->query('context'));
         return response()->view('products.show', compact('product', 'context'))->header('Cache-Control', 'no-store, private');
     }

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import {openModuleLink} from './module-navigation-helpers.js';
 
 test('warehouse statistics filter charts and preview and download a customized PDF for the selected warehouse', async ({ page }) => {
     await page.goto('/login');
@@ -50,7 +51,8 @@ test('warehouse statistics filter charts and preview and download a customized P
     await expect(stock).toContainText('Szabadon álló, nem elkülönített');
 
     await page.setViewportSize({ width: 320, height: 760 });
-    await expect(statistics).toBeVisible();
+    await openModuleLink(navigation,'Statisztika');
+    await page.keyboard.press('Escape');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
     await warehouseFilter.selectOption('3');
@@ -82,6 +84,6 @@ test('warehouse statistics filter charts and preview and download a customized P
 
     await warehouseFilter.selectOption('');
     await expect(weight).toContainText(/raktár adatai/);
-    await list.click();
+    await (await openModuleLink(navigation,'Raktárlista')).click();
     await expect(page).toHaveURL(url => url.pathname === '/warehouses' && url.searchParams.get('search') === 'Teszt');
 });

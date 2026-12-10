@@ -402,11 +402,12 @@ class WarehouseRelocationTest extends TestCase
         $operator = $this->member('dispatch_operator', $warehouse);
         $this->actingAs($operator)->get($location)->assertOk()->assertSee($source);
         $this->get($source)->assertOk();
-        $this->get(route('warehouses.relocations.create', ['warehouse' => $otherWarehouse, 'from_location_id' => $otherBin->id]))->assertForbidden();
+        $this->get(route('warehouses.relocations.create', ['warehouse' => $otherWarehouse, 'from_location_id' => $otherBin->id]))->assertNotFound();
         $this->actingAs($this->member('requester', $warehouse))->get($location)->assertOk()->assertDontSee($source)->assertDontSee($history);
         $this->get($source)->assertForbidden();
         $this->get($history)->assertForbidden();
-        $this->actingAs(User::factory()->create(['role' => 'manager']))->get(route('warehouses.show', $warehouse))
+        $manager=User::factory()->create(['role'=>'manager']);$manager->addWarehouseMembership($warehouse->getKey(),['requester']);
+        $this->actingAs($manager)->get(route('warehouses.show', $warehouse))
             ->assertOk()->assertDontSee($create)->assertDontSee($history);
         $this->get($create)->assertForbidden();
         $this->assertDatabaseCount('warehouse_relocations', 0);

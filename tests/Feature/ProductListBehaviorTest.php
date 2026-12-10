@@ -15,7 +15,8 @@ class ProductListBehaviorTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->actingAs(User::factory()->create(['role' => 'worker']));
+        // These cases exercise unrestricted catalog sorting/export, including financial fields.
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
     }
 
     private function product(Category $category, string $sku, array $attributes = []): Product

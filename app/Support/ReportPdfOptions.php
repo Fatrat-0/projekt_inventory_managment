@@ -37,6 +37,11 @@ class ReportPdfOptions
             foreach (['show_composition','show_distribution'] as $key) if (!array_key_exists($key, $valid) && array_key_exists('show_charts', $valid)) $options[$key] = $valid['show_charts'];
             self::assertContent($options, self::contentBlocks($type));
         }
+        if ($access=BusinessReadAccess::current()) {
+            $access->assertSorts($request);
+            if (!$access->values()) $options['show_value']=false;
+            if ($type==='category' && !request()->attributes->get('business-read-network') && !$access->admin()) { $options['show_alerts']=false; $options['show_minimums']=false; }
+        }
         return $options;
     }
 

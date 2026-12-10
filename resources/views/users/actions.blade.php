@@ -22,7 +22,8 @@
                 <button type="button" role="menuitem" class="{{ $menuClass }}" @click="passwordLink = true; $refs.menu.hidePopover(); $nextTick(() => $el.closest('[data-account-actions]').querySelector('dialog').showModal())">Jelszóbeállító link küldése</button>
             @endif
             @if(!$lastAdmin && !$self)
-                <button type="button" role="menuitem" class="{{ $menuClass }}" @click="passwordLink = false; $refs.menu.hidePopover(); $nextTick(() => $el.closest('[data-account-actions]').querySelector('dialog').showModal())">{{ $stateAction }}</button>
+                @if($user->isActive())<div role="separator" class="my-1 border-t border-gray-200"></div>@endif
+                <button type="button" role="menuitem" @class(['block w-full rounded-md px-3 py-2 text-left focus:outline-none', 'text-red-700 hover:bg-red-50 focus:bg-red-50' => $user->isActive(), 'hover:bg-indigo-50 focus:bg-indigo-50' => !$user->isActive()]) @click="passwordLink = false; $refs.menu.hidePopover(); $nextTick(() => $el.closest('[data-account-actions]').querySelector('dialog').showModal())">{{ $stateAction }}</button>
             @else
                 <p class="border-t border-gray-100 px-3 py-2 text-xs text-gray-600">{{ $lastAdmin ? 'Az utolsó használható adminisztrátori fiók.' : 'Saját fiók · másik adminisztrátor inaktiválhatja.' }}</p>
             @endif

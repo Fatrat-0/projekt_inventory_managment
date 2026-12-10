@@ -15,7 +15,7 @@ class WarehouseStorageSystemController extends Controller
         [$record, $overview, $bins, $products] = $this->overview($warehouse, $system, true);
         $bin = $bins->get($request->integer('bin')) ?? $bins->first();
         $capacity = $overview['levels']->flatMap(fn ($level) => $level['bins'])->firstWhere('id', $bin?->id);
-        $canManage = in_array($request->user()->role, ['admin', 'manager'], true);
+        $canManage = \Illuminate\Support\Facades\Gate::allows('configure-warehouse', $warehouse);
         $categories = $canManage ? Category::orderBy('category_name')->orderBy('category_id')->get() : collect();
 
         return view('warehouses.locations.system', $this->context($request, $warehouse, $record)

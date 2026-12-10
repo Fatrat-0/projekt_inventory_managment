@@ -36,7 +36,7 @@ class CategoryController extends Controller
             return redirect()->route('categories.statistics', $listing->filters + ['page' => $data['rows']->lastPage()]);
         }
         return response()->view('categories.statistics', $data + ['analytics' => $analytics, 'filters' => $listing->filters, 'context' => $context,
-            'warehouses' => \App\Models\Warehouse::orderBy('warehouse_name')->orderBy('warehouse_id')->get()])->header('Cache-Control', 'no-store, private');
+            'scopeLabel'=>$listing->readScope?->label() ?? 'Teljes raktárhálózat – összesített nézet', 'scopeMode'=>$listing->readScope?->mode ?? 'network', 'warehouses' => $listing->readScope?->warehouses ?? \App\Models\Warehouse::orderBy('warehouse_name')->orderBy('warehouse_id')->get()])->header('Cache-Control', 'no-store, private');
     }
 
     public function index(Request $request)
@@ -56,7 +56,7 @@ class CategoryController extends Controller
         }
         $categories = $listing->query()->paginate($filters['per_page'])->withQueryString();
         if ($request->integer('page', 1) > $categories->lastPage()) return redirect()->route('categories.index', $filters + ($categories->lastPage() > 1 ? ['page' => $categories->lastPage()] : []));
-        $all = Category::orderBy('category_name')->orderBy('category_id')->get();
+        $all = Category::orderBy('category_name')->orderBy('category_id')->get(\App\Support\BusinessReadAccess::current()?->values() === false ? ['category_id','category_name','parent_id'] : ['*']);
         $tree = new CategoryTree($all);
         $selectedCategory = $all->firstWhere('category_id', $filters['category_id']);
         $context = CategoryListContext::encode($filters + ['page' => $request->integer('page', 1)]);

@@ -1,5 +1,7 @@
 let active = null;
 let installed = false;
+let pointer = null;
+let movedEvent = null;
 
 // Reuse the native top layer without making the parent auto-popover dismiss itself.
 export default () => ({
@@ -10,7 +12,13 @@ export default () => ({
             window.addEventListener('resize', () => active?.position());
             window.addEventListener('scroll', () => active?.position(), true);
             document.addEventListener('fullscreenchange', () => active?.position());
+            document.addEventListener('pointermove', event => {
+                movedEvent = !pointer || pointer.x !== event.clientX || pointer.y !== event.clientY ? event : null;
+                pointer = { x: event.clientX, y: event.clientY };
+            }, true);
             document.addEventListener('pointerdown', event => {
+                pointer = { x: event.clientX, y: event.clientY };
+                movedEvent = null;
                 if (active && !active.$refs.trigger.contains(event.target) && !active.$refs.tip.contains(event.target)) active.close();
             }, true);
             document.addEventListener('focusin', event => {
@@ -23,22 +31,28 @@ export default () => ({
             }, true);
         }
         this.parent = this.$refs.trigger.closest('[popover]');
-        this.parentChanged = event => { if (event.newState === 'closed') this.close(); };
+        this.parentChanged = event => { if (event.target === this.parent) this.close(); };
         this.parent?.addEventListener('beforetoggle', this.parentChanged);
     },
     destroy() { this.close(); this.parent?.removeEventListener('beforetoggle', this.parentChanged); },
+    hover(event) {
+        // A newly positioned panel can produce enter/move events under a stationary cursor.
+        // Open hover help only for actual pointer movement over its own trigger.
+        if (event.pointerType !== 'touch' && event === movedEvent && this.$refs.trigger.contains(event.target)) this.show();
+    },
     show() {
         clearTimeout(this.timer);
-        if (this.ignoreFocus) return;
+        if (this.ignoreFocus || (this.parent && !this.parent.matches(':popover-open'))) return false;
         if (active && active.$refs.trigger !== this.$refs.trigger) active.close();
         active = this;
         if (!this.$refs.tip.matches(':popover-open')) this.$refs.tip.showPopover();
         this.opened = true; this.position();
+        return this.opened;
     },
-    toggle() { if (this.pinned) this.close(); else { this.show(); this.pinned = true; } },
+    toggle() { if (this.pinned) this.close(); else if (this.show()) this.pinned = true; },
     later() {
         clearTimeout(this.timer);
-        this.timer = setTimeout(() => { if (!this.pinned && document.activeElement !== this.$refs.trigger) this.close(); }, 120);
+        this.timer = setTimeout(() => { if (!this.pinned && document.activeElement !== this.$refs.trigger && !this.$refs.trigger.matches(':hover') && !this.$refs.tip.matches(':hover')) this.close(); }, 120);
     },
     close(restoreFocus = false) {
         clearTimeout(this.timer);
@@ -48,7 +62,7 @@ export default () => ({
         const ownsFocus = document.activeElement === this.$refs.trigger || this.$refs.tip.contains(document.activeElement);
         if (restoreFocus && ownsFocus) { this.ignoreFocus = true; this.$refs.trigger.focus({ preventScroll: true }); queueMicrotask(() => { this.ignoreFocus = false; }); }
     },
-    changed(event) { if (event.newState === 'closed') { this.opened = false; this.pinned = false; if (active?.$refs.trigger === this.$refs.trigger) active = null; } },
+    changed(event) { if (event.target === this.$refs.tip && event.newState === 'closed') { clearTimeout(this.timer); this.opened = false; this.pinned = false; if (active?.$refs.trigger === this.$refs.trigger) active = null; } },
     position() {
         if (!this.opened) return;
         const anchor = this.$refs.trigger.getBoundingClientRect();

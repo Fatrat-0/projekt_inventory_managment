@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openModuleLink } from './module-navigation-helpers';
 
 async function login(page) {
     await page.goto('/login');
@@ -15,7 +16,7 @@ test('global search sits on the right and each list has a single page heading in
         await expect(page.locator('main h1')).toHaveCount(1); await expect(page.locator('main h1')).toBeVisible();
         const topbar = page.locator('[data-app-topbar]');
         await expect(topbar.getByRole('heading')).toHaveCount(0);
-        await expect(topbar.getByRole('navigation')).toHaveCount(['warehouses', 'categories', 'movements', 'quality-returns', 'atmozgatasok', 'transfers', 'shipments'].includes(path) ? 1 : 0);
+        await expect(topbar.getByRole('navigation')).toHaveCount(['users', 'partners', 'products', 'warehouses', 'categories', 'stock', 'movements', 'quality-returns', 'atmozgatasok', 'transfers', 'shipments'].includes(path) ? 1 : 0);
         await expect(search(page)).toBeVisible();
         const bar = await topbar.boundingBox(); const field = await search(page).boundingBox();
         expect(field.x, path).toBeGreaterThan(bar.x + bar.width / 2); expect(bar.height, path).toBeLessThanOrEqual(60);
@@ -33,18 +34,22 @@ test('movement list, new movement and quality share the topbar on desktop and mo
     for (const width of [1440, 320]) {
         await page.setViewportSize({ width, height: 800 });
         await page.goto('/movements');
+        await openModuleLink(navigation, 'Mozgásnapló');
         await expect(movements).toHaveAttribute('aria-current', 'page');
+        if (await navigation.locator('[data-module-menu]:popover-open').count()) await page.keyboard.press('Escape');
         await expect(page.locator('main').getByRole('link', { name: 'Minősítési munkalista', exact: true })).toHaveCount(0);
         await page.getByRole('link', { name: '+ Új mozgás', exact: true }).click();
         await expect(page.getByRole('heading', { name: 'Új készletmozgás', exact: true })).toBeVisible();
+        await openModuleLink(navigation, 'Mozgásnapló');
         await expect(movements).toBeVisible();
-        await expect(quality).toBeVisible();
+        await openModuleLink(navigation, 'Minősítés');
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
         await quality.click();
         await expect(page).toHaveURL(/\/quality-returns$/);
+        await openModuleLink(navigation, 'Minősítés');
         await expect(quality).toHaveAttribute('aria-current', 'page');
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-        await movements.click();
+        await (await openModuleLink(navigation, 'Mozgásnapló')).click();
         await expect(page).toHaveURL(/\/movements$/);
     }
 });

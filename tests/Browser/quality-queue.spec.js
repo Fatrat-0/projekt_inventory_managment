@@ -3,14 +3,14 @@ import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { seedUsableStock } from './movement-fixtures';
 
-async function login(page, email = 'manual-issue@example.test') {
+async function login(page, email = 'business-operator@example.test') {
     await page.goto('/login');
     await page.getByLabel('Email', { exact: true }).fill(email);
     await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
     await page.getByRole('button', { name: 'Log in', exact: true }).click();
     await expect(page).toHaveURL(/dashboard/);
 }
-test.beforeEach(async ({ page }) => login(page));
+test.beforeEach(async ({ page }, testInfo) => login(page, testInfo.title.startsWith('maximum length names') ? 'business-manager@example.test' : 'business-operator@example.test'));
 
 const csrf = page => page.locator('meta[name="csrf-token"]').getAttribute('content');
 const row = (page, id) => page.locator('[data-quality-return-id="'+id+'"]:visible');

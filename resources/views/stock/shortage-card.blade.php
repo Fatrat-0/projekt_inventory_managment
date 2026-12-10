@@ -1,0 +1,6 @@
+<article data-shortage-card="{{ $row->id }}" class="min-w-0 space-y-3 rounded-lg border border-gray-200 bg-white p-4">
+<header class="flex min-w-0 items-start justify-between gap-2"><div class="min-w-0" data-listing-column="product">@include('stock.shortage-field',['field'=>'product','variant'=>'card'])</div><div class="shrink-0">@include('stock.shortage-field',['field'=>'actions','variant'=>'card'])</div></header>
+@if($filters['mode']==='local')<div x-show="columnVisible('warehouse')" data-listing-column="warehouse" class="break-words text-sm text-gray-600">@include('stock.shortage-field',['field'=>'warehouse','variant'=>'card'])</div>@endif
+<div class="grid min-w-0 gap-3 sm:grid-cols-2"><div x-show="columnVisible('stock')" data-listing-column="stock" class="min-w-0 break-words text-sm">@include('stock.shortage-field',['field'=>'stock','variant'=>'card'])</div><div data-listing-column="problem" class="min-w-0 break-words text-sm"><p class="mb-1 text-xs text-gray-500">Hiány</p>@include('stock.shortage-field',['field'=>'problem','variant'=>'card'])</div></div>
+<div x-show="columnVisible('progress')" data-listing-column="progress" class="min-w-0 break-words border-t border-gray-100 pt-2">@include('stock.shortage-field',['field'=>'progress','variant'=>'card'])</div>
+</article>

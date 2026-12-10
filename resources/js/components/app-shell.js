@@ -6,6 +6,7 @@ export default () => ({
     mediaListener: null,
     previousOverflow: null,
     topbarObserver: null,
+    topbarResize: null,
     init() {
         try { this.desktopCollapsed = localStorage.getItem('inventory.sidebar.collapsed') === 'true'; } catch {}
         this.media = window.matchMedia('(min-width: 1280px)');
@@ -25,8 +26,11 @@ export default () => ({
         };
         this.media.addEventListener('change', this.mediaListener);
         const topbar = this.$root.querySelector('[data-app-topbar]');
-        this.topbarObserver = new ResizeObserver(() => this.$root.style.setProperty('--app-topbar-height', Math.ceil(topbar.getBoundingClientRect().height) + 'px'));
+        this.topbarResize = () => this.$root.style.setProperty('--app-topbar-height',
+            (getComputedStyle(topbar).position === 'sticky' ? Math.ceil(topbar.getBoundingClientRect().height) : 0) + 'px');
+        this.topbarObserver = new ResizeObserver(this.topbarResize);
         this.topbarObserver.observe(topbar);
+        window.addEventListener('resize', this.topbarResize);
     },
     toggleNavigation() {
         this.closeAccount(false);
@@ -90,6 +94,7 @@ export default () => ({
     destroy() {
         this.media?.removeEventListener('change', this.mediaListener);
         this.topbarObserver?.disconnect();
+        window.removeEventListener('resize', this.topbarResize);
         this.closeNavigation();
     },
 });

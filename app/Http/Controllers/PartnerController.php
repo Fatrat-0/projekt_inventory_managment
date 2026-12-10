@@ -28,7 +28,7 @@ class PartnerController extends Controller
             if (!ListingSuggestions::hasQuery($filters)) return ListingSuggestions::response();
             return ListingSuggestions::response($listing->query(true)->limit(9)->get(['id', 'name', 'email', 'phone', 'contact_name', 'city']),
                 fn ($partner) => ['value' => (string) $partner->id, 'name' => $partner->name,
-                    'detail' => collect([$partner->contact_name, $partner->email, $partner->phone, $partner->city, '#'.$partner->id])
+                    'detail' => collect(((\App\Support\BusinessReadAccess::current()?->contacts() ?? true) ? [$partner->contact_name, $partner->email, $partner->phone, $partner->city, '#'.$partner->id] : ['#'.$partner->id]))
                         ->map(fn ($value) => \Illuminate\Support\Str::trim($value ?? ''))->reject(fn ($value) => $value === '')->implode(' · ')]);
         }
         $partners = $listing->query()->paginate($filters['per_page'])->appends($filters);
@@ -46,6 +46,7 @@ class PartnerController extends Controller
 
     private function form(Request $request, ?Partner $partner = null)
     {
+        return \App\Support\InventoryReadSnapshot::run(function()use($request,$partner){
         $context = PartnerListContext::token(old('context', $request->query('context', '')));
         $returnUrl = PartnerListContext::url($context);
         $requestedType = $request->query('type');
@@ -54,9 +55,14 @@ class PartnerController extends Controller
         $oldToken = old('duplicate_token');
         $duplicateAcknowledged = $duplicates['total'] > 0 && in_array(old('confirm_duplicates'), [true, 1, '1'], true)
             && is_string($oldToken) && hash_equals($duplicates['token'], $oldToken);
-        $partner?->loadCount(['movements', 'movements as receipts_count' => fn ($q) => $q->where('type', 'in'),
-            'movements as issues_count' => fn ($q) => $q->where('type', 'out')]);
-        return view('partners.form', compact('partner', 'context', 'returnUrl', 'defaultType', 'duplicates', 'duplicateAcknowledged'));
+        $canInspectPartnerMovements=\App\Support\StockAnalysisScope::partnerAnalysisAllowed($request->user());
+        if ($partner && $canInspectPartnerMovements) {
+            $logRequest=Request::create(route('movements.index'),'GET',['partner_analysis'=>'1','partner_id'=>$partner->id]);$logRequest->setUserResolver(fn()=>$request->user());
+            $counts=(new \App\Queries\MovementListing($logRequest))->query()->reorder()->selectRaw('type, COUNT(*) AS aggregate')->groupBy('type')->pluck('aggregate','type');
+            $partner->setAttribute('receipts_count',(int)($counts['in']??0));$partner->setAttribute('issues_count',(int)($counts['out']??0));$partner->setAttribute('movements_count',(int)$counts->sum());
+        }
+        return response()->view('partners.form', compact('partner', 'context', 'returnUrl', 'defaultType', 'duplicates', 'duplicateAcknowledged','canInspectPartnerMovements'))->header('Cache-Control','private, no-store');
+        });
     }
 
     public function store(PartnerRequest $request)

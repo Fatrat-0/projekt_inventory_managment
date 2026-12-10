@@ -526,6 +526,65 @@ class ShipmentDispatchTest extends TestCase
         $this->assertSame(30, (int) $metrics()->assigned);
     }
 
+    public function test_distinct_source_and_destination_users_complete_one_workflow_without_cross_warehouse_privileges(): void
+    {
+        $this->stock($this->source, $this->screw, 20);
+        $requester = $this->member($this->pecs, 'requester');
+        $picker = $this->member($this->source, 'dispatch_operator');
+        $receiver = $this->member($this->pecs, 'receiving_operator');
+        $supervisor = User::factory()->create(['role' => 'manager']);
+        $supervisor->addWarehouseMembership($this->source->getKey(), ['supervisor']);
+        $intents = app(TransferIntentService::class);
+        $created = $intents->create($requester, [
+            'operation_key' => (string) Str::uuid(), 'product_id' => $this->screw->getKey(), 'quantity' => 12,
+            'from_warehouse_id' => $this->source->getKey(), 'to_warehouse_id' => $this->pecs->getKey(),
+            'shipping_preference' => 'groupable',
+        ]);
+        $intent = TransferIntent::findOrFail($created['intent']['id']);
+        $intents->approve($supervisor, $intent, $this->command($intent->version));
+        app(TransferStockReservationService::class)->reserve($supervisor, $intent, $this->command($intent->refresh()->version));
+        $tasks = app(WarehouseTransferTaskService::class);
+        $tasks->create($supervisor, $intent, $this->command($intent->refresh()->version));
+        foreach ([5, 7] as $quantity) $tasks->pick($picker, $intent, $this->command($intent->refresh()->version, $this->pickData($quantity)));
+        $this->assertSame(20, Stock::where('warehouse_id', $this->source->getKey())->sole()->quantity);
+
+        $this->actingAs($supervisor);
+        $plan = $this->plan([$intent]);
+        $this->confirmCargo($plan, [$intent]);
+        $command = $this->command($plan->refresh()->version, ['confirmed' => true]);
+        $this->actingAs($receiver)->postJson($this->dispatchUrl($plan), $command)->assertForbidden();
+        $this->actingAs($supervisor)->postJson($this->dispatchUrl($plan), $command)->assertOk();
+        $this->assertSame($supervisor->id, $plan->dispatch()->sole()->actor_id);
+        $this->assertSame(8, Stock::where('warehouse_id', $this->source->getKey())->sole()->quantity);
+        $stop = $plan->stops()->sole();
+        $transit = $plan->transitItems()->sole();
+        $url = route('shipment-plans.stops.receipts.store', [$plan, $stop]);
+        $command = $this->command($stop->receiving_version, ['confirmed' => true, 'items' => [['transit_item_id' => $transit->id, 'quantity' => 5]]]);
+        $this->actingAs($supervisor)->postJson($url, $command)->assertForbidden();
+        $this->actingAs($picker)->postJson($url, $command)->assertForbidden();
+        $this->actingAs($receiver)->postJson($url, $command)->assertCreated();
+        $this->postJson($url, $command)->assertCreated();
+        $this->postJson($url, $this->command($stop->refresh()->receiving_version, ['confirmed' => true,
+            'items' => [['transit_item_id' => $transit->id, 'quantity' => 7]]]))->assertCreated();
+        $this->assertSame(12, Stock::where('warehouse_id', $this->pecs->getKey())->sole()->quantity);
+        $this->assertSame(0, $transit->fresh()->remaining_quantity);
+        $this->assertSame(2, $plan->receipts()->count());
+        $this->assertSame([$receiver->id], $plan->receipts()->pluck('actor_id')->unique()->all());
+
+        $bin = $this->pecs->storageLocations()->create(['code' => 'AUDIT-01', 'name' => 'Ellenőrzött célrekesz',
+            'kind' => 'shelf', 'active' => true, 'max_weight_grams' => 100000]);
+        foreach ($transit->receiptItems()->get() as $item) {
+            app(\App\Services\ShipmentReceiptPutawayService::class)->putaway($receiver, $item, [
+                'operation_key' => (string) Str::uuid(), 'version' => $item->putaway_version, 'confirmed' => true,
+                'to_location_id' => $bin->id, 'quantity' => $item->received_quantity, 'cargo_weight_kg' => 1,
+                'pallet_slots' => 0, 'site_verified' => true,
+            ]);
+        }
+        $this->assertSame(12, (int) $bin->placements()->sum('quantity'));
+        $totals = \App\Queries\InventoryMetrics::networkTotals($this->screw->getKey());
+        $this->assertSame([20, 0, 20], array_map('intval', [$totals->physical, $totals->transit_quantity, $totals->available]));
+    }
+
     private function readyPlan(): array
     {
         $this->stock($this->source, $this->screw, 80);

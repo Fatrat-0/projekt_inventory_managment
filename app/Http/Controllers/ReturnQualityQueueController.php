@@ -36,7 +36,7 @@ class ReturnQualityQueueController extends Controller
         }
         return view('quality-returns.index', [
             'returns' => $returns, 'filters' => $filters, 'summary' => $listing->summary(), 'filterLabels' => $listing->labels(),
-            'warehouses' => Warehouse::orderBy('warehouse_name')->orderBy('warehouse_id')->get(), 'partners' => Partner::orderBy('name')->orderBy('id')->get(),
+            'warehouses' => (\App\Support\BusinessReadAccess::current()?->warehouses('operate') ?? Warehouse::orderBy('warehouse_name')->orderBy('warehouse_id'))->get(), 'partners' => Partner::orderBy('name')->orderBy('id')->get(),
             'listContext' => MovementListContext::encodeQuality($filters + ['page' => $returns->currentPage()]),
         ]);
     }

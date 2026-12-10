@@ -1,4 +1,5 @@
 @php
+    $canManage = auth()->user()->can('configure-warehouse', (int)$stock->warehouse_id);
     $editingMinimum = is_scalar(old('_stock_minimum_id')) && (string)old('_stock_minimum_id') === (string)$stock->id;
     $minimumDraft = $editingMinimum && is_scalar(old('min_quantity')) ? old('min_quantity') : $stock->min_quantity;
     $editingMinimum = $editingMinimum || (is_scalar(request('edit_minimum')) && (string)request('edit_minimum') === (string)$stock->id);

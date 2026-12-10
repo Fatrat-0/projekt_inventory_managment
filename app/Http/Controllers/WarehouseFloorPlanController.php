@@ -133,7 +133,7 @@ class WarehouseFloorPlanController extends Controller
         $detailContext = WarehouseStockContext::token($request->query('detail_context'));
         $storageContext = ListingReturnContext::token($request->query('storage_context'));
         $params = array_filter(['warehouse' => $warehouse, 'context' => $context, 'detail_context' => $detailContext, 'storage_context' => $storageContext]);
-        $canEdit = in_array($request->user()->role, ['admin', 'manager'], true);
+        $canEdit = \Illuminate\Support\Facades\Gate::allows('configure-warehouse', $warehouse);
         [$warehouse, $locations, $products, $systems, $zones] = DB::transaction(function () use ($warehouse) {
             $current = Warehouse::whereKey($warehouse->getKey())->sharedLock()->firstOrFail();
             $locations = $current->storageLocations()->withCapacityUsage()->orderBy('code')->get();

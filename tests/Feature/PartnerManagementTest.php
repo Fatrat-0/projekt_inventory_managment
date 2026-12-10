@@ -18,7 +18,7 @@ class PartnerManagementTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->actingAs(User::factory()->create(['role' => 'worker']));
+        $this->actingAs(User::factory()->create(['role' => 'manager']));
         $this->customer = Partner::create(['name' => 'Alpha 100%_!', 'type' => 'customer', 'email' => 'alpha@example.test', 'phone' => '+36 20 123 4567']);
         $this->supplier = Partner::create(['name' => 'Beta Kft.', 'type' => 'supplier', 'email' => 'beta@example.test', 'phone' => null]);
     }
@@ -203,6 +203,13 @@ class PartnerManagementTest extends TestCase
     public function test_existing_roles_can_perform_the_full_partner_workflow(string $role): void
     {
         $this->actingAs(User::factory()->create(['role' => $role]));
+        if ($role === 'worker') {
+            $this->get('/partners')->assertOk();
+            $this->post('/partners', ['name'=>'Forbidden', 'type'=>'customer'])->assertForbidden();
+            $this->get('/partners/create')->assertForbidden();
+            $this->assertDatabaseMissing('partners', ['name'=>'Forbidden']);
+            return;
+        }
         $this->get('/partners')->assertOk(); $this->get('/partners/create')->assertOk();
         $this->get(route('partners.edit', $this->customer))->assertOk();
         $this->post('/partners', ['name' => 'Role partner', 'type' => 'customer'])->assertRedirect();

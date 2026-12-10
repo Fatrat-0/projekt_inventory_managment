@@ -2,17 +2,21 @@ export default (initial) => {
     let reloadTimer = null;
     let loadTimer = null;
     let revision = 0;
+    let previousOverflow = null;
+    let scroll = null;
     return {
         open: Boolean(initial.inline),
         settingsOpen: true,
         frameUrl: '',
         loading: false,
         error: '',
+        frameRevision: 0,
         options: { ...initial.options },
         get hasContent() { return !(initial.contentBlocks?.length) || initial.contentBlocks.some(key => Boolean(this.options[key])); },
         init() { if (this.open) this.loadPreview(); },
         loadPreview() {
             const current = ++revision;
+            this.frameRevision = current;
             clearTimeout(loadTimer);
             if (!this.open || !this.hasContent) { this.frameUrl = ''; this.loading = false; this.error = ''; return; }
             this.loading = true;
@@ -25,7 +29,7 @@ export default (initial) => {
             });
         },
         loaded(event) {
-            if (event.target.src !== this.frameUrl) return;
+            if (!this.open || !event.target.isConnected || event.target.dataset.previewRequest !== String(this.frameRevision) || event.target.src !== this.frameUrl) return;
             clearTimeout(loadTimer);
             // Same-origin error/login documents must not masquerade as a successful PDF preview.
             try {
@@ -35,7 +39,10 @@ export default (initial) => {
             } catch { /* Native browser PDF viewers may isolate their document. */ }
             this.loading = false;
         },
-        failed() { clearTimeout(loadTimer); this.loading = false; this.error = 'Az előnézet nem tölthető be. Próbáld újra, vagy nyisd meg külön lapon.'; },
+        failed(event) {
+            if (event && (!event.target.isConnected || event.target.dataset.previewRequest !== String(this.frameRevision))) return;
+            clearTimeout(loadTimer); this.loading = false; this.error = 'Az előnézet nem tölthető be. Próbáld újra, vagy nyisd meg külön lapon.';
+        },
         distributionChanged(detail) {
             if ('distribution_metric' in this.options) this.options.distribution_metric = detail.metric;
             if ('distribution_group' in this.options) this.options.distribution_group = detail.group;
@@ -57,6 +64,12 @@ export default (initial) => {
                 if (this.options[trigger]) this.options[key] = true;
             }
             clearTimeout(reloadTimer);
+            // Invalidate immediately, before the debounce. A previous frame cannot report success for new options.
+            this.frameRevision = ++revision;
+            clearTimeout(loadTimer);
+            this.frameUrl = '';
+            this.error = '';
+            this.loading = this.open && this.hasContent;
             reloadTimer = setTimeout(() => {
                 if (this.open) this.loadPreview();
             }, 200);
@@ -68,6 +81,9 @@ export default (initial) => {
         },
         show() {
             if (this.open) return;
+            scroll = [window.scrollX, window.scrollY];
+            previousOverflow = document.body.style.overflow;
+            document.body.style.overflow = 'hidden';
             this.$refs.dialog.showModal();
             this.open = true;
             this.loadPreview();
@@ -78,8 +94,15 @@ export default (initial) => {
             clearTimeout(loadTimer);
             this.open = false;
             this.frameUrl = '';
-            this.$refs.trigger.focus();
+            this.loading = false;
+            this.error = '';
+            if (previousOverflow !== null) { document.body.style.overflow = previousOverflow; previousOverflow = null; }
+            this.$refs.trigger?.focus({preventScroll:true});
+            if (scroll) { window.scrollTo(...scroll); scroll = null; }
         },
-        destroy() { revision++; clearTimeout(reloadTimer); clearTimeout(loadTimer); },
+        destroy() {
+            revision++; clearTimeout(reloadTimer); clearTimeout(loadTimer);
+            if (previousOverflow !== null) document.body.style.overflow = previousOverflow;
+        },
     };
 };

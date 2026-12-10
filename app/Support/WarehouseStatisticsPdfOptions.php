@@ -24,6 +24,7 @@ class WarehouseStatisticsPdfOptions
 
     public static function fromRequest(Request $request): array
     {
+        BusinessReadAccess::current()?->assertSorts($request);
         $rules = ['preview' => 'nullable|boolean', 'orientation' => 'nullable|in:portrait,landscape', 'warehouse_id' => WarehouseStatistics::WAREHOUSE_FILTER];
         $rules += ['document_title'=>'nullable|string|max:120', 'distribution_metric'=>'nullable|in:physical,available,stock_value'];
         $data = $request->validate($rules + array_fill_keys(array_keys(self::SECTIONS), 'sometimes|boolean'));

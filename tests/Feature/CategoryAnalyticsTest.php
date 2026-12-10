@@ -136,11 +136,11 @@ class CategoryAnalyticsTest extends TestCase
         $rows = Product::where('sku','like','CHART-%')->pluck('product_id')->map(fn($id)=>['product_id'=>$id,'warehouse_id'=>$this->warehouse->getKey(),'quantity'=>3])->all();
         DB::table('stocks')->insert($rows);
         DB::enableQueryLog(); DB::flushQueryLog(); $data = $this->data(); $large = count(DB::getQueryLog()); DB::disableQueryLog();
-        $this->assertSame(5, $small); $this->assertSame($small, $large);
+        $this->assertSame(7, $small); $this->assertSame($small, $large);
         $this->assertSame('256.65', $data['summary']['stock_value']);
         $this->assertSame('256.65', $data['warehouseBars'][0]['metrics']['stock_value']);
         DB::enableQueryLog(); DB::flushQueryLog(); $this->data(null,$this->warehouse->getKey()); $local = count(DB::getQueryLog()); DB::disableQueryLog();
-        $this->assertSame(7, $local);
+        $this->assertSame(9, $local);
     }
     public function test_noncontiguous_category_ids_do_not_duplicate_descendant_stock_in_global_bars(): void
     {

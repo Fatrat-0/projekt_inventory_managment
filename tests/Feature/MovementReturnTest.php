@@ -26,6 +26,7 @@ class MovementReturnTest extends TestCase
         $category = Category::create(['category_name' => 'Visszáru']);
         $this->product = Product::create(['product_name' => 'Visszáru termék', 'sku' => 'RETURN', 'price' => 100, 'category_id' => $category->category_id]);
         $this->warehouse = Warehouse::create(['warehouse_name' => 'Visszáru raktár', 'location' => 'Test']);
+        $this->user->addWarehouseMembership($this->warehouse->getKey(), ['dispatch_operator', 'receiving_operator']);
         Stock::create(['product_id' => $this->product->product_id, 'warehouse_id' => $this->warehouse->warehouse_id, 'quantity' => 10]);
     }
 
@@ -128,6 +129,7 @@ class MovementReturnTest extends TestCase
         $this->postReturn($original, $data)->assertRedirect();
         $this->postReturn($other, $data)->assertUnprocessable()->assertJsonValidationErrors('request_key');
         $this->actingAs(User::factory()->create(['role' => 'worker']));
+        auth()->user()->addWarehouseMembership($this->warehouse->getKey(), ['dispatch_operator', 'receiving_operator']);
         $this->postReturn($original, $data)->assertRedirect();
         $this->postReturn($original, ['quantity' => 2])->assertUnprocessable()->assertJsonValidationErrors('quantity');
         $this->assertSame(2, (int)$original->returns()->sum('quantity'));

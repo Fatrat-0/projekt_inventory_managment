@@ -14,7 +14,7 @@ class PartnerContactEdgeCasesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->actingAs(User::factory()->create(['role' => 'worker']));
+        $this->actingAs(User::factory()->create(['role' => 'manager']));
     }
 
     public static function blankContacts(): array

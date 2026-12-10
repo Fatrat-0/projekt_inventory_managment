@@ -24,6 +24,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Support\Facades\View::composer('*', function ($view) {
+            if ($access = \App\Support\BusinessReadAccess::current()) {
+                foreach ($view->getData() as $key => $value) $view->with($key, \App\Support\BusinessReadProjection::data($value, $access));
+                $view->with('readAccess', $access);
+            }
+        });
+        \Illuminate\Support\Facades\Gate::define('manage-master-data', fn ($user) => app(\App\Policies\BusinessWritePolicy::class)->master($user));
+        \Illuminate\Support\Facades\Gate::define('configure-warehouse', fn ($user, $warehouse) => app(\App\Policies\BusinessWritePolicy::class)->configuration($user, (int) ($warehouse instanceof \Illuminate\Database\Eloquent\Model ? $warehouse->getKey() : $warehouse)));
+        \Illuminate\Support\Facades\Gate::define('receive-stock', fn ($user, $warehouse) => app(\App\Policies\BusinessWritePolicy::class)->capability($user, 'receive', (int) $warehouse));
+        \Illuminate\Support\Facades\Gate::define('quality-stock', fn ($user, $warehouse) => app(\App\Policies\BusinessWritePolicy::class)->capability($user, 'supervise', (int) $warehouse));
+        \Illuminate\Support\Facades\Gate::define('return-stock', fn ($user, $movement) => app(\App\Policies\BusinessWritePolicy::class)->capability($user, $movement->type === 'out' ? 'receive' : 'pick', (int) $movement->warehouse_id));
         \Illuminate\Pagination\Paginator::useTailwind();
 
         ResetPassword::toMailUsing(function ($user, string $token): MailMessage {

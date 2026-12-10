@@ -31,6 +31,12 @@ $warehouse = Warehouse::create(['warehouse_name' => 'Teszt raktár', 'location' 
 $north = Warehouse::create(['warehouse_name' => 'Északi tesztraktár', 'location' => 'Bemutató célállomás']);
 foreach (['Déli tesztraktár', 'Nyugati tesztraktár'] as $name) Warehouse::create(['warehouse_name' => $name, 'location' => 'Bemutató célállomás']);
 $user->addWarehouseMembership($warehouse->getKey(), ['requester']);
+$businessManager = User::factory()->create(['email'=>'business-manager@example.test','password'=>Hash::make('browser-test-password'),'role'=>'manager']);
+$businessOperator = User::factory()->create(['email'=>'business-operator@example.test','password'=>Hash::make('browser-test-password'),'role'=>'worker']);
+foreach ([$warehouse, $north] as $businessWarehouse) {
+    $businessManager->addWarehouseMembership($businessWarehouse->getKey(), ['supervisor']);
+    $businessOperator->addWarehouseMembership($businessWarehouse->getKey(), ['supervisor']);
+}
 $manualOperator = User::factory()->create(['email' => 'manual-issue@example.test', 'password' => Hash::make('browser-test-password'), 'role' => 'worker']);
 $manualOperator->addWarehouseMembership($warehouse->getKey(), ['dispatch_operator']);
 $manualOperator->addWarehouseMembership($north->getKey(), ['dispatch_operator']);

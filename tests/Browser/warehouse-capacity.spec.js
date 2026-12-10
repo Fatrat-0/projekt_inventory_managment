@@ -1,3 +1,4 @@
+import {openModuleLink} from './module-navigation-helpers';
 import { expect, test } from '@playwright/test';
 import { legacyDraft, shipmentCommand as command } from './shipment-fixtures';
 
@@ -19,20 +20,29 @@ test('pallet capacity is reserved and received, and shipment drafts retain the s
     const actions = page.locator('[data-app-topbar]').getByRole('navigation', { name: 'Raktári nézetek', exact: true });
     const capacityLink = actions.getByRole('link', { name: 'Tárhelyek és kapacitás', exact: true });
     const search = page.getByRole('link', { name: 'Globális gyorskereső', exact: true });
-    await expect(actions.getByRole('link', { name: 'PDF-leltárív', exact: true })).toBeVisible();
-    await expect(actions.getByRole('link', { name: 'Raktári áttekintés' })).toHaveAttribute('aria-current', 'page');
+    await expect(actions.locator('a[href*="inventory-preview"]')).toHaveCount(0);
+    await openModuleLink(actions,'Áttekintés');
+    await expect(actions.getByRole('link', { name: 'Áttekintés', exact:true })).toHaveAttribute('aria-current','page');
+    await page.keyboard.press('Escape');
     for (const width of [320, 390, 1440]) {
         await page.setViewportSize({ width, height: 844 });
+        await openModuleLink(actions,'Tárhelyek és kapacitás');
         const linkBounds = await capacityLink.boundingBox();
         const searchBounds = await search.boundingBox();
         expect(linkBounds.width).toBeGreaterThanOrEqual(44);
-        if (width === 1440) expect(linkBounds.x + linkBounds.width).toBeLessThan(searchBounds.x);
-        else expect(linkBounds.y).toBeGreaterThan(searchBounds.y);
+        expect(linkBounds.x).toBeGreaterThanOrEqual(0);
+        expect(linkBounds.x + linkBounds.width).toBeLessThanOrEqual(width);
+        expect(searchBounds.width).toBeGreaterThanOrEqual(44);
+        await page.keyboard.press('Escape');
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }
     await page.setViewportSize({ width: 390, height: 844 });
-    await capacityLink.click();
+    await (await openModuleLink(actions,'Tárhelyek és kapacitás')).click();
+    await openModuleLink(actions,'Tárhelyek és kapacitás');
+    await openModuleLink(actions,'Tárhelyek és kapacitás');
     await expect(capacityLink).toHaveAttribute('aria-current', 'page');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('link', { name: 'Új tárolórendszer a tervrajzon' })).toHaveAttribute('href', /create=1/);
     const legacyCsrf = await page.locator('meta[name="csrf-token"]').getAttribute('content');
     const legacy = await page.request.post('/warehouses/2/locations', { headers: { 'X-CSRF-TOKEN': legacyCsrf },
@@ -40,8 +50,10 @@ test('pallet capacity is reserved and received, and shipment drafts retain the s
     expect(legacy.status()).toBe(302);
     await page.goto(legacy.headers().location);
     await expect(page.getByText('2 / 2 szabad raklaphely')).toBeVisible();
+    await openModuleLink(actions,'Tárhelyek és kapacitás');
     await expect(capacityLink).toHaveAttribute('aria-current', 'page');
-    await expect(actions.getByRole('link', { name: 'PDF-leltárív', exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(actions.locator('a[href*="inventory-preview"]')).toHaveCount(0);
     const locationUrl = page.url();
     const location = new URL(locationUrl).pathname.split('/').at(-1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

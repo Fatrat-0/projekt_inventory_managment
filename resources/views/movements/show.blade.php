@@ -22,7 +22,8 @@
             <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
                 <div class="sm:col-span-2"><dt class="text-gray-500">Partner a rögzítéskor</dt><dd class="mt-1 break-words text-gray-900">
                     @if($movement->partner_id)
-                        <a href="{{ route('partners.edit', $movement->partner_id) }}" class="font-medium text-indigo-600 hover:underline">{{ $movement->partner_name }}</a>
+                        @can('manage-master-data')<a href="{{ route('partners.edit', $movement->partner_id) }}" class="font-medium text-indigo-600 hover:underline">{{ $movement->partner_name }}</a>@else<span class="font-medium text-gray-900">{{ $movement->partner_name }}</span>@endcan
+
                         @if($movement->partner?->isArchived())<span class="ml-1 text-xs text-gray-500">Archivált</span>@endif
                         @if($movement->partner && $movement->partner->name !== $movement->partner_name)<p class="mt-1 text-xs text-gray-500">Jelenlegi név: {{ $movement->partner->name }}</p>@endif
                         <a href="{{ route('movements.index', ['partner_id' => $movement->partner_id]) }}" class="mt-1 block text-xs text-indigo-600 underline">Partner összes mozgása</a>

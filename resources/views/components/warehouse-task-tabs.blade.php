@@ -3,10 +3,11 @@
     $counts = $warehouseTaskCounts->forUser(request()->user());
     $taskTabsConfig = ['counts' => $counts, 'url' => route('warehouse-task-counts')];
 @endphp
-<nav aria-label="Raktári feladatok munkatípusai" data-warehouse-task-tabs
+<div data-warehouse-task-tabs
      x-data="warehouseTaskTabs(@js($taskTabsConfig))" @warehouse-tasks:changed.window="refresh()"
      @pageshow.window="if ($event.persisted) refresh()"
-     class="flex flex-wrap items-center gap-1">
+     class="min-w-0">
+    <x-module-navigation label="Raktári feladatok munkatípusai">
     @foreach (\App\Support\AppNavigation::WAREHOUSE_TASK_TABS as $type => [$section, $label, $icon])
         @continue(!array_key_exists($type, $counts))
         @php
@@ -23,4 +24,5 @@
             <span id="{{ $description }}" class="sr-only" x-text="counts[@js($type)] + ' nyitott feladat'">{{ $count }} nyitott feladat</span>
         </a>
     @endforeach
-</nav>
+    </x-module-navigation>
+</div>

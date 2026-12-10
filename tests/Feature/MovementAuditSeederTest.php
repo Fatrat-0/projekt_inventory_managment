@@ -26,7 +26,7 @@ class MovementAuditSeederTest extends TestCase
             $product = Product::where('sku', $sku)->sole();
             $this->assertEquals($expected, Stock::where('product_id', $product->product_id)->where('warehouse_id', $warehouse->warehouse_id)->value('quantity'));
         }
-        $this->actingAs(User::where('email', 'worker@raktar.hu')->sole())
+        $this->actingAs(User::where('role', 'admin')->firstOrFail())
             ->get(route('movements.show', $demo->first()))->assertOk()->assertSee('20 db')->assertSee('Művelet előtt');
     }
 

@@ -40,6 +40,7 @@ export default initial => {
         issueOptionNotice: '', lastIssueChoice: 'product',
 
         init() {
+            if (this.type === 'in' && this.warehouse && !(initial.receiptWarehouseIds ?? []).includes(this.warehouse)) this.warehouse = '';
             initStock.call(this);
             this.$watch('sourceScope', () => {
                 this.pickerBinId = '';
@@ -48,6 +49,7 @@ export default initial => {
             });
             this.$watch('canLoadSources', () => this.refreshSources());
             this.$watch('type', () => {
+                if (this.type === 'in' && this.warehouse && !(initial.receiptWarehouseIds ?? []).includes(this.warehouse)) this.warehouse = '';
                 this.usePieces();
                 this.clearIntentFeedback();
                 this.issueOptionNotice = '';
@@ -106,7 +108,7 @@ export default initial => {
             return this.issueOptions?.product === this.product ? this.issueOptions.warehouses : null;
         },
         get issueProductIds() { return this.type === 'out' ? this.issueProductOptions?.ids ?? [] : null; },
-        get issueWarehouseIds() { return this.type === 'out' ? this.issueWarehouseOptions?.ids ?? [] : null; },
+        get issueWarehouseIds() { return this.type === 'out' ? this.issueWarehouseOptions?.ids ?? [] : initial.receiptWarehouseIds ?? []; },
         get issueProductDetails() { return this.type === 'out' ? this.issueProductOptions?.details ?? {} : {}; },
         get issueWarehouseDetails() { return this.type === 'out' ? this.issueWarehouseOptions?.details ?? {} : {}; },
         get issuePickerEmptyText() {

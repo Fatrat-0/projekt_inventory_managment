@@ -38,6 +38,7 @@ class ReturnQualitySeederTest extends TestCase
         $this->assertNull($actions[0]->movement_id);
         $scrap = InventoryMovement::findOrFail($actions[1]->movement_id);
         $this->assertSame($return->id, (int)$scrap->scrap_of_id);
+        $user->addWarehouseMembership($stock->warehouse_id, ['supervisor']);
         $this->actingAs($user)->get(route('movements.show', $return))->assertOk()
             ->assertSee('Még elkülönítve:')->assertSee('3 db')->assertSee('Felszabadítás')->assertSee('Selejtezés');
     }

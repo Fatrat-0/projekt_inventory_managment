@@ -15,6 +15,30 @@ export default initial => {
         productNames: initial.productNames,
         warehouses: initial.warehouses,
         requestWarehouseIds: initial.requestWarehouseIds,
+        availabilityRequest: 0,
+        sourceAvailability: '',
+
+        async refreshAvailability() {
+            const request = ++this.availabilityRequest;
+            this.sourceAvailability = '';
+            if (!initial.availabilityUrl || !this.product || !this.source) return;
+            const anchor = [this.source,this.destination,...this.requestWarehouseIds].find(id => this.requestWarehouseIds.includes(String(id)));
+            if (!anchor) return;
+            const product = this.product, source = this.source;
+            const url = new URL(initial.availabilityUrl, location.origin);
+            url.searchParams.set('product_id',product);
+            url.searchParams.set('request_warehouse_id',anchor);
+            try {
+                const response = await fetch(url,{headers:{Accept:'application/json'},cache:'no-store'});
+                const data = await response.json();
+                if (request!==this.availabilityRequest || product!==this.product || source!==this.source) return;
+                if (!response.ok) { this.sourceAvailability='Az igénylési elérhetőség nem kérhető le. Ellenőrizd a jogosultságodat.'; return; }
+                const row = data.items.find(row => row.warehouse_id===source);
+                this.sourceAvailability = !row || row.requestable_quantity===null ? 'Az igényelhető mennyiség nem állapítható meg.' : 'Igényléshez elérhető: '+new Intl.NumberFormat('hu-HU').format(row.requestable_quantity)+' db. Nem foglalás, nem garantált teljesítés.';
+            } catch {
+                if (request===this.availabilityRequest) this.sourceAvailability='Az elérhetőség nem tölthető be. A végleges igény ellenőrzése külön történik.';
+            }
+        },
         product: '',
         source: '',
         destination: '',
@@ -31,7 +55,14 @@ export default initial => {
         storageUnavailable: false,
 
         init() {
+            this.product = String(initial.prefill?.product_id ?? '');
+            this.source = String(initial.prefill?.from_warehouse_id ?? '');
+            this.destination = String(initial.prefill?.to_warehouse_id ?? '');
+            this.editQuantity(String(initial.prefill?.quantity ?? ''));
+            // An uncertain prior submission takes precedence over a fresh suggestion.
             this.restoreSubmission();
+            ['product','source','destination'].forEach(field=>this.$watch(field,()=>this.refreshAvailability()));
+            this.refreshAvailability();
             this.$watch('draftSignature', () => {
                 if (this.pending || this.recoveredIntentId) this.persistSubmission();
             });

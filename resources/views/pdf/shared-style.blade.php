@@ -16,7 +16,13 @@ th { background: #e9edf2; text-align: left; font-size: 9px; } .number, .text-rig
 .page { float: right; } .page:before { content: counter(page); }
 .metric { font-size: 13px; font-weight: bold; } .keep { page-break-inside: avoid; }
 .bar { height: 6px; background: #e3e5ec; margin-top: 4px; } .bar-fill { height: 6px; background: #5146c8; }
-.signatures { margin-top: 26px; page-break-inside: avoid; } .signatures td { border: 0; text-align: center; padding-top: 28px; } .blank { height: 30px; }
+.signatures { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 13mm 0 0; page-break-inside: avoid; }
+.signatures td { border: 0; padding: 0 3mm; height: auto; text-align: center; vertical-align: top; }
+.signature-block { page-break-inside: avoid; }
+.signature-line { width: 65mm; max-width: 100%; height: 0; margin: 0 auto; border-top: 0.5pt solid #596579; }
+/* Dompdf adds font leading above the glyphs: 1mm box gap gives about 2.86mm to visible text. */
+.signature-label { margin-top: 1mm; text-align: center; }
+.blank { height: 30px; }
 .metric-grid { border-collapse: separate; border-spacing: 5px; margin: 7px -5px 12px; width: 100%; }
 .metric-grid td { border: none; background: #f3f4f7; padding: 8px 10px; }
 .metric-critical { color: #b42332; }

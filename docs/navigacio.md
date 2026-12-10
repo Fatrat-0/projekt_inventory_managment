@@ -1,11 +1,16 @@
 # Oldalsávos navigáció
 
+> 2026. december 10-i záróellenőrzés: [9/D.4.9 – integrációs audit](9-d-4-zaroellenorzes.md). A korábbi fázisok mátrixai és futási eredményei történeti bizonyítékok; az aktuális hatókört és korlátokat a zárójelentés rögzíti.
+
+> Aktuális kiegészítés (2026. december 6.): [9/D.4.8/C – raktárvezetői és katalógus-jogosultságok](jogosultsagi-rendszer-vezeto-es-katalogus.md). A korábbi szakaszok tesztszámai történeti adatok.
+
+
 A bejelentkezett felület közös elrendezése az AppLayout komponensben található. Nagy, legalább 1280 pixel széles ablakban 240 pixeles oldalsáv jelenik meg, amely az ablak magasságán belül önállóan görgethető. A kapcsológomb teljesen elrejti az oldalsávot, így a tartalom visszakapja a helyét. A böngésző helyi tárában az inventory.sidebar.collapsed kulcs tárolja a választást; letiltott vagy hibás tároló esetén is használható a kapcsoló.
 
-Az AppNavigation a meglévő szerveroldali jogosultságokat követő csoportokat állítja össze. Az adminisztrátor és a manager kilenc menüpontot lát, a raktáros hatot. A kategória-, raktár- és felhasználókezelés hivatkozása csak az első két szerepkörnél jelenik meg. A menü nem helyettesíti a route middleware ellenőrzését, azon nem változtat.
+Az AppNavigation a meglévő szerveroldali jogosultságokat követő csoportokat állítja össze. A menüpontok száma a globális szerepkörön túl a helyi képességektől is függ. A kategóriakatalógust a raktáros is látja; a raktárlista helyi tagsághoz kötött. Tagság nélküli raktárvezető hálózati statisztikát kap helyi lista helyett. A Raktári feladatok csak kitárolási vagy átvételi képességgel jelenik meg, a Felhasználók kizárólag adminisztrátornak. A menü a szerveroldali ellenőrzést követi, nem helyettesíti azt.
 
 - Áttekintés: Vezérlőpult.
-- Készletkezelés: Készlet, Készletmozgások, Átmozgatások.
+- Készletkezelés: Készlet, Készletmozgások, Raktári feladatok, Átmozgatások; a jogosult helyi képességek szerint.
 - Törzsadatok: Termékek, Kategóriák, Raktárak, Partnerek.
 - Adminisztráció: Felhasználók.
 
@@ -47,9 +52,9 @@ A listing-columns.spec.js külön vizsgálja mind a tíz tábla oszlopainak egy�
 
 A listaoldalak és a vezérlőpult app-page konténere a teljes, oldalsáv mellett rendelkezésre álló szélességet használja, 640 pixel alatt 16, fölötte 24 pixeles belső oldaltávolsággal. Nincs 1280 pixeles tartalmi szélességkorlát. Elrejtett oldalsávnál a felszabaduló helyet is felveszi. A beviteli űrlapok és a vezérlőpult testreszabója megtartják a saját olvasható szélességüket. A közös page-toolbar komponens az oldalcímet, találatszámot, leírást és az adott oldal műveleteit rendezi el; a termékek és készletmozgások összetett keresős vezérlősávja ugyanezt a munkaterületet használja.
 
-A globális gyorskereső a felső sáv jobb oldalán, a feladatjelző és a fiókmenü mellett található. Keskeny kijelzőn ikon, 1024 pixeltől szöveg és Ctrl+K jelzés is látható. A sáv alapmagassága 56 pixel, az oldalsáv fejléce ehhez igazodik. Nagyított betűméretnél a vezérlők több sorba törhetnek. A ResizeObserver az aktuális fejlécmagassághoz igazítja a horgonycélok távolságát, így a rögzített sáv nem takarja el a megnyitott panelt.
+A globális gyorskereső a felső sáv jobb oldalán, a feladatjelző és a fiókmenü mellett található. Ha a fejléc saját konténere legalább 62 rem széles, szöveg és Ctrl+K jelzés is látható; keskenyebb helyen az ikonváltozat marad. A sáv alapmagassága 56 pixel, az oldalsáv fejléce ehhez igazodik. Nagyított betűméretnél a kompakt vezérlők és a helyfüggő Továbbiak menü tartják egysorosan a navigációt. A ResizeObserver az aktuális fejlécmagassághoz igazítja a horgonycélok távolságát, így a rögzített sáv nem takarja el a megnyitott panelt.
 
-A listaoldalak és a vezérlőpult 16 pixeles függőleges térközt használnak. A helyi fejléc egyszer mutatja az oldal nevét, a találatszámot és az oldal műveleteit; az általános bevezető szövegek kikerültek, a készletfogalmakat és minősítési folyamatot tisztázó leírások megmaradtak. A szállítási fülek az oldalcím alá kerültek. A termék- és felhasználói űrlapok, valamint a profil korábbi 48 pixeles felső térköze 16 pixelre csökkent. A compact-layout.spec.js külön ellenőrzi az egyszeri címet, a kereső elhelyezését, a keskeny és nagyított nézeteket, a gyorsbillentyűket és a visszalépést.
+A listaoldalak és a vezérlőpult 16 pixeles függőleges térközt használnak. A helyi fejléc egyszer mutatja az oldal nevét, a találatszámot és az oldal műveleteit; az általános bevezető szövegek kikerültek, a készletfogalmakat és minősítési folyamatot tisztázó leírások megmaradtak. A modulfülek, köztük a szállítási nézetek a felső sáv közös modulnavigációjában érhetők el. A termék- és felhasználói űrlapok, valamint a profil korábbi 48 pixeles felső térköze 16 pixelre csökkent. A compact-layout.spec.js külön ellenőrzi az egyszeri címet, a kereső elhelyezését, a keskeny és nagyított nézeteket, a gyorsbillentyűket és a visszalépést.
 
 A globális gyorskereső a felső sávból vagy Ctrl+K / Command+K billentyűvel nyílik, natív dialog elemként. A Tab a párbeszédablakon belül marad, a nyilak választanak, Enter megnyitja a kiválasztott találatot, Escape bezár. Kiválasztás nélküli Enter a teljes keresőoldalt nyitja. Bezáráskor visszatér a fókusz és helyreáll a korábbi görgetési állapot; az alatta lévő űrlap vázlata megmarad. Megnyitott mobilmenü mellett a gyorsbillentyű nem indít újabb modális ablakot.
 
@@ -71,3 +76,29 @@ Az együttes böngészőfuttatás miatt a JavaScript nélküli szerkesztési tes
 php artisan test --filter=AppNavigationTest
 npm run test:browser -- navigation.spec.js
 ```
+
+
+## 9/D.4.8/C – Aktuális jogosultsági kiegészítés
+
+A felső fiókmenüben minden használható fióknak megjelent a **Szerepkörök és jogosultságok** súgó. A raktári felső sávban a **Munkatársak** csak adminnak vagy manager + az adott raktárban supervise mellett látszik. Az Átmozgatások felső sávjának **Járművek** füle managernek tagság nélkül is elérhető, a Fuvarok fül ettől még nem nyílik meg. Workernek a Kategóriák főmenüpont a közös olvasási katalógusra vezet; statisztikai hivatkozás csak megfelelő joggal látszik. Tagság nélküli manager hálózati raktárstatisztikájában nincs tiltott Raktárlista-hivatkozás. Minden új menü szerveroldali ellenőrzéssel párosul.
+
+Részletes szabályok és futási bizonyíték: [C jelentés](jogosultsagi-rendszer-vezeto-es-katalogus.md).
+
+
+## 9/D.4.8/D – Egysoros, helyfüggő modulnavigáció
+
+A felső sávban a `module-navigation` közös Blade/Alpine-komponens kezeli a termék-, készlet-, készletmozgás-, raktári feladat-, átmozgatás/fuvar-, kategória-, raktár-, partner- és felhasználómodul nézeteit. Az oldalsávos főmenü nem változott. A navigáció a szerver által már engedélyezett linkeket mozgatja; nincs külön kliensoldali jogosultsági katalógus.
+
+A ténylegesen rendelkezésre álló szélességet és a linkek, valamint a Továbbiak gomb szélességét méri. A stabil sorrend eleje közvetlen link, a fennmaradó rész natív popoverbe kerül. Az aktív, túlcsorduló oldal neve a kapcsolón is szerepel. Ha minden elem elfér, nincs Továbbiak gomb. Nagyon keskeny helyen az aktuális nézet neve marad a kompakt kapcsolón. A gyorskereső, feladatjelző és fiókmenü legalább 44 pixeles felülete hozzáférhető; szöveges változatukat a fejléc saját konténerszélessége vezérli.
+
+A ResizeObserver a navigációt és az állandó mérőelemeket figyeli; a betűméret, fontbetöltés, oldalsávváltás és ablakméret újraszámolást indít. Egy képkockára összevont mérés és változatlan partícióban elmaradó DOM-mozgatás kerüli a ciklust és a felesleges fókuszvesztést. A menü helyezésig rejtett, a böngésző felső rétegében nyílik. Enter/Space megnyitás, Tab/Shift+Tab léptetés, Escape és külső kattintás támogatott. Átméretezésnél a fókuszált linket követi a megnyíló menü; Escape a kapcsolóra tér vissza. A fókuszváltás célját a focusout esemény relatedTarget adata határozza meg, nem az átmenetileg body értékű activeElement.
+
+JavaScript nélkül vagy hiányzó popover/ResizeObserver API mellett az ugyanazokat a jogosult linkeket tartalmazó natív details navigáció marad. Futás közbeni elrendezési kivételnél a komponens visszahelyezi a linkeket ebbe a tartalékba. A mérőelemek nem interaktívak és nem kerülnek a kisegítő technológiák navigációjába. Az A/B/C jogosultsági szabályok és a 61 RoleReference-művelet változatlanok.
+
+A raktár felső fülei: Áttekintés, Tárhelyek és kapacitás, Tervrajz, Terhelésellenőrzések, Áthelyezési előzmények, Munkatársak, a korábbi szerveroldali feltételekkel. A PDF-leltárív művelet a fejlécbe került. Az aktuális ellenőrzés és a PDF-belépési pontok térképe: [D jelentés](pdf-elonezet-es-modulnavigacio.md).
+
+## 9/D.4.8/D.1 – Keresőgomb szélességi regressziója
+
+A közös 44 pixeles alapméretezés `:is()` választója a benne lévő `summary` specifikusságát a keresőgombra is átvitte, és felülírta a széles nézet szélességét. Emiatt a felirat látható lehetett egy 44 pixeles gombban. Az alapválasztó most `:where()`, a kereső szélessége és belső elemei ugyanazon, a fejléc saját szélességét vizsgáló konténerfeltételhez tartoznak. A külön viewport-alapú keresőméretezés megszűnt. Teljes állapotban a gomb 16 rem, kompaktban 44 px; a kompakt állapot mindkét szöveges elemet ténylegesen elrejti. A navigáció sorrendje, aktív állapota és jogosultsági szűrése változatlan.
+
+A `topbar-geometry.spec.js` konkrét felirat/gomb és vezérlő/vezérlő téglalapokat, betűnagyítást, oldalsávváltást, hosszú neveket, jelvényszámot és első festési képkockákat is mér. A bizonyított hibaok és a végleges eredmények: [D.1 jelentés](pdf-alairas-es-felso-sav-regresszio.md).

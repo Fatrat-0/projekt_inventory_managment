@@ -226,9 +226,10 @@ class DashboardOverviewTest extends TestCase
     public function test_role_specific_links_are_usable(string $role, bool $manage): void
     {
         $this->actor->update(['role' => $role]);
+        if($role!=='admin') $this->actor->addWarehouseMembership($this->warehouse->getKey(),['supervisor']);
         $this->category->update(['aggregate_min_stock' => 5]);
         $response = $this->get('/dashboard')->assertOk()->assertSee(route('movements.create'));
-        if ($manage) $response->assertSee(route('categories.edit', $this->category));
+        if ($manage && $role==='admin') $response->assertSee(route('categories.edit', $this->category));
         else $response->assertDontSee(route('categories.edit', $this->category));
     }
 

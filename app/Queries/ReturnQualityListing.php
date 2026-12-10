@@ -25,6 +25,9 @@ class ReturnQualityListing
 
     public function __construct(Request $request)
     {
+        $access = \App\Support\BusinessReadAccess::current();
+        $access?->requireLocal();
+        if (filter_var($request->input('warehouse_id'), FILTER_VALIDATE_INT) !== false) $access?->assertWarehouse((int)$request->input('warehouse_id'), 'operate');
         $data = $request->validate([
             'search' => 'nullable|string|max:200', 'status' => ['nullable', Rule::in(array_keys(self::STATUSES))],
             'product_id' => 'nullable|integer|exists:products,product_id', 'warehouse_id' => 'nullable|integer|exists:warehouses,warehouse_id',
@@ -41,16 +44,19 @@ class ReturnQualityListing
             ->selectRaw("SUM(CASE WHEN action = 'release' THEN quantity ELSE 0 END) AS released_quantity")
             ->selectRaw("SUM(CASE WHEN action = 'scrap' THEN quantity ELSE 0 END) AS scrapped_quantity")
             ->selectRaw('SUM(quantity) AS processed_quantity')->groupBy('return_movement_id');
-        return InventoryMovement::query()->leftJoinSub($totals, 'quality_totals', 'quality_totals.return_movement_id', '=', 'inventory_movements.id')
+        $query = InventoryMovement::query()->leftJoinSub($totals, 'quality_totals', 'quality_totals.return_movement_id', '=', 'inventory_movements.id')
             ->whereNotNull('inventory_movements.return_of_id')->where('inventory_movements.type', 'in')->where('inventory_movements.quarantined_quantity', '>', 0)
             ->select('inventory_movements.*')->selectRaw('COALESCE(quality_totals.released_quantity, 0) AS released_quantity')
             ->selectRaw('COALESCE(quality_totals.scrapped_quantity, 0) AS scrapped_quantity')->selectRaw(self::REMAINING.' AS remaining_quantity');
+        \App\Support\BusinessReadAccess::current()?->local($query,'inventory_movements.warehouse_id','operate');
+        return $query;
     }
 
     public function query(bool $ignoreStatus = false): Builder
     {
         $f = $this->filters;
         $query = self::baseQuery()->with(['product', 'warehouse', 'partner']);
+        \App\Support\BusinessReadAccess::current()?->local($query, 'inventory_movements.warehouse_id', 'operate');
         foreach (['product_id', 'warehouse_id', 'partner_id'] as $key) {
             if ($f[$key] !== null) $query->where('inventory_movements.'.$key, $f[$key]);
         }

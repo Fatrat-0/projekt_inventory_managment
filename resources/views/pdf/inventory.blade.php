@@ -18,14 +18,12 @@
         .text-center { text-align: center; }
         .total-row { font-weight: bold; background-color: #edf2f7; }
         .count-box { border-bottom: 1px dotted #718096; display: inline-block; width: 70px; height: 14px; }
-        .signatures { margin-top: 50px; width: 100%; }
-        .signatures td { border: none; text-align: center; padding-top: 40px; }
     </style>
     @include('pdf.shared-style')
 </head>
 <body>
     @include('pdf.shared-header', ['documentTitle'=>'Raktári leltárív'])
-    <p class="scope"><strong>Leltár köre:</strong> {{ ($partial ?? !empty($filterInfo)) ? 'Szűrt terméklista (részleges leltár).' : 'Teljes terméklista.' }} A felsorolt termékek minden raktárból összesített fizikai készlete szerepel; a raktárszűrés a termékek körét szűkíti.</p>
+    <p class="scope"><strong>Leltár köre:</strong> {{ ($partial ?? !empty($filterInfo)) ? 'Szűrt terméklista (részleges leltár).' : 'Teljes terméklista.' }} A felsorolt termékek jogosult raktárakból összesített fizikai készlete szerepel; a raktárszűrés a termékek körét szűkíti.</p>
 
     @if($options['blind_mode'])
         <div class="subtitle">VAKLELTÁR MÓD (Rendszerbeli mennyiségek elrejtve az ellenőrzéshez)</div>
@@ -79,10 +77,10 @@
                 @php
                     $totalStock = $product->total_stock;
                     $totalQuarantined = $product->total_quarantined;
-                    $totalValue = $product->physical_stock_value;
+                    $totalValue = $options['show_prices'] ? $product->physical_stock_value : null;
                     $grandTotalQty += $totalStock;
                     $grandTotalQuarantined += $totalQuarantined;
-                    $grandTotalValue = \App\Support\StockValue::add($grandTotalValue, $totalValue);
+                    if ($totalValue !== null) $grandTotalValue = \App\Support\StockValue::add($grandTotalValue, $totalValue);
                 @endphp
                 
                 <tr>
@@ -135,12 +133,7 @@
     @if($options['show_prices'] && !$options['blind_mode'])<p class="muted">A készletérték a termékek jelenlegi egységárain alapuló nyilvántartási érték, nem történeti bekerülési érték.</p>@endif
 
     @if($options['show_signatures'])
-        <table class="signatures">
-            <tr>
-                <td>___________________________<br>Leltározást végezte</td>
-                <td>___________________________<br>Raktárvezető jóváhagyása</td>
-            </tr>
-        </table>
+        @include('pdf.signatures', ['signatureLabels'=>['Leltározást végezte', 'Raktárvezető jóváhagyása']])
     @endif
 
 </body>

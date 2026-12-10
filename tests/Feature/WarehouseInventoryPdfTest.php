@@ -177,10 +177,11 @@ class WarehouseInventoryPdfTest extends TestCase
             $user = User::factory()->create(['role' => 'worker']);
             $user->role = $role;
             $this->actingAs($user);
-            $this->get($this->url())->assertForbidden();
-            $this->get($preview)->assertForbidden();
+            $this->get($this->url())->assertStatus($role==='invalid'?403:404);
+            $this->get($preview)->assertStatus($role==='invalid'?403:404);
         }
         $this->actingAs(User::factory()->create(['role' => 'manager']));
+        auth()->user()->addWarehouseMembership($this->warehouse->getKey(), ['requester']);
         $this->get($this->url())->assertOk();
         $this->get($preview)->assertOk();
         auth()->forgetGuards();

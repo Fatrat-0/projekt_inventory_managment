@@ -106,7 +106,7 @@ class WarehouseWorkspaceUxTest extends TestCase
             ->assertOk()->assertSee($rack)->assertDontSee('Tárhely szerkesztése')->assertDontSee('PDF-leltárív');
         $this->get(route('warehouses.storage-systems.show', $params + ['system' => $system->id]))->assertOk()->assertDontSee('Rekesz szerkesztése');
         $foreign = Warehouse::factory()->create();
-        $this->get(route('warehouses.relocations.create', $foreign))->assertForbidden();
+        $this->get(route('warehouses.relocations.create', $foreign))->assertNotFound();
         $this->actingAs($admin)->get(route('warehouses.locations.show', [$foreign, $bin]))->assertNotFound();
     }
 

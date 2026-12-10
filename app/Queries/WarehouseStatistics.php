@@ -61,7 +61,7 @@ class WarehouseStatistics
         $warehouseLimits = DB::query()->fromSub($systemLimits, 'system_limits')
             ->join('warehouse_storage_zones as zones', 'zones.id', '=', 'system_limits.zone_id')->select('zones.warehouse_id')
             ->selectRaw('SUM(system_limits.weight) AS weight')->groupBy('zones.warehouse_id');
-        return Warehouse::query()->leftJoinSub($capacity, 'capacity', 'capacity.warehouse_id', '=', 'warehouses.warehouse_id')
+        $query = Warehouse::query()->leftJoinSub($capacity, 'capacity', 'capacity.warehouse_id', '=', 'warehouses.warehouse_id')
             ->leftJoinSub(InventoryMetrics::totals(InventoryMetrics::stockRows(), ['warehouse_id']), 'stock_metrics', 'stock_metrics.warehouse_id', '=', 'warehouses.warehouse_id')
             ->leftJoinSub($warehouseLimits, 'storage_limits', 'storage_limits.warehouse_id', '=', 'warehouses.warehouse_id')
             ->select('warehouses.*')->addSelect(['capacity.location_count', 'capacity.max_slots',
@@ -75,5 +75,7 @@ class WarehouseStatistics
             ->selectSub(InventoryMetrics::transitRows()->whereColumn('to_warehouse_id', 'warehouses.warehouse_id')->selectRaw('COUNT(*)'), 'incoming_count')
             ->selectSub(InventoryMetrics::transitRows()->whereColumn('from_warehouse_id', 'warehouses.warehouse_id')->selectRaw('COUNT(*)'), 'outgoing_count')
             ->orderBy('warehouses.warehouse_name')->orderBy('warehouses.warehouse_id');
+        if (($access=\App\Support\BusinessReadAccess::current()) && !request()->attributes->get('business-read-network')) $access->local($query,'warehouses.warehouse_id');
+        return $query;
     }
 }

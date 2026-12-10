@@ -45,11 +45,15 @@ class InventoryMetrics
         return 'COALESCE(products.min_stock_override, (SELECT categories.default_item_min_stock FROM categories WHERE categories.category_id = products.category_id))';
     }
 
-    public static function products(?EloquentBuilder $query = null): EloquentBuilder
+    public static function products(?EloquentBuilder $query = null, ?array $warehouseIds = null): EloquentBuilder
     {
-        $totals = self::totals(self::stockRows(), ['product_id']);
+        $totals = self::totals(self::stockRows()->when($warehouseIds !== null, fn ($rows) => $rows->whereIntegerInRaw('warehouse_id', $warehouseIds)), ['product_id']);
         $available = 'CASE WHEN product_metrics.rows_count IS NULL THEN 0 ELSE product_metrics.available END';
         $minimum = self::productMinimumSql();
+        if ($warehouseIds !== null) {
+            $totals->selectRaw('SUM(min_quantity) AS local_minimum');
+            $minimum = 'product_metrics.local_minimum';
+        }
         return ($query ?? Product::query())->leftJoinSub($totals, 'product_metrics', 'product_metrics.product_id', '=', 'products.product_id')
             ->select('products.*')->selectRaw('COALESCE(product_metrics.physical, 0) AS total_stock, COALESCE(product_metrics.quarantined, 0) AS total_quarantined')
             ->selectRaw('CASE WHEN product_metrics.rows_count IS NULL THEN 0 ELSE product_metrics.available END AS total_available')

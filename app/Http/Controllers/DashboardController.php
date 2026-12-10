@@ -15,6 +15,7 @@ class DashboardController extends Controller
         $layout = DashboardLayout::normalize($request->user()->dashboard_layout);
         try {
             $data = $request->validate([
+                'scope' => ['nullable','in:local,network'],
                 'days' => ['nullable', 'integer', Rule::in([7, 30])],
                 'chart' => ['nullable', Rule::in(['bar', 'line'])],
             ] + array_fill_keys(array_keys(DashboardOverview::PANEL_PAGES), 'nullable|integer|min:1|max:2147483647'));
@@ -43,6 +44,7 @@ class DashboardController extends Controller
         if ($cleaned) return $this->canonicalRedirect($request, route('dashboard', $data));
         $overview = (new DashboardOverview)->data($days, array_intersect_key($data, DashboardOverview::PANEL_PAGES), $request->user());
         $params = ['days' => $days, 'chart' => $data['chart'] ?? 'bar'];
+        if(isset($data['scope'])) $params['scope']=$data['scope'];
         $overflow = null;
         foreach (DashboardOverview::PANEL_PAGES as $key => $panel) {
             if ($request->has($key)) $params[$key] = $overview[$panel['data']]->currentPage();

@@ -23,10 +23,16 @@ class ProductListing
     ];
 
     public array $filters;
+    public ?\App\Support\BusinessReadAccess $access;
+    public function sorts(): array { $sorts=self::SORTS; if($this->access && !$this->access->values()) $sorts=array_diff_key($sorts,array_flip(['price','stock_value'])); if($this->access && !$this->access->hasLocal()) unset($sorts['total_stock']); return $sorts; }
     private ?Collection $categories = null;
 
     public function __construct(Request $request)
     {
+        $this->access = \App\Support\BusinessReadAccess::current();
+        $this->access?->assertSorts($request);
+        abort_if($this->access && !$this->access->hasLocal() && ($request->filled('stock_status') || $request->input('sort_by')==='total_stock' || $request->input('then_by')==='total_stock'),403,'Készlet szerinti szűréshez raktári olvasási jogosultság szükséges.');
+        if (filter_var($request->input('warehouse_id'), FILTER_VALIDATE_INT) !== false) $this->access?->assertWarehouse((int)$request->input('warehouse_id'));
         $data = $request->validate([
             'search' => ['nullable', 'string', 'max:200'],
             'product_id' => ['nullable', 'integer', 'exists:products,product_id'],
@@ -35,7 +41,7 @@ class ProductListing
             'stock_status' => ['nullable', Rule::in(['low', 'out', 'ok'])],
             'per_page' => ['nullable', 'integer', Rule::in([10, 25, 50, 100])],
             'page' => ['nullable', 'integer', 'min:1'],
-        ] + ListingSort::rules(self::SORTS), ListingSort::messages());
+        ] + ListingSort::rules($this->sorts()), ListingSort::messages());
         $this->filters = ListingSort::normalize([
             'search' => trim($data['search'] ?? ''),
             'product_id' => $data['product_id'] ?? null,
@@ -43,7 +49,7 @@ class ProductListing
             'warehouse_id' => $data['warehouse_id'] ?? null,
             'stock_status' => $data['stock_status'] ?? null,
             'per_page' => (int) ($data['per_page'] ?? 10),
-        ] + $data, self::SORTS, 'created_at');
+        ] + $data, $this->sorts(), 'created_at');
     }
 
     public function categories(): Collection
@@ -78,7 +84,14 @@ class ProductListing
     public function query(bool $suggestions = false): Builder
     {
         $f = $this->filters;
-        $query = InventoryMetrics::products()->with($suggestions ? ['category'] : ['category.parent', 'stocks' => fn ($stock) => $stock->withInventoryMetrics()->with('warehouse')]);
+        $ids = $this->access?->admin() ? null : $this->access?->warehouseIds();
+        $query = InventoryMetrics::products(null, $ids)->with($suggestions ? ['category'] : ['category.parent', 'stocks' => fn ($stock) => $stock->withInventoryMetrics()->with('warehouse')->when($ids !== null, fn ($q) => $q->whereIntegerInRaw('warehouse_id', $ids))]);
+        if ($ids === []) $query->selectRaw('NULL AS total_stock, NULL AS total_available, NULL AS total_quarantined, NULL AS minimum_quantity, \'unknown\' AS stock_state');
+        if ($this->access && !$this->access->values()) {
+            $columns = array_map(fn ($column) => 'products.'.$column, ['product_id','product_name','sku','category_id','min_stock_override','created_at','updated_at','lock_version']);
+            // Remove products.* without dropping the already selected metric expressions.
+            $query->getQuery()->columns = array_merge($columns, array_values(array_filter($query->getQuery()->columns, fn ($column) => $column !== 'products.*')));
+        }
         foreach (preg_split('/\s+/u', $f['search'], -1, PREG_SPLIT_NO_EMPTY) as $token) {
             $query->where(function (Builder $q) use ($token) {
                 ListingText::contains(ListingText::contains($q, 'products.product_name', $token), 'products.sku', $token, 'or')
@@ -94,9 +107,9 @@ class ProductListing
             $query->whereHas('stocks', fn (Builder $q) => $q
                 ->where('warehouse_id', $f['warehouse_id'])->where('quantity', '>', 0));
         }
-        $sum = '(SELECT COALESCE(SUM(stocks.quantity), 0) FROM stocks WHERE stocks.product_id = products.product_id)';
+        $sum = 'COALESCE(product_metrics.physical, 0)';
         $available = 'CASE WHEN product_metrics.rows_count IS NULL THEN 0 ELSE product_metrics.available END';
-        $min = InventoryMetrics::productMinimumSql();
+        $min = $ids === null ? InventoryMetrics::productMinimumSql() : 'product_metrics.local_minimum';
         match ($f['stock_status']) {
             'low' => $query->whereRaw("{$available} < {$min}"),
             'out' => $query->whereRaw("{$available} = 0"),
@@ -104,7 +117,7 @@ class ProductListing
             default => null,
         };
         if ($suggestions) return $query->orderBy('products.product_name')->orderBy('products.product_id');
-        foreach (ListingSort::levels($f, self::SORTS, 'created_at') as ['field' => $field, 'direction' => $direction]) {
+        foreach (ListingSort::levels($f, $this->sorts(), 'created_at') as ['field' => $field, 'direction' => $direction]) {
             match ($field) {
                 'category_name' => $query->orderBy(Category::select('category_name')->whereColumn('categories.category_id', 'products.category_id'), $direction),
                 'total_stock' => $query->orderByRaw("$sum $direction"),
@@ -127,7 +140,7 @@ class ProductListing
             $info[] = 'Kategória és alkategóriái: '.$this->categories()->firstWhere('category_id', $f['category_id'])->category_name;
         }
         if ($f['warehouse_id']) {
-            $info[] = 'Készleten ebben a raktárban: '.Warehouse::findOrFail($f['warehouse_id'])->warehouse_name.' (a mennyiségek minden raktárt tartalmaznak)';
+            $info[] = 'Készleten ebben a raktárban: '.Warehouse::findOrFail($f['warehouse_id'])->warehouse_name.' (a mennyiségek a jogosult raktárkörre vonatkoznak)';
         }
         if ($f['stock_status']) {
             $info[] = 'Kiadható készlet állapota: '.['low' => 'Minimum alatt', 'out' => 'Nincs kiadható készlet', 'ok' => 'Megfelelő'][$f['stock_status']];

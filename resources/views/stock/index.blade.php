@@ -1,4 +1,4 @@
-<x-app-layout>
+<x-stock-layout :context="$listContext">
     @php($canManage = in_array(auth()->user()->role, ['admin', 'manager'], true))
     <div class="app-page space-y-4 py-4" x-data="stockListing" :data-stock-view="viewMode" data-standard-list data-listing-page="stock" :data-listing-view="viewMode" @resize.window="updateDefaultView(); closeMenus(true)">
         <x-listing-heading title="Készlet" view-label="Készlet megjelenítése" description="Termékek raktárankénti készlete és helyi minimuma." :rows="$stocks">
@@ -41,4 +41,4 @@
         @include('stock.cards')
         <x-listing-footer :rows="$stocks" form="stock-filters" select-id="stock-per-page" size-label="Készletsorok oldalanként" :sizes="[10, 25, 50, 100]" />
     </div>
-</x-app-layout>
+</x-stock-layout>

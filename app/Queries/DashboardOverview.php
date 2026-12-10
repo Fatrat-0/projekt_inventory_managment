@@ -22,11 +22,11 @@ class DashboardOverview
         'replenishment_page' => ['data' => 'replenishments', 'anchor' => 'replenishment-title'],
     ];
 
-    public static function productAlerts(): Builder
+    public static function productAlerts(?array $warehouseIds = null): Builder
     {
-        $minimum = InventoryMetrics::productMinimumSql();
+        $minimum = $warehouseIds === null ? InventoryMetrics::productMinimumSql() : 'product_metrics.local_minimum';
         $available = 'CASE WHEN product_metrics.rows_count IS NULL THEN 0 ELSE product_metrics.available END';
-        return InventoryMetrics::products()->selectRaw("({$minimum} - ({$available})) AS shortage")
+        return InventoryMetrics::products(null, $warehouseIds)->selectRaw("({$minimum} - ({$available})) AS shortage")
             ->whereRaw("{$minimum} IS NOT NULL AND ({$available}) < {$minimum}");
     }
 
@@ -38,26 +38,32 @@ class DashboardOverview
     public function data(int $days, array $pages = [], ?User $actor = null): array
     {
         return \App\Support\InventoryReadSnapshot::run(function () use ($days, $pages, $actor) {
+            $read = \App\Support\BusinessReadAccess::current();
+            $network = request()->input('scope')==='network' || (!request()->filled('scope') && $read?->network() && !$read->hasLocal());
+            abort_if($network && $read && !$read->network(),403);
+            request()->attributes->set('business-read-network',$network || ($read?->admin() ?? false));
+            $ids = !$read || $read->admin() || $network ? null : $read->warehouseIds();
+            $detailIds = $read?->warehouseIds();
             $asOf = now();
             $start = $asOf->copy()->startOfDay()->subDays($days - 1);
-            $productAlerts = self::productAlerts();
+            $productAlerts = self::productAlerts($ids);
             $categoryAlerts = self::categoryAlerts();
             $productCount = (clone $productAlerts)->count();
             $categoryCount = (clone $categoryAlerts)->count();
-            $stock = InventoryMetrics::totals(InventoryMetrics::stockRows())->first();
-            $warehouseTotals = InventoryMetrics::totals(InventoryMetrics::stockRows(), ['warehouse_id']);
+            $stock = InventoryMetrics::totals(InventoryMetrics::stockRows()->when($ids!==null,fn($q)=>$q->whereIntegerInRaw('warehouse_id',$ids)))->first();
+            $warehouseTotals = InventoryMetrics::totals(InventoryMetrics::stockRows()->when($ids!==null,fn($q)=>$q->whereIntegerInRaw('warehouse_id',$ids)), ['warehouse_id']);
             $warehouseStocks = Warehouse::query()->leftJoinSub($warehouseTotals, 'totals', 'totals.warehouse_id', '=', 'warehouses.warehouse_id')
                 ->select('warehouses.*')->selectRaw('COALESCE(totals.physical, 0) AS physical, COALESCE(totals.quarantined, 0) AS quarantined, CASE WHEN totals.rows_count IS NULL THEN 0 ELSE totals.available END AS available')
-                ->orderByDesc('physical')->orderBy('warehouses.warehouse_id');
+                ->when($detailIds!==null,fn($q)=>$q->whereIntegerInRaw('warehouses.warehouse_id',$detailIds))->when($network,fn($q)=>$q->whereRaw('1=0'))->orderByDesc('physical')->orderBy('warehouses.warehouse_id');
             $warehousePeak = max(1, (int)DB::query()->fromSub($warehouseTotals, 'totals')->max('physical'));
-            $replenishments = ReplenishmentSuggestions::query();
+            $replenishments = ReplenishmentSuggestions::query($detailIds)->when($network,fn($q)=>$q->whereRaw('1=0'));
             $replenishmentCount = (clone $replenishments)->count();
             $pending = InventoryTransfer::where('status', 'pending');
             if ($actor) app(InventoryTransferPolicy::class)->visibleTo($pending, $actor);
             $pendingCount = (clone $pending)->count();
-            $transit = InventoryMetrics::transitRows($actor)->selectRaw('COUNT(*) AS transfers_count, COALESCE(SUM(quantity), 0) AS quantity')->first();
+            $transit = InventoryMetrics::transitRows()->when($ids!==null,fn($q)=>$q->where(fn($q)=>$q->whereIntegerInRaw('from_warehouse_id',$ids)->orWhereIntegerInRaw('to_warehouse_id',$ids)))->selectRaw('COUNT(*) AS transfers_count, COALESCE(SUM(quantity), 0) AS quantity')->first();
             $pending->with(['product', 'fromWarehouse', 'toWarehouse', 'shipmentItem.stop.shipment'])->orderBy('created_at')->orderBy('id');
-            $recent = InventoryMovement::with(['product', 'warehouse', 'user'])->where('created_at', '<=', $asOf)->orderByDesc('created_at')->orderByDesc('id');
+            $recent = InventoryMovement::with(['product', 'warehouse', 'user'])->when($detailIds!==null,fn($q)=>$q->whereIntegerInRaw('warehouse_id',$detailIds))->when($network,fn($q)=>$q->whereRaw('1=0'))->where('created_at', '<=', $asOf)->orderByDesc('created_at')->orderByDesc('id');
             $movementCount = (clone $recent)->count();
             $shipmentQuery = Shipment::query();
             if ($actor && $actor->role !== 'admin') {
@@ -65,7 +71,7 @@ class DashboardOverview
             }
             $shipments = $shipmentQuery
                 ->selectRaw("COALESCE(SUM(CASE WHEN status = 'in_transit' THEN 1 ELSE 0 END), 0) AS in_transit, COALESCE(SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END), 0) AS drafts")->first();
-            $activity = InventoryMovement::where('created_at', '>=', $start)->where('created_at', '<=', $asOf)
+            $activity = InventoryMovement::query()->when($ids!==null,fn($q)=>$q->whereIntegerInRaw('warehouse_id',$ids))->where('created_at', '>=', $start)->where('created_at', '<=', $asOf)
                 ->selectRaw("DATE(created_at) AS day, SUM(CASE WHEN type = 'in' THEN 1 ELSE 0 END) AS in_count, SUM(CASE WHEN type = 'out' THEN 1 ELSE 0 END) AS out_count")
                 ->selectRaw("SUM(CASE WHEN type = 'in' THEN quantity ELSE 0 END) AS in_quantity, SUM(CASE WHEN type = 'out' THEN quantity ELSE 0 END) AS out_quantity")
                 ->groupByRaw('DATE(created_at)')->orderBy('day')->get()->keyBy('day');
@@ -78,10 +84,13 @@ class DashboardOverview
             }
             return [
                 'days' => $days, 'asOf' => $asOf, 'periodStart' => $start,
-                'totalProducts' => Product::count(), 'totalWarehouses' => Warehouse::count(),
+                'readScopeLabel'=>$network?'Teljes raktárhálózat – összesített nézet':'Saját jogosult raktárak', 'scopeMode'=>$network?'network':'local',
+                'unavailablePanels'=>$network?['tasks','warehouse_stocks','recent_movements','replenishment','pending_transfers']:($read && !$read->hasLocal()?array_keys(\App\Support\DashboardLayout::PANELS):($read && !$read->admin()?['category_alerts']:[])),
+                'totalProducts' => Product::count(), 'totalWarehouses' => $ids===null?Warehouse::count():count($ids),
                 'stockSummary' => ['physical' => (int)$stock->physical, 'quarantined' => (int)$stock->quarantined, 'available' => $stock->available === null ? null : (int)$stock->available],
-                'warehouseStocks' => $this->listPage($warehouseStocks, Warehouse::count(), (int)($pages['warehouse_page'] ?? 1), 'warehouse_page'),
+                'warehouseStocks' => $this->listPage($warehouseStocks, $network?0:($detailIds===null?Warehouse::count():count($detailIds)), (int)($pages['warehouse_page'] ?? 1), 'warehouse_page'),
                 'warehousePeak' => $warehousePeak,
+                'receivingWarehouseIds' => $actor && $actor->role !== 'admin' ? array_map('intval',$actor->warehouseMemberships()->withCapability('receive')->pluck('warehouse_id')->all()) : [],
                 'replenishmentCount' => $replenishmentCount,
                 'replenishments' => $this->listPage($replenishments, $replenishmentCount, (int)($pages['replenishment_page'] ?? 1), 'replenishment_page'),
                 'qualitySummary' => ReturnQualityListing::pendingSummary(),

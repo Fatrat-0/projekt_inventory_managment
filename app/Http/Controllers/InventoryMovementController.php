@@ -37,8 +37,8 @@ class InventoryMovementController extends Controller
             'createUrl' => route('movements.create', ['context' => $context]),
             'sortOptions' => \App\Queries\MovementListing::SORTS,
             'products' => Product::orderBy('product_name')->get(),
-            'warehouses' => Warehouse::orderBy('warehouse_name')->get(),
-            'users' => \App\Models\User::orderBy('name')->get(),
+            'warehouses' => (\App\Support\BusinessReadAccess::current()?->warehouses() ?? Warehouse::orderBy('warehouse_name'))->get(),
+            'users' => \App\Models\User::whereIn('id', \App\Models\InventoryMovement::query()->whereIn('warehouse_id', \App\Support\BusinessReadAccess::current()?->warehouseIds() ?? Warehouse::pluck('warehouse_id')->all())->select('user_id'))->orderBy('name')->get(['id','name']),
             'partners' => Partner::orderBy('name')->orderBy('id')->get(),
             'totalIn' => (int) ($summary['in'] ?? 0), 'totalOut' => (int) ($summary['out'] ?? 0),
         ]);
@@ -49,11 +49,12 @@ class InventoryMovementController extends Controller
         $prefill = $request->validate(['product_id' => 'nullable|integer|exists:products,product_id', 'warehouse_id' => 'nullable|integer|exists:warehouses,warehouse_id']);
         $products = Product::with('defaultPackaging:id,product_id,pieces_per_package')->orderBy('product_name')->get();
         $warehouses = Warehouse::orderBy('warehouse_name')->get();
+        $receiptWarehouseIds = $request->user()->role === 'admin' ? $warehouses->modelKeys() : $request->user()->warehouseMemberships()->withCapability('receive')->pluck('warehouse_id')->all();
         $partners = Partner::whereNull('archived_at')->orderBy('name')->orderBy('id')->get()
             ->map(fn (Partner $partner) => [
                 'value' => (string) $partner->id,
                 'name' => $partner->name,
-                'label' => collect([$partner->name, $partner->contact_name, $partner->email, '#'.$partner->id])
+                'label' => collect(((\App\Support\BusinessReadAccess::current()?->contacts() ?? true) ? [$partner->name, $partner->contact_name, $partner->email, '#'.$partner->id] : [$partner->name, '#'.$partner->id]))
                     ->filter(fn ($value) => filled($value))->implode(' · '),
                 'types' => array_values(array_filter(['in', 'out'], $partner->supportsMovement(...))),
             ]);
@@ -65,7 +66,7 @@ class InventoryMovementController extends Controller
         $returnUrl = \App\Support\MovementListContext::url($context);
         $requestKey = $request->old('request_key');
         if (!is_string($requestKey) || !\Illuminate\Support\Str::isUuid($requestKey)) $requestKey = (string) \Illuminate\Support\Str::uuid();
-        return view('movements.create', compact('products', 'warehouses', 'partners', 'context', 'returnUrl', 'requestKey', 'prefill'));
+        return view('movements.create', compact('products', 'warehouses', 'partners', 'context', 'returnUrl', 'requestKey', 'prefill', 'receiptWarehouseIds'));
     }
 
     public function show(Request $request, InventoryMovement $movement)

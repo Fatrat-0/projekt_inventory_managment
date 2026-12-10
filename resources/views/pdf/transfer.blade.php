@@ -18,8 +18,6 @@
         .items-table th { background-color: #2d3748; color: #ffffff; padding: 8px; text-align: left; border: 1px solid #2d3748; }
         .items-table td { padding: 10px 8px; border: 1px solid #cbd5e0; }
         .text-right { text-align: right; }
-        .signatures { margin-top: 70px; width: 100%; border-collapse: collapse; }
-        .signatures td { width: 33%; text-align: center; padding-top: 40px; font-size: 11px; }
         .note { font-size: 10px; color: #718096; border-top: 1px dashed #cbd5e0; padding-top: 10px; margin-top: 40px; }
     </style>
 @include('pdf.shared-style')
@@ -43,18 +41,18 @@
     <div class="status-banner">
         Szállítmány státusza a nyomtatáskor:
         @if($transfer->status === 'pending')
-            🚚 ÚTON / SZÁLLÍTÁS ALATT (Átvételre vár)
+            ÚTON / SZÁLLÍTÁS ALATT (Átvételre vár)
         @elseif($transfer->status === 'completed')
-            ✅ TELJESÍTVE (A célraktárban átvéve és készletre véve)
+            TELJESÍTVE (A célraktárban átvéve és készletre véve)
         @elseif($transfer->status === 'cancelled')
-            ❌ VISSZAVONVA (A készlet visszavezetve a forrásraktárba)
+            VISSZAVONVA (A készlet visszavezetve a forrásraktárba)
         @endif
     </div>
 
     <table class="warehouses-table">
         <tr>
             <td class="warehouse-box">
-                <div class="warehouse-title">📤 KIADÓ (FORRÁS) RAKTÁR</div>
+                <div class="warehouse-title">KIADÓ (FORRÁS) RAKTÁR</div>
                 <div class="warehouse-name">{{ optional($transfer->fromWarehouse)->warehouse_name ?? '-' }}</div>
                 <div>Cím / Helyszín: {{ optional($transfer->fromWarehouse)->location ?? 'Nincs megadva' }}</div>
             </td>
@@ -62,7 +60,7 @@
                 ➔
             </td>
             <td class="warehouse-box">
-                <div class="warehouse-title">📥 ÁTVEVŐ (CÉL) RAKTÁR</div>
+                <div class="warehouse-title">ÁTVEVŐ (CÉL) RAKTÁR</div>
                 <div class="warehouse-name">{{ optional($transfer->toWarehouse)->warehouse_name ?? '-' }}</div>
                 <div>Cím / Helyszín: {{ optional($transfer->toWarehouse)->location ?? 'Nincs megadva' }}</div>
             </td>
@@ -88,25 +86,11 @@
         </tbody>
     </table>
 
-    <table class="signatures">
-        <tr>
-            <td>
-                ___________________________<br>
-                <strong>Kiadta</strong><br>
-                ({{ optional($transfer->fromWarehouse)->warehouse_name }})
-            </td>
-            <td>
-                ___________________________<br>
-                <strong>Szállító / Fuvarozó</strong><br>
-                (Árut szállításra átvette)
-            </td>
-            <td>
-                ___________________________<br>
-                <strong>Átvette</strong><br>
-                ({{ optional($transfer->toWarehouse)->warehouse_name }})
-            </td>
-        </tr>
-    </table>
+    @include('pdf.signatures', ['signatureLabels'=>[
+        ['label'=>'Kiadta','detail'=>'('.optional($transfer->fromWarehouse)->warehouse_name.')','strong'=>true],
+        ['label'=>'Szállító / Fuvarozó','detail'=>'(Árut szállításra átvette)','strong'=>true],
+        ['label'=>'Átvette','detail'=>'('.optional($transfer->toWarehouse)->warehouse_name.')','strong'=>true],
+    ]])
 
     <div class="note">
         Megjegyzés: A célraktárban történő mennyiségi és minőségi átvételt követően a szállítmányt az informatikai rendszerben is „Teljesítve” státuszra kell állítani.

@@ -136,6 +136,7 @@ class ShipmentReceiptStockProtectionTest extends TestCase
         $this->get(route('export.movements', $params + ['origin' => 'shipment_receipt', 'preview' => 1]))
             ->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->actingAs(User::factory()->create(['role' => 'worker']));
+        foreach ([$receipt->warehouse_id, $dispatch->warehouse_id] as $id) auth()->user()->addWarehouseMembership($id, ['requester']);
         $this->get(route('movements.show', $receipt))->assertOk()->assertDontSee('Átvételi munkalap megnyitása');
         $this->get(route('movements.show', $dispatch))->assertOk()->assertDontSee('Fuvar megnyitása');
     }

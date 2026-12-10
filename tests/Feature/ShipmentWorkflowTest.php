@@ -235,7 +235,7 @@ class ShipmentWorkflowTest extends TestCase
     {
         $s = $this->draft(); $stop = $s->stops()->first(); auth()->logout();
         foreach ([null, 'invalid'] as $role) {
-            if ($role) { $this->actor->role = $role; $this->actingAs($this->actor); }
+            if ($role) { $this->actor->role=$role; if(array_key_exists($role, User::ROLES)) $this->actor->save(); $this->actingAs($this->actor); }
             $status = $role ? 403 : 401;
             $this->getJson(route('shipments.show', $s))->assertStatus($status);
             $this->getJson(route('shipments.pdf', $s))->assertStatus($status);

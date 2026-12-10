@@ -22,7 +22,7 @@ class ShipmentDispatchWorkspaceTest extends TestCase
         $show = route('shipments.show', $plan);
         $readiness = route('shipment-plans.readiness', $plan);
 
-        $this->actingAs($supervisor)->get($show)->assertOk()->assertSee('Fuvar feladása')->assertDontSee('Járműtörzs');
+        $this->actingAs($supervisor)->get($show)->assertOk()->assertSee('Fuvar feladása')->assertSee('Járműtörzs kezelése');
         $this->getJson($readiness)->assertOk()->assertJsonPath('has_dispatch_permission', true)->assertJsonPath('can_dispatch', true);
         $this->actingAs($operator)->get($show)->assertOk()->assertSee('Indulási ellenőrzés')->assertDontSee('Fuvar feladása')->assertDontSee('Járműtörzs');
         $this->getJson($readiness)->assertOk()->assertJsonPath('has_dispatch_permission', false)->assertJsonPath('can_dispatch', false);

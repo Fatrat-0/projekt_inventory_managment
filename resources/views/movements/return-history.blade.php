@@ -8,8 +8,8 @@
     <section aria-label="Visszáruk" class="space-y-4 rounded-lg border border-gray-200 bg-white p-5 text-sm">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div><h3 class="font-semibold text-gray-900">Visszáruk</h3><p class="mt-1 text-gray-600">Visszaküldve: {{ number_format($returned, 0, ',', ' ') }} db · Még visszaküldhető: {{ number_format($remaining, 0, ',', ' ') }} db</p></div>
-            @if($remaining > 0)<a href="{{ route('movements.return.create', ['movement' => $movement, 'context' => $context]) }}" class="rounded-md bg-indigo-600 px-3 py-2 font-semibold text-white">Visszáru rögzítése</a>
-            @else<p class="text-gray-500">Teljes mennyiség visszaküldve.</p>@endif
+            @if($remaining > 0 && auth()->user()->can('return-stock', $movement))<a href="{{ route('movements.return.create', ['movement' => $movement, 'context' => $context]) }}" class="rounded-md bg-indigo-600 px-3 py-2 font-semibold text-white">Visszáru rögzítése</a>
+            @elseif($remaining === 0)<p class="text-gray-500">Teljes mennyiség visszaküldve.</p>@endif
         </div>
         @foreach($returnHistory as $return)
             <article class="space-y-1 rounded-md border border-gray-200 p-3">

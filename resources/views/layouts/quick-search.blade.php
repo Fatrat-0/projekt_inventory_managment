@@ -1,6 +1,6 @@
 <div x-data="appSearch({{ \Illuminate\Support\Js::from(['endpoint' => route('app-search.index'), 'results' => $quickSearch['results']]) }})" @keydown.window="shortcut($event)" @pageshow.window="if ($event.persisted) close()">
-    <a href="{{ route('app-search.index') }}" @click.prevent="show($event)" aria-label="Globális gyorskereső" title="Globális gyorskereső (Ctrl+K / ⌘K)" class="inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-md text-gray-500 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-indigo-500 lg:w-64 lg:justify-start lg:border lg:border-gray-200 lg:bg-gray-50 lg:px-3">
-        <x-icon name="search" class="h-5 w-5" /><span class="hidden text-sm lg:inline">Gyorskereső…</span><kbd class="ml-auto hidden shrink-0 rounded border border-gray-200 bg-white px-1.5 text-xs text-gray-400 lg:inline">Ctrl K</kbd>
+    <a href="{{ route('app-search.index') }}" @click.prevent="show($event)" data-quick-search-trigger aria-label="Globális gyorskereső" title="Globális gyorskereső (Ctrl+K / ⌘K)" class="inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-md text-gray-500 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-indigo-500">
+        <x-icon name="search" class="h-5 w-5" /><span data-quick-search-label class="text-sm">Gyorskereső…</span><kbd data-quick-search-label class="ml-auto shrink-0 rounded border border-gray-200 bg-white px-1.5 text-xs text-gray-400">Ctrl K</kbd>
     </a>
     <dialog x-ref="dialog" aria-labelledby="app-search-title" class="app-search-dialog shadow-2xl" @close="closed()" @click="backdrop($event)">
         <div class="flex max-h-[85dvh] flex-col bg-white">

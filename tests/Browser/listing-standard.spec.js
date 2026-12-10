@@ -126,10 +126,10 @@ test('a fiókok külön oszlop- és nézetpreferenciát őriznek ugyanabban a b�
     await page.goto('/products');
     const columns = page.getByRole('button', { name: /^(Táblázat oszlopai|Mezők)$/ });
     const cards = page.getByRole('button', { name: 'Kártyás nézet' });
-    const price = panel(page).locator('[data-column-key="price"]');
+    const category = panel(page).locator('[data-column-key="category"]');
     await cards.click();
     await columns.click();
-    await price.uncheck();
+    await category.uncheck();
     await page.keyboard.press('Escape');
 
     await context.clearCookies();
@@ -137,14 +137,15 @@ test('a fiókok külön oszlop- és nézetpreferenciát őriznek ugyanabban a b�
     await page.goto('/products');
     await expect(cards).toHaveAttribute('aria-pressed', 'false');
     await columns.click();
-    await expect(price).toBeChecked();
+    await expect(category).toBeChecked();
+    await expect(panel(page).locator('[data-column-key="price"]')).toHaveCount(0);
 
     await context.clearCookies();
     await login(page);
     await page.goto('/products');
     await expect(cards).toHaveAttribute('aria-pressed', 'true');
     await columns.click();
-    await expect(price).not.toBeChecked();
+    await expect(category).not.toBeChecked();
 });
 
 test('a Kategóriák szűrővázlata elkülönül a kereséstől, a lapozástól és a rendezéstől', async ({ page }) => {

@@ -20,7 +20,7 @@ class DashboardAlertTest extends TestCase
     {
         // 1. ARRANGE (Előkészítés)
         // Csinálunk egy kamu felhasználót
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role'=>'admin']);
 
         // Csinálunk egy kategóriát (50 db-os minimummal)
         $category = Category::create([

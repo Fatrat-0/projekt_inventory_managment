@@ -19,9 +19,6 @@
     .quantity { text-align: right; }
     .stock-breakdown { margin-top: 3px; font-size: 8px; font-weight: normal; color: #596579; }
     .totals { margin-top: 10px; font-size: 10px; }
-    .signatures { page-break-inside: avoid; margin-top: 24px; }
-    .signatures td { border: 0; width: 50%; text-align: center; padding-top: 28px; }
-    .signature-line { border-top: 1px solid #596579; padding-top: 5px; }
     .footer { position: fixed; bottom: -30px; left: 0; right: 0; font-size: 8px; color: #596579; }
     .page { float: right; }
     .page:before { content: counter(page); }
@@ -43,5 +40,5 @@
         <tbody>@forelse($stocks as $stock)<tr><td class="number">{{ $loop->iteration }}</td>@if($options['show_sku'])<td>{{ $stock->product->sku }}</td>@endif<td>{{ $stock->product->product_name }}</td>@if($options['show_category'])<td>{{ $stock->product->category?->category_name ?? '-' }}</td>@endif @if(!$options['blind_mode'])<td class="quantity">{{ number_format($stock->quantity, 0, ',', ' ') }}@if($stock->quarantined_quantity > 0 || $stock->pickable_quantity === null || (int) $stock->pickable_quantity !== (int) $stock->quantity)<div class="stock-breakdown">Kiadható: {{ \App\Support\StockQuantity::format($stock->pickable_quantity) }}<br>Elkülönítve: {{ number_format($stock->quarantined_quantity, 0, ',', ' ') }}</div>@endif</td>@endif @if($options['show_count_column'])<td></td>@endif @if($options['show_note_column'])<td></td>@endif</tr>@empty<tr><td colspan="{{ $columns }}">Nincs a szűrésnek megfelelő helyi készletsor.</td></tr>@endforelse</tbody>
     </table>
     @if(!$options['blind_mode'])<p class="totals"><strong>Összes helyi mennyiség: {{ number_format($stocks->sum('quantity'), 0, ',', ' ') }} db</strong>@if($stocks->sum('quarantined_quantity') > 0)<br>Kiadható: {{ \App\Support\StockQuantity::format($stocks->contains(fn ($row) => $row->pickable_quantity === null) ? null : $stocks->sum('pickable_quantity')) }} · Elkülönítve: {{ number_format($stocks->sum('quarantined_quantity'), 0, ',', ' ') }} db @endif</p><p class="stock-breakdown">A helyi mennyiség fizikai készlet, az elkülönített árut is tartalmazza.</p>@endif
-    @if($options['show_signatures'])<table class="signatures"><tr><td><div class="signature-line">Leltározó neve és aláírása</div></td><td><div class="signature-line">Ellenőrző neve és aláírása</div></td></tr></table>@endif
+    @if($options['show_signatures'])@include('pdf.signatures', ['signatureLabels'=>['Leltározó neve és aláírása', 'Ellenőrző neve és aláírása']])@endif
 </body></html>

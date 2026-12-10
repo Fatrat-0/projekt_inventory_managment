@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { shipmentCommand as command } from './shipment-fixtures';
 import { verifyPutawayDialogIsolation } from './putaway-dialog-regression';
+import { openModuleLink } from './module-navigation-helpers';
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const fixture = key => JSON.parse(execFileSync('php', ['tests/Browser/manual-receipt-fixture.php', key], { encoding: 'utf8' }));
@@ -85,8 +86,9 @@ test('manual receipt from zero moves through the common queue, partial and compl
     const work = page.getByRole('link', { name: 'Betárolás megkezdése' });
     await expect(work).toHaveAttribute('href', /\/raktari-feladatok\/betarolas\/kezi\/\d+$/);
     await work.click();
-    await expect(page.locator('[data-app-topbar]').getByRole('link', { name: 'Betárolás', exact: true }))
-        .toHaveAttribute('aria-current', 'page');
+    const navigation = page.getByRole('navigation', { name: 'Raktári feladatok munkatípusai' });
+    await expect(await openModuleLink(navigation, 'Betárolás')).toHaveAttribute('aria-current', 'page');
+    if (await navigation.locator('[data-module-menu]:popover-open').count()) await page.keyboard.press('Escape');
     await expect(page.locator('[data-putaway-remaining]')).toHaveText('200 db');
     await expect.poll(() => stock(page, data)).toMatchObject({ physical_quantity: 200, pending_putaway_quantity: 200, pickable_quantity: 0 });
     await widths(page);

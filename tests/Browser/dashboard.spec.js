@@ -47,7 +47,7 @@ async function expectToggleBelowList(panel) {
 }
 
 const panelDestinations = [
-    { id: 'product-alerts-title', path: '/products', filters: { stock_status: 'low' } },
+    { id: 'product-alerts-title', path: '/stock/shortages', filters: { mode: 'global' } },
     { id: 'category-alerts-title', path: '/categories', filters: {} },
     { id: 'pending-title', path: '/transfers', filters: { status: 'pending', sort_by: 'created_at', sort_dir: 'asc' } },
     { id: 'recent-title', path: '/movements', filters: {} },
@@ -96,9 +96,15 @@ test('worker panel headers remain usable without JavaScript and category navigat
         await login(page);
         for (const target of panelDestinations) {
             await page.goto('/dashboard');
-            const path = target.id === 'category-alerts-title' ? '/products' : target.path;
+            const path = ['category-alerts-title','product-alerts-title'].includes(target.id) ? '/products' : target.path;
+            if (target.id === 'product-alerts-title') await expect(page.locator(`[data-panel-header="${target.id}"] [data-panel-title-link]`)).toHaveAttribute('href', /\/products\?/);
             const link = page.locator(`[data-panel-header="${target.id}"] [data-panel-title-link]`);
-            if (target.id === 'category-alerts-title') await expect(link).toHaveAttribute('title', 'Terméklista');
+            if (target.id === 'category-alerts-title') {
+                await expect(page.locator('[data-dashboard-panel="category_alerts"]')).toContainText('A blokk adatai ebben az olvasási körben nem elérhetők.');
+                await expect(link).toHaveCount(0);
+                await expect(page.locator('[data-dashboard-panel="tasks"]')).not.toContainText('0 kategóriahiány');
+                continue;
+            }
             await link.focus();
             const response = page.waitForResponse(response => response.request().isNavigationRequest() && new URL(response.url()).pathname === path);
             await page.keyboard.press('Enter');
@@ -166,7 +172,7 @@ test('chart type and period persist together through changes and refresh, with m
 });
 
 test('chart and period changes keep viewport position and expanded lists without navigating the page', async ({ page }) => {
-    await login(page);
+    await login(page, 'warehouse-admin@example.test');
     for (let index = 0; index < 4; index++) {
         expect((await post(page, '/products', { product_name: 'VIEWPORT-'+index, sku: randomUUID(), category_id: 1, price: 1, min_stock_override: 10000 })).status()).toBe(302);
     }

@@ -58,6 +58,7 @@ class WarehouseStockLinksTest extends TestCase
         $product = Product::create(['product_name' => 'Termék', 'sku' => 'ELSEWHERE', 'price' => 100, 'category_id' => $category->category_id]);
         Stock::create(['warehouse_id' => $empty->warehouse_id, 'product_id' => $product->product_id, 'quantity' => 0]);
         Stock::create(['warehouse_id' => $other->warehouse_id, 'product_id' => $product->product_id, 'quantity' => 8]);
+        auth()->user()->addWarehouseMembership($empty->getKey(), ['requester']);
         $this->get(route('warehouses.index', ['warehouse_id' => $empty->warehouse_id]))->assertOk()
             ->assertSee('Üres raktár: 0 készleten lévő termékfajta megtekintése');
         $this->get(route('products.index', ['warehouse_id' => $empty->warehouse_id, 'sort_by' => 'product_name', 'sort_dir' => 'asc']))

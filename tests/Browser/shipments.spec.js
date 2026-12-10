@@ -156,12 +156,23 @@ test('hiding PDF settings gives the frame the sidebar width and preserves option
     await dialog.getByLabel('Cikkszámok (SKU)', { exact: true }).uncheck();
     const frame = dialog.locator('iframe');
     await expect(frame).toHaveAttribute('src', /show_sku=0/);
+    await expect(dialog.getByRole('status')).toBeHidden();
+    await expect(frame).not.toHaveAttribute('aria-busy', 'true');
+    await expect(frame).toBeVisible();
     const originalUrl = await frame.getAttribute('src');
     const originalWidth = (await frame.boundingBox()).width;
     const viewport = page.viewportSize();
     expect((await frame.boundingBox()).height).toBeGreaterThan(viewport.height * 0.85);
     const toolbar = await dialog.locator('header').boundingBox();
-    expect(toolbar.height).toBeLessThanOrEqual(60);
+    const header = await dialog.locator('header').evaluate(node => {
+        const style = getComputedStyle(node);
+        const children = [...node.children].filter(child => child.getClientRects().length).map(child => child.getBoundingClientRect());
+        return { chrome: ['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].reduce((sum,key) => sum + parseFloat(style[key]), 0),
+            control: Math.max(...children.map(box => box.height)), centers: children.map(box => box.y + box.height / 2) };
+    });
+    expect(header.control).toBe(44);
+    expect(Math.max(...header.centers) - Math.min(...header.centers)).toBeLessThanOrEqual(1);
+    expect(toolbar.height).toBeCloseTo(header.control + header.chrome, 1);
     await expect(dialog.locator('footer')).toHaveCount(0);
     await page.screenshot({ path: 'tests/Browser/.runtime/loading-preview-desktop.png', fullPage: true });
     const collapse = dialog.locator('aside').getByRole('button', { name: 'Beállítások elrejtése', exact: true });

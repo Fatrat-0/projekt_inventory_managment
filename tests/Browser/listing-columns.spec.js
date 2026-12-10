@@ -205,6 +205,8 @@ test('empty result rows span exactly the selected columns', async ({ page }) => 
     await login(page);
     for (const path of ['products', 'partners', 'categories', 'warehouses', 'quality-returns']) {
         await page.goto('/'+path); await page.getByRole('button', { name: 'Táblázatos nézet', exact: true }).click(); await picker(page).click();
+        await expect(panel(page)).toBeVisible();
+        await expect(panel(page).locator('input:disabled').first()).toBeVisible();
         const expected = await panel(page).locator('input:disabled').count();
         for (const input of await panel(page).locator('input:not(:disabled)').all()) await input.uncheck();
         await page.keyboard.press('Escape');

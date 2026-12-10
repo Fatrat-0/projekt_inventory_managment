@@ -1,5 +1,8 @@
 # Átmozgatások és megállónkénti rakodási terv
 
+> Aktuális kiegészítés (2026. december 6.): [9/D.4.8/C – raktárvezetői és katalógus-jogosultságok](jogosultsagi-rendszer-vezeto-es-katalogus.md). A korábbi szakaszok tesztszámai történeti adatok.
+
+
 ## Műveleti áttekintő és gyorsszűrés
 
 Az átmozgatások és szállítmányok listáján kattintható állapotkártyák mutatják az összes és az egyes státuszok darabszámát. A számlálók a teljes találathalmazból, minden egyéb alkalmazott szűrőt figyelembe véve készülnek; a kiválasztott státusz nem nullázza le a többi státusz számlálóját. A kártyák a megadott kereső- és szűrőmezők aktuális értékeivel szűrnek, és visszalépnek az első oldalra.
@@ -85,3 +88,12 @@ A böngészőtesztek valós űrlapokkal járják végig a három megálló létr
 Külön regressziós eset vizsgálja a terméksor hozzáadását és törlését, a megmaradó termék mennyiségének megőrzését, az induló raktár cseréjekor az azzal megegyező célállomás kiürítését, továbbá a megálló törlése utáni mentés és újranyitás helyességét.
 
 A külön MySQL/InnoDB-futtató 19 kétfolyamatos esetet tesztel, köztük az önálló átmozgatás beküldési kulcsát, a szállítmány dupla indítását, dupla átvételt, átvétel-visszavonás versenyhelyzetet, dupla visszavonást, közös készletért versengő szállítmányokat és szállítmányindítással versengő kiadást. Kizárólag a saját, véletlen nevű tesztadatbázisában dolgozik, amelyet végül eltávolít.
+
+
+## 9/D.4.8/C – Aktuális jogosultsági kiegészítés
+
+A közös járműtörzs teljes olvasását, létrehozását, szerkesztését és állapotváltását admin és globális manager helyi tagság nélkül is végezheti. A fuvartervezéshez, foglaláshoz és feladáshoz továbbra is a megfelelő forrásraktári képesség kell. A járműhöz kapcsolódó fuvarlista és darabszám a `ShipmentPolicy::visiblePlans()` hatókörét követi.
+
+A fuvarválasztó csak aktív járművet kér le. A meglévő verzió-, idempotencia-, indoklás-, kapacitás- és append-only auditvédelem megmaradt; a tranzakció friss actor alapján engedélyez. A meglévő folyamat megengedi a már hozzárendelt jármű inaktiválását: ez blokkolja az új választást/feladást, de nem törli a korábbi kapcsolatot vagy feladási pillanatképet. Nincs fizikai törlési felület.
+
+Részletes szabályok és futási bizonyíték: [C jelentés](jogosultsagi-rendszer-vezeto-es-katalogus.md).

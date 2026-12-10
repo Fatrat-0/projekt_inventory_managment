@@ -97,9 +97,9 @@ class WarehouseLocation extends Model
             ? max(0, $event->measured_pallet_slots - $event->placement->pallet_slots) : 0);
     }
 
-    public static function pickerOptions(?callable $details = null): array
+    public static function pickerOptions(?callable $details = null, ?array $warehouseIds = null): array
     {
-        $query = self::withCapacityUsage()->orderBy('code');
+        $query = self::withCapacityUsage()->when($warehouseIds!==null,fn($q)=>$q->whereIntegerInRaw('warehouse_id',$warehouseIds))->orderBy('code');
         if ($details) $query->with(['system.zone', 'level']);
         $locations = $query->get();
         $free = WarehouseStorageOverview::locationAvailability($locations, allBinsLoaded: true);

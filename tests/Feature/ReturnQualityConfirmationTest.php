@@ -58,6 +58,7 @@ class ReturnQualityConfirmationTest extends TestCase
         $category = Category::create(['category_name' => 'Confirmation']);
         $product = Product::create(['product_name' => 'Minta termék', 'sku' => 'CONFIRM', 'price' => 100, 'category_id' => $category->category_id]);
         $warehouse = Warehouse::create(['warehouse_name' => 'Minta raktár', 'location' => 'Test']);
+        $user->addWarehouseMembership($warehouse->getKey(), ['supervisor']);
         Stock::create(['product_id' => $product->product_id, 'warehouse_id' => $warehouse->warehouse_id, 'quantity' => 5]);
         $service = app(InventoryService::class);
         $source = $service->recordMovement(['user_id' => $user->id, 'product_id' => $product->product_id, 'warehouse_id' => $warehouse->warehouse_id, 'type' => 'out', 'quantity' => 5]);
@@ -92,7 +93,7 @@ class ReturnQualityConfirmationTest extends TestCase
         $this->postJson(route('movements.quality.store', $return->returnOf), $data + ['confirmation' => $token])
             ->assertUnprocessable()->assertJsonValidationErrors('confirmation');
         $this->actingAs(User::factory()->create(['role' => 'manager']));
-        $this->postJson($url, $data + ['confirmation' => $token])->assertUnprocessable()->assertJsonValidationErrors('confirmation');
+        $this->postJson($url, $data + ['confirmation' => $token])->assertForbidden();
         $this->assertDatabaseCount('return_quality_actions', 0);
     }
 

@@ -1,5 +1,10 @@
 # Felhasználói hozzáférés és átmozgatási jogosultságok
 
+> 2026. december 10-i záróellenőrzés: [9/D.4.9 – integrációs audit](9-d-4-zaroellenorzes.md). A korábbi fázisok mátrixai és futási eredményei történeti bizonyítékok; az aktuális hatókört és korlátokat a zárójelentés rögzíti.
+
+> Aktuális kiegészítés (2026. december 6.): [9/D.4.8/C – raktárvezetői és katalógus-jogosultságok](jogosultsagi-rendszer-vezeto-es-katalogus.md). A korábbi szakaszok tesztszámai történeti adatok.
+
+
 A teljes HTTP-jogosultsági ellenőrzést, a személyesadat-leltárt és a megőrzési döntéseket az [adatvédelmi audit](adatvedelmi-audit.md) részletezi.
 
 A nyilvános regisztráció megszűnt. A **Felhasználók** oldalt aktív adminisztrátor éri el a saját jelszava beállítása után. Az összesítők a teljes rendszer aktív, inaktív és összes fiókját, valamint az aktív, raktári tagság nélküli nem adminisztrátori fiókokat számolják. A mutatók a megfelelő listát nyitják meg. A név és e-mail alapján használható keresés globális szerepkörrel, állapottal és raktári tagsággal kombinálható. A rendezés a teljes szűrt listára vonatkozik.
@@ -22,8 +27,8 @@ Az e-mail-cím módosításához a mentést végző felhasználó jelenlegi jels
 
 | Globális szerepkör | Közös jogosultságok |
 | --- | --- |
-| Raktáros (`worker`) | Közös termék- és partnertörzs, készletlista, vezérlőpult, készletmozgások és a közös leltár- és mozgási PDF-ek. A raktári munkafolyamatokat az alábbi helyi szabályok szűrik. |
-| Raktárvezető (`manager`) | A raktáros közös jogosultságain felül kategória- és raktártörzs, raktári statisztika és leltár PDF, minimumkészlet, alaprajz és tárolórendszer konfigurálása. A helyi munkafolyamatokhoz ugyanolyan tagság kell, mint a raktárosnak. |
+| Raktáros (`worker`) | Ármentes termék-/csomagoláskatalógus és minimális partnernév-/típusadatok. Készlet-, mozgás-, alaprajz- és meglévő PDF-adatok csak érvényes tagsági raktárakban, pénzügyi mezők nélkül. Részletes termék-/kategóriaelemzés kizárólag helyi supervise raktárakban; ABC és partnerforgalmi elemzés tiltott. Tagság nélkül nincs általános raktári olvasás vagy hamis nulla készlet. Globális törzsadatot és fizikai konfigurációt helyi supervisorként sem írhat. A könyvelést és munkafolyamatokat a helyi képességek szűrik. |
+| Raktárvezető (`manager`) | Értékadatok és közös kontaktcímtár olvasása; részletes készlet-/mozgás-/partnerforgalom a tagsági raktárakban. Külön hálózati készlet-/érték-/forgalmi-/kapacitás-/ABC-összesítés, idegen raktári lefúrás nélkül. Közös termék-, csomagolás-, partner-, kategória- és járműtörzs írása; raktár létrehozása automatikus tagság nélkül. Raktáradat, helyi minimum, alaprajz és tárolórendszer konfigurálása csak helyi supervise képességgel. A könyvelési és operatív műveletekhez megfelelő helyi tagság kell. A helyi raktárstatisztika és leltár PDF saját tagsági raktárra korlátozott; a külön hálózati statisztika nem nyit idegen raktári részleteket. |
 | Adminisztrátor (`admin`) | Felhasználókezelés és hozzáférés minden raktárhoz. A raktári tagság nem szűkíti a globális hozzáférését. Új helyi szerepkör adminisztrátori fiókhoz ezért nem adható. |
 
 A meglévő helyi tagságok előléptetéskor megőrizhetők. Lefokozáskor ezek a megtartott tagságok határozzák meg a helyi jogosultságot. A szerepkörváltás önmagában nem töröl vagy hoz létre tagságot.
@@ -32,7 +37,7 @@ Ugyanabban a raktárban a szerepkörök jogosultságai összeadódnak. A **Kitá
 
 A felhasználómentés `memberships` listájában raktáranként egy `warehouse_id` és egy legalább egy szerepkörkódot tartalmazó `roles` lista adható meg. A teljes lista kifejezett beküldésekor a kihagyott tagságok megszűnnek. Az önálló név- vagy e-mail-módosítás a `memberships` mező elhagyásával megtartja az aktuális tagságokat. A böngészős űrlap a beküldés végén külön mezőt küld, így a kéréshatár miatt csonkolt űrlap nem távolíthat el jogosultságot.
 
-A közös készlet- és mozgási listák, az alaprajz és a kapacitásadatok olvasása a meglévő globális szabályok szerint elérhető. A manuális bevételezés felvétele, a visszáru rögzítése és a minősítés szintén közös jogosultsági kör. Az ezek után induló raktári feladatokhoz külön helyi jogosultság kell. Az alábbi lista a célhoz kötött műveleteket mutatja. A döntésnél mindig az adott művelethez tartozó forrás- vagy célraktár számít.
+A készlet- és mozgáslisták, az általános alaprajz és a kapacitásadatok olvasása adminisztrátori vagy érvényes helyi tagsági körre szűrt. Manuális bevételezéshez és vevői visszáruhoz receive, beszállítói visszáruhoz pick, minősítéshez és selejtezéshez supervise képesség kell az érintett raktárban. A közös katalógus ettől eltérő olvasási kör: a worker terméket/csomagolást és minimális partneradatot lát, árat és teljes kontaktcímtárat nem. A manager hálózati összesítése nem jogosít idegen raktári részletek olvasására. A részletes aktuális szabályokat az [olvasási jogosultságok](jogosultsagi-rendszer-olvasasi-jogok.md) tartalmazzák.
 
 | Művelet | Helyi szerepkör |
 | --- | --- |
@@ -41,7 +46,7 @@ A közös készlet- és mozgási listák, az alaprajz és a kapacitásadatok olv
 | Jóváhagyás, elutasítás, készletfoglalás és -feloldás, kitárolási feladat kiadása | Forrásoldali felügyelő (`supervisor`). |
 | Kitárolási feladat futtatása, manuális készletkiadás (OUT) | Forrásoldali kitároló (`dispatch_operator`) vagy felügyelő. |
 | Új fuvar tervezése és feladása | Forrásoldali felügyelő. A kitároló a forrásoldali fuvaradatokhoz olvasási jogot kaphat. |
-| Járműlista és járműtörzs | A forrásoldali kitároló vagy felügyelő olvashatja az aktív járművek listáját és a saját forrásraktári fuvarok kapcsolatait. A járműtörzset csak adminisztrátor szerkesztheti. |
+| Járműlista és járműtörzs | Adminisztrátor és manager tagság nélkül olvashatja és kezelheti a teljes flottát. Worker forrásoldali kitárolóként vagy felügyelőként csak aktív járműveket olvashat. A kapcsolódó fuvarok külön erőforrás-policy szerint szűrtek; a flottajog nem biztosít fuvartervezési vagy feladási jogot. |
 | Fuvar átvétele és az átvett áru betárolása, illetve manuális bevétel betárolása | Céloldali átvevő (`receiving_operator`) vagy felügyelő. |
 | Belső áthelyezés és közvetlen tárhelyre helyezés vagy levétel | Az érintett raktár kitárolója, átvevője vagy felügyelője. |
 | Rekeszterhelés ellenőrzése | Az érintett üzemi raktári szerepkör megtekinthet. Az ellenőrzést a helyi felügyelő vagy az adminisztrátor könyvelheti. |
@@ -90,3 +95,48 @@ A 9/A.4 migrációs próba az eredeti négy szerepkör mindegyikénél ellenőrz
 Új telepítésen az első adminisztrátort a szerveren az `inventory:create-admin` paranccsal hozd létre. A parancs akkor is használható, ha csak függő jelszóbeállítású vagy inaktív adminisztrátori fiókok maradtak. A bemutató-seeder helyi és tesztkörnyezethez tartozik.
 
 A fióklétrehozásnál az e-mail-cím egyedi. Megszakadt kapcsolat után ugyanazzal a címmel végzett ismételt beküldés esetén keresd meg a már létrejött fiókot a listán. Levelezési hiba után az adatlapon kérhetsz új küldést. A sikeres újraküldés lecseréli a korábbi tokent. Az újraküldésre a jelszó-visszaállítási várakozási idő vonatkozik.
+
+
+## Készletelemzés és utánpótlás – 9/D.1
+
+A Készlet modul új statisztikai és hiánykezelési aloldalainak hatóköre, a helyi/globális minimumok, a meglévő utánpótlási szabályok újrafelhasználása és a külön raktári hozzáférési határok a [készletstatisztikai dokumentációban](keszletstatisztika-es-utanpotlas.md) szerepelnek. A korábbi közös készletlista és üzleti szolgáltatások jogosultsági jelentése megmarad.
+
+## Hozzáférési áttekintés – 9/D.4
+
+A Felhasználólista mellett adminisztrátori Hozzáférések nézet érhető el. A tárolt tagság, aktív fiók és használható helyi képesség külön mutató, a globális adminisztrátor nem helyi létszám. A [részletes megvalósítás és ellenőrzés](hozzaferesi-attekintes.md) rögzíti a számlálókat, figyelmeztetéseket, raktári lefúrást és adatminimalizálást. A 9/A írási, auditálási, megőrzési és utolsó-admin szabályai változatlanok.
+# Felhasználói modul bővítése – 9/D.4.3–9/D.4.4
+
+A három felső nézet és a kizárólag olvasási célú szerepkör-mátrix leírását, a globális és helyi szerepkörök elhatárolását, a számlálókat és a megfelelőségi teszteket a [szerepkör-dokumentáció](szerepkorok-es-jogosultsagi-matrix.md) tartalmazza. A meglévő jelszó-, audit-, visszavonási és utolsó-admin védelem változatlan.
+
+## 9/D.4.5 – A három felhasználói nézet használata
+
+- **Felhasználólista:** fiókok kezelése a meglévő összesítőkkel, kereséssel, szűrőkkel, rendezéssel, nézet- és mezőválasztással. Egy használható munkatárs egyetlen raktára közvetlenül látható, több raktár kompakt összesítésből nyitható. Inaktív vagy saját jelszóbeállításra váró fióknál a megőrzött tagság tárolt adatként jelenik meg, nem használható hozzáférésként. Az adminisztrátori globális hozzáférés és a tagság nélküli munkatárs állapota külön jelölést kap. A tárolt nevek, köztük zárójeles névrészek, nem változnak.
+- **Hozzáférések:** a raktárakhoz tartozó munkatársak és műveleti képességek gyakorlati áttekintése. A részletekből az adatlap és a meglévő hozzárendelésszerkesztő is elérhető; üres raktárhoz meglévő munkatárs is hozzáadható. A megnyitás és előkészítés nem ad jogot: csak a meglévő ellenőrzőablakon jóváhagyott mentés ír tagságot és auditot. A régi diagramok az oldal végén, nyitható statisztikai részben maradtak.
+- **Szerepkörök:** globális/helyi katalógus; a szerepkör kiválasztása megmutatja a hozzá tartozó megengedett, feltételes és nem megengedett feladatokat. A teljes összehasonlítás külön nyitható meg. Ez olvasási súgó, nem dinamikus szerepkörszerkesztő.
+
+A részletes megjelenítési, preferencia-, adatvédelmi és tesztleírás a [hozzáférési áttekintés](hozzaferesi-attekintes.md#9d45--raktárközpontú-használati-nézet) és a [szerepkör-katalógus](szerepkorok-es-jogosultsagi-matrix.md#9d45--szerepkör-katalógus-és-opcionális-összehasonlítás) dokumentációjában található. A tényleges jogosultsági, audit-, munkamenet-visszavonási, jelszó- és utolsó-admin szabályok változatlanok. A helyi üzleti adatbázist a fejlesztés és a tesztek nem módosítják.
+
+## 9/D.4.6 – Végső használhatósági finomítások
+
+A fiók hárompontos menüjében az **Inaktiválás** külön elválasztó alatt, piros felirattal és saját fókuszjelzéssel jelenik meg. Az újraaktiválás normál művelet marad. A megerősítő párbeszédablak, a saját fiók és az utolsó használható adminisztrátor védelme változatlan.
+
+Ha a Hozzáférések oldalon a korábbi részletes mezők láthatók, az **Egyéni mezőbeállítások** jelzés melletti gombbal kérhető vissza a kompakt alapnézet. A rendszer önállóan nem törli a választást, és a bekapcsolt nullás mezőket sem rejti el.
+
+A Szerepkörök oldal felső részéről nyitható a teljes összehasonlítás. A kiválasztott globális szerepkör fejlécénél találhatók a kapcsolódó felhasználók hivatkozásai, alatta a fő feladatok és korlátozások rövid összefoglalója. A funkciórészletek szerepkör- vagy hatókörváltáskor összecsukódnak. Az ikonok jelentését közös jelmagyarázat és képernyőolvasóval is elérhető megnevezés adja; a helyi szerepkörből hiányzó képességet másik hozzárendelt szerepkör biztosíthatja.
+
+A részletes változás- és tesztbeszámoló a [szerepkör-dokumentációban](szerepkorok-es-jogosultsagi-matrix.md#9d46--végső-megjelenítési-finomítások) található. Új jogosultság, fiókmentési szabály, statisztika vagy PDF nem készült.
+
+## 9/D.4.8/A – Írási határok és friss jogosultság
+
+A közös termék/csomagolás/partner írása admin/manager feladat. A raktári konfigurációhoz és helyi minimumhoz admin vagy manager+helyi supervise kell. Manuális bevételezés és vevői visszáru receive, beszállítói visszáru pick, minősítés/selejtezés supervise képességgel végezhető az érintett raktárban. A worker supervisor operatív jogai megmaradnak, konfigurációs vagy globális törzsadatírási jogot nem kap. Az írás és a replay friss tranzakciós actor-/tagságellenőrzéssel védett.
+
+A RoleReference jelenleg 52 funkciót ír le; a korábbi 48 soros tesztszámok történeti adatok. A későbbi olvasási projekciók, vezetői járműtörzs, helyi névsor és közös szerepkör-súgó nem készült el ebben a fázisban. A részletes megvalósítás, a tesztelvárás-változások és a 92 auditpont státusza az [írási jogosultságok dokumentációjában](jogosultsagi-rendszer-irasi-jogok.md) olvasható. A teljes jogosultsági rendszer és a fejlesztési ág még nem tekinthető lezártnak.
+
+
+## 9/D.4.8/C – Aktuális jogosultsági kiegészítés
+
+A közös járműtörzset admin és manager tagság nélkül is kezelheti; ez nem biztosít helyi fuvarjogot. A helyi névsor csak admin vagy manager + helyi supervise számára olvasható, felhasználószerkesztés nélkül.
+
+A profilmenü **Szerepkörök és jogosultságok** pontja minden használható fióknak közös súgót és saját hozzáférési összefoglalót ad, más fiókok számlálói és adatai nélkül. Worker a kategóriakatalógust tagság nélkül is olvashatja, de nem írhatja; helyi raktári részleteket csak saját tagsági raktárból kap.
+
+Részletes szabályok és futási bizonyíték: [C jelentés](jogosultsagi-rendszer-vezeto-es-katalogus.md).

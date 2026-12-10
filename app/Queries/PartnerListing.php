@@ -18,6 +18,8 @@ class PartnerListing
 
     public function __construct(Request $request)
     {
+        $restricted = \App\Support\BusinessReadAccess::current() && !\App\Support\BusinessReadAccess::current()->contacts();
+        abort_if($restricted && ($request->filled('contact') || in_array($request->input('sort_by'), ['email','phone'], true) || in_array($request->input('then_by'), ['email','phone'], true)), 403, 'A kapcsolattartói címtárhoz vezetői jogosultság szükséges.');
         $data = $request->validate([
             'search' => 'nullable|string|max:200',
             'partner_id' => 'nullable|integer|exists:partners,id',
@@ -39,6 +41,7 @@ class PartnerListing
     public function baseQuery()
     {
         $query = Partner::query();
+        if (\App\Support\BusinessReadAccess::current() && !\App\Support\BusinessReadAccess::current()->contacts()) $query->select('id','name','type','archived_at','created_at','updated_at');
         if ($this->filters['status'] === 'active') $query->whereNull('archived_at');
         if ($this->filters['status'] === 'archived') $query->whereNotNull('archived_at');
         return $query;
@@ -61,7 +64,7 @@ class PartnerListing
         foreach (preg_split('/\s+/u', $f['search'], -1, PREG_SPLIT_NO_EMPTY) as $word) {
             $query->where(function ($q) use ($word) {
                 ListingText::contains($q, 'name', $word);
-                foreach (['email', 'phone', 'contact_name', 'city'] as $column) ListingText::contains($q, $column, $word, 'or');
+                foreach ((\App\Support\BusinessReadAccess::current()?->contacts() ?? true) ? ['email', 'phone', 'contact_name', 'city'] : [] as $column) ListingText::contains($q, $column, $word, 'or');
             });
         }
         if ($suggestions) return $query->orderBy('name')->orderBy('id');

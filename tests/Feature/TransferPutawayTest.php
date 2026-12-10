@@ -51,9 +51,11 @@ class TransferPutawayTest extends TestCase
     public function test_recommendations_use_transfer_permissions_and_validate_identifiers_and_cargo(): void
     {
         $this->getJson($this->recommendationUrl())->assertUnauthorized();
-        $this->actingAs($this->worker->forceFill(['role' => 'viewer']))
+        $this->worker->role = 'viewer';
+        $this->actingAs($this->worker)
             ->getJson($this->recommendationUrl())->assertForbidden();
-        $this->actingAs($this->worker->forceFill(['role' => 'worker']))
+        $this->worker->forceFill(['role' => 'worker'])->save();
+        $this->actingAs($this->worker)
             ->getJson($this->recommendationUrl(['to_warehouse_id' => $this->destination->getKey() + 10, 'product_id' => []]))
             ->assertUnprocessable()->assertJsonValidationErrors(['to_warehouse_id', 'product_id']);
         $this->getJson($this->recommendationUrl(['quantity' => 0, 'cargo_weight_kg' => 0]))

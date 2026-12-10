@@ -12,12 +12,16 @@ class CategoryListing
     public const SORTS = ['category_name' => 'Kategória neve', 'default_item_min_stock' => 'Termékenkénti minimum',
         'aggregate_min_stock' => 'Kategóriaág minimuma', 'products_count' => 'Közvetlen termékek', 'children_count' => 'Alkategóriák'];
     public array $filters;
+    public static function sorts(): array
+    {
+        return \App\Support\BusinessReadAccess::current()?->values() === false ? array_diff_key(self::SORTS, array_flip(['default_item_min_stock', 'aggregate_min_stock'])) : self::SORTS;
+    }
 
     public function __construct(Request $request)
     {
         $data = $request->validate([
             'search' => 'nullable|string|max:200', 'category_id' => 'nullable|integer|exists:categories,category_id',
-            'type' => 'nullable|in:root,child', ...ListingSort::rules(self::SORTS), 'per_page' => ['nullable', 'integer', Rule::in([15,25,50,100])], 'page' => 'nullable|integer|min:1',
+            'type' => 'nullable|in:root,child', ...ListingSort::rules(self::sorts()), 'per_page' => ['nullable', 'integer', Rule::in([15,25,50,100])], 'page' => 'nullable|integer|min:1',
         ]);
         $this->filters = ListingSort::normalize(['search' => trim($data['search'] ?? ''), 'category_id' => $data['category_id'] ?? '', 'type' => $data['type'] ?? '',
             'sort_by' => $data['sort_by'] ?? 'category_name', 'sort_dir' => $data['sort_dir'] ?? 'asc',
@@ -27,7 +31,9 @@ class CategoryListing
     public function query(bool $suggestions = false)
     {
         $f = $this->filters;
-        $query = Category::with('parent');
+        $query = Category::query();
+        if (\App\Support\BusinessReadAccess::current()?->values() === false) $query->select('categories.category_id','categories.category_name','categories.parent_id')->with('parent:category_id,category_name,parent_id');
+        else $query->with('parent');
         if (!$suggestions) $query->withCount(['products', 'children']);
         if ($f['category_id'] !== '') $query->where('category_id', $f['category_id']);
         if ($f['type'] === 'root') $query->whereNull('parent_id');

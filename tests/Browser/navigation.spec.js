@@ -1,3 +1,4 @@
+import {openModuleLink} from './module-navigation-helpers';
 import { test, expect } from '@playwright/test';
 
 async function login(page, email = 'warehouse-admin@example.test') {
@@ -35,13 +36,15 @@ test('warehouse tasks have their own active navigation and accessible tabs at ea
         if (mobile) await page.keyboard.press('Escape');
         for (const [label, path] of [['Kitárolás', 'kitarolas'], ['Átvétel', 'atvetel'], ['Betárolás', 'betarolas']]) {
             const tab = tabs.getByRole('link', { name: label, exact: true });
-            await tab.click();
+            await (await openModuleLink(tabs,label)).click();
             await expect(page).toHaveURL(work + '/' + path);
+            await openModuleLink(tabs,label);
             await expect(tab).toHaveAttribute('aria-current', 'page');
             await expect(tab.locator('[data-task-count]')).toHaveText(/^\d+$/);
             const icon = tab.locator('svg[aria-hidden="true"]');
             if (width >= 1024) await expect(icon).toBeVisible();
             else await expect(icon).toBeHidden();
+            await page.keyboard.press('Escape');
             await expect(transfers).toHaveCount(0);
             await expect(page.locator('main [data-warehouse-task-tabs]')).toHaveCount(0);
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -53,7 +56,8 @@ test('warehouse tasks have their own active navigation and accessible tabs at ea
     await page.goto('/shipments');
     const transferTabs = page.locator('[data-app-topbar]').getByRole('navigation', { name: 'Átmozgatások modul' });
     await expect(transfers).toHaveCount(1);
-    await expect(transferTabs.getByRole('link')).toHaveCount(3);
+    await expect(transferTabs.locator('a[href]')).toHaveCount(3);
+    await openModuleLink(transferTabs,'Fuvarok és szállítmányok');
     await expect(transferTabs.getByRole('link', { name: 'Fuvarok és szállítmányok' })).toHaveAttribute('aria-current', 'page');
     await expect(tabs).toHaveCount(0);
 
@@ -112,7 +116,8 @@ test('mobile drawer traps focus, restores it on Escape, closes on backdrop and n
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Menü bezárása', exact: true })).toBeFocused();
     await expect(dialog.getByRole('link', { name: 'Felhasználók', exact: true })).toHaveCount(0);
-    await expect(dialog.getByRole('link')).toHaveCount(7); // Six destinations and the brand link.
+    await expect(dialog.getByRole('link')).toHaveCount(9); // Eight authorized destinations, including the read-only category catalog, and the brand link.
+    await expect(dialog.getByRole('link', { name: 'Kategóriák', exact: true })).toHaveAttribute('href', /\/categories$/);
     for (let index = 0; index < 12; index++) {
         await page.keyboard.press('Tab');
         expect(await dialog.evaluate(element => element.contains(document.activeElement))).toBe(true);
@@ -206,8 +211,17 @@ test('related pages highlight their section, show one page heading and retain co
     ]) {
         await page.goto(path);
         await expect(page.getByRole('navigation', { name: 'Főmenü', exact: true }).locator('[aria-current="page"]')).toHaveText(section);
-        const modulePages = path.startsWith('/warehouses/') || path === '/quality-returns' || path === '/shipments/create';
+        const modulePages = path.startsWith('/warehouses/') || path.startsWith('/products/') || path === '/quality-returns' || path === '/shipments/create';
         await expect(page.locator('[data-app-topbar] nav')).toHaveCount(modulePages ? 1 : 0);
+        if (path.startsWith('/products/')) {
+            const productTabs = page.getByRole('navigation', { name: 'Termékmodul nézetei', exact: true });
+            await expect(productTabs).toBeVisible();
+            await expect(productTabs.getByRole('link')).toHaveCount(3);
+            for (const name of ['Terméklista', 'Statisztika', 'ABC-elemzés']) {
+                await expect(productTabs.getByRole('link', { name, exact: true })).toBeVisible();
+            }
+            await expect(productTabs.getByRole('link', { name: 'Terméklista', exact: true })).toHaveAttribute('aria-current', 'page');
+        }
         await expect(page.locator('main h1')).toHaveCount(1); await expect(page).toHaveTitle(new RegExp(label));
         if (back) {
             const href = await page.locator('main').getByRole('link', { name: back, exact: true }).first().getAttribute('href');
@@ -289,7 +303,7 @@ test('storage restrictions do not break navigation and the skip link reaches the
 
 test('menu toggles and restored pages retain unsaved form data and rapid reopen keeps the background locked', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 740 });
-    await login(page, 'browser@example.test');
+    await login(page, 'business-manager@example.test');
     await page.goto('/products/create?draft=manual');
     const input = page.locator('[name="product_name"]');
     await input.fill('El nem mentett termék');

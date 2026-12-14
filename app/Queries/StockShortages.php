@@ -15,6 +15,16 @@ class StockShortages
     public const STATES = ['low'=>'Minimum alatt','out'=>'Kifogyott fizikai készlet','unavailable'=>'Van áru, nem kitárolható','unknown'=>'Nem állapítható meg','replenish'=>'További utánpótlásra szorul','all'=>'Minden készletállapot'];
     public array $filters;
 
+    /** Same human-readable state in the screen and PDF; no additional stock arithmetic. */
+    public static function stateLabel(object $row): string
+    {
+        if ($row->available===null) return 'Nem állapítható meg';
+        if ($row->minimum!==null && $row->available<$row->minimum) return $row->physical==0 ? 'Kifogyott · minimum alatt' : 'Minimum alatt';
+        if ($row->physical==0) return 'Kifogyott fizikai készlet';
+        if ($row->available==0) return 'Van áru, nem kitárolható';
+        return $row->minimum===null ? 'Nincs minimum' : 'Minimumot eléri';
+    }
+
     public function __construct(public StockAnalysisScope $scope)
     {
         $data=$scope->request->validate(['mode'=>'nullable|in:local,global','status'=>['nullable',Rule::in(array_keys(self::STATES))],

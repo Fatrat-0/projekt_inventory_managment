@@ -93,8 +93,8 @@ class UserModulePresentationTest extends TestCase
         $this->fixture();$r=$this->get('/users/roles?scope=local&selected=receiving_operator&compare=1')->assertOk();
         $this->assertSame(['scope'=>'local','selected'=>'receiving_operator','compare'=>true],$r->viewData('catalog'));
         $dom=new \DOMDocument();@$dom->loadHTML('<?xml encoding="UTF-8">'.$r->getContent());$xpath=new \DOMXPath($dom);
-        $this->assertSame(61,$xpath->query('//*[@data-role-rule]')->length);
-        $this->assertSame(183,$xpath->query('//*[@data-role-detail-rule]')->length);
+        $this->assertSame(67,$xpath->query('//*[@data-role-rule]')->length);
+        $this->assertSame(201,$xpath->query('//*[@data-role-detail-rule]')->length);
         $this->assertSame(20,$xpath->query('//*[@data-local-role-capability]')->length);
         $content=$xpath->query('//*[@data-role-overview]')->item(0)->textContent;
         foreach(['Szabály forrása','WarehouseMembership','RoleReference','Policy::','Controller::','routes/web.php'] as $text)$this->assertStringNotContainsString($text,$content);

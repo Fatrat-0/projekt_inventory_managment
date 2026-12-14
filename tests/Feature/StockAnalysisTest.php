@@ -138,7 +138,9 @@ class StockAnalysisTest extends TestCase
             $this->get(route('stock.statistics',['warehouse_id'=>$f['hidden']->getKey()]))->assertNotFound();
             $this->get(route('stock.statistics',['product_id'=>$secret->getKey()]))->assertForbidden();
             $this->get(route('stock.shortages',['mode'=>'global']))->assertStatus($role==='manager'?200:403);
-            $this->get(route('stock.replenishment',$f['stock']))->assertOk()->assertViewHas('donors',fn($d)=>$d->isEmpty())->assertDontSeeText('Forrásraktár');
+            $response=$this->get(route('stock.replenishment',$f['stock']))->assertOk()->assertViewHas('donors',fn($d)=>$d->isEmpty())->assertDontSeeText($f['hidden']->warehouse_name);
+            // A generic heading may contain the warehouse name as a substring; forbid an actual name value.
+            $this->assertDoesNotMatchRegularExpression('/>\s*'.preg_quote(e($f['source']->warehouse_name),'/').'\s*</u',$response->getContent());
             $user->warehouseMemberships()->delete();
             $this->get(route('stock.statistics'))->assertStatus($role==='manager'?200:403);
             $this->get(route('stock.shortages'))->assertStatus($role==='manager'?200:403);

@@ -47,7 +47,7 @@ test('saved legacy route retains reverse loading order and an authenticated load
     await trigger.click();
     const dialog = page.getByRole('dialog', { name: 'Rakodólista előnézete', exact: true });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Előnézet bezárása', exact: true })).toBeFocused();
+    await expect(dialog.locator('header').getByRole('button', { name: 'Beállítások elrejtése', exact: true })).toBeFocused();
     await expect(dialog.locator('iframe')).toHaveAttribute('src', /preview=1.*#zoom=page-width$/);
     const previewResponse = await page.request.get(await dialog.getByRole('link', { name: 'Előnézet külön lapon', exact: true }).getAttribute('href'));
     expect(previewResponse.ok()).toBe(true);
@@ -130,7 +130,7 @@ test('loading PDF preview fits mobile and its close button restores the details 
     await dialog.getByRole('button', { name: 'Fekvő (A4)', exact: true }).click();
     await dialog.getByLabel('Cikkszámok (SKU)', { exact: true }).uncheck();
     const expandedFrame = await dialog.locator('iframe').boundingBox();
-    await dialog.locator('aside').getByRole('button', { name: 'Beállítások elrejtése', exact: true }).click();
+    await dialog.locator('header').getByRole('button', { name: 'Beállítások elrejtése', exact: true }).click();
     await expect(dialog.locator('aside')).not.toBeVisible();
     expect((await dialog.locator('iframe').boundingBox()).height).toBeGreaterThan(expandedFrame.height + 100);
     await expect(dialog.locator('iframe')).toHaveAttribute('src', /preview=1.*#zoom=page-width$/);
@@ -142,7 +142,6 @@ test('loading PDF preview fits mobile and its close button restores the details 
     expect((await dialog.locator('iframe').boundingBox()).height).toBeGreaterThan(844 * 0.8);
     await expect(dialog.getByRole('link', { name: 'Előnézet külön lapon', exact: true })).toHaveAttribute('target', '_blank');
     await expect(dialog.getByRole('link', { name: 'PDF letöltése', exact: true })).toBeVisible();
-    await page.screenshot({ path: 'tests/Browser/.runtime/loading-preview-mobile.png', fullPage: true });
     await dialog.getByRole('button', { name: 'Előnézet bezárása', exact: true }).click();
     await expect(dialog).not.toBeVisible();
     await expect(page.getByRole('button', { name: 'Rakodólista (PDF)', exact: true })).toBeFocused();
@@ -174,10 +173,11 @@ test('hiding PDF settings gives the frame the sidebar width and preserves option
     expect(Math.max(...header.centers) - Math.min(...header.centers)).toBeLessThanOrEqual(1);
     expect(toolbar.height).toBeCloseTo(header.control + header.chrome, 1);
     await expect(dialog.locator('footer')).toHaveCount(0);
-    await page.screenshot({ path: 'tests/Browser/.runtime/loading-preview-desktop.png', fullPage: true });
-    const collapse = dialog.locator('aside').getByRole('button', { name: 'Beállítások elrejtése', exact: true });
+    const collapse = dialog.locator('[data-pdf-settings-toggle]');
+    await expect(collapse).toHaveAttribute('aria-expanded','true');
     const reopen = dialog.locator('header').getByRole('button', { name: 'PDF testreszabása', exact: true });
-    await expect(reopen).toBeHidden();
+    await expect(collapse).toHaveAttribute('aria-label','Beállítások elrejtése');
+    await expect(dialog.locator('aside [data-pdf-settings-toggle]')).toHaveCount(0);
     await collapse.press('Enter');
     await expect(dialog.locator('aside')).not.toBeVisible();
     expect((await frame.boundingBox()).width).toBeGreaterThan(originalWidth + 250);

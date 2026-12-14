@@ -250,7 +250,9 @@ class ExportPdfTest extends TestCase
         $transfer->load(['product.category', 'fromWarehouse', 'toWarehouse']);
         $waybillHtml = view('pdf.transfer', compact('transfer'))->render();
 
-        $this->assertStringContainsString('RAKTÁRKÖZI SZÁLLÍTÓLEVÉL', $waybillHtml);
+        $this->assertStringContainsString('<title>Raktárközi átadás dokumentuma</title>', $waybillHtml);
+        $this->assertSame(1,substr_count($waybillHtml,'<h1>Raktárközi átadás dokumentuma</h1>'));
+        $this->assertStringNotContainsString('RAKTÁRKÖZI SZÁLLÍTÓLEVÉL', $waybillHtml);
         $this->assertStringContainsString('Központi Elosztó', $waybillHtml);
         $this->assertStringContainsString('Déli Telephely', $waybillHtml);
         $this->assertStringContainsString('Ütvefúró Pro', $waybillHtml);

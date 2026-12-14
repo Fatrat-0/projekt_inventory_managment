@@ -1,6 +1,6 @@
 <x-stock-layout :context="$filters['context']">
 <div class="app-page min-w-0 space-y-4 py-4" data-stock-statistics x-data @pageshow.window="if($event.persisted) window.location.reload()">
-    <x-page-toolbar title="Készletstatisztika" />
+    <x-page-toolbar title="Készletstatisztika"><x-report-pdf id="stock-statistics-pdf" type="stock-statistics" title="Készletstatisztika előnézete" label="Statisztika PDF" :url="route('reports.stock-statistics',\Illuminate\Support\Arr::except($filters,['context']))" :preferences="['distribution_metric'=>$filters['metric'],'distribution_group'=>$filters['group']]" :selects="['distribution_metric'=>['label'=>'Megoszlás mutatója','when'=>'show_distribution','values'=>\App\Queries\StockAnalytics::METRICS],'distribution_group'=>['label'=>'Csoportosítás','when'=>'show_distribution','values'=>['warehouse'=>'Raktárak','category'=>'Kategóriaágak']]]" /></x-page-toolbar>
     <x-operation-feedback />
     @include('components.read-scope-switch', ['scopeLabel'=>$scope->label(),'scopeMode'=>$scope->mode])
     <form id="stock-analysis-form" method="GET" action="{{ route('stock.statistics') }}" class="grid min-w-0 gap-3 rounded-lg border border-gray-200 bg-white p-3 sm:grid-cols-2 xl:grid-cols-3"

@@ -48,6 +48,11 @@ export default (initial) => {
             if ('distribution_group' in this.options) this.options.distribution_group = detail.group;
             this.updateOptions();
         },
+        flowChanged(keys) {
+            if (!('flow_external_in' in this.options)) return;
+            for (const key of Object.keys(this.options).filter(key => key.startsWith('flow_'))) this.options[key] = keys.includes(key.slice(5));
+            this.updateOptions();
+        },
         get downloadUrl() {
             const url = new URL(initial.url);
             url.searchParams.delete('preview');
@@ -77,7 +82,7 @@ export default (initial) => {
         resetOptions() { this.options = { ...initial.options }; this.updateOptions(); },
         toggleSettings() {
             this.settingsOpen = !this.settingsOpen;
-            this.$nextTick(() => (this.settingsOpen ? this.$refs.settingsCollapse : this.$refs.settingsExpand).focus({ preventScroll: true }));
+            this.$nextTick(() => this.$refs.settingsToggle.focus({ preventScroll: true }));
         },
         show() {
             if (this.open) return;

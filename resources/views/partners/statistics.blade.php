@@ -1,6 +1,6 @@
 <x-partner-layout :context="$filters['context']">
 <div class="app-page min-w-0 space-y-4 py-4" data-partner-statistics x-data @pageshow.window="if($event.persisted) window.location.reload()">
-    <x-page-toolbar title="Partnerstatisztika" /><x-operation-feedback />
+    <x-page-toolbar title="Partnerstatisztika"><x-report-pdf id="partner-statistics-pdf" :url="route('reports.partner-statistics',request()->except(['page','per_page','lookup','suggest']))" type="partner-statistics" title="Partnerstatisztika előnézete" label="Statisztika PDF" /></x-page-toolbar><x-operation-feedback />
     @include('partners.statistics-filters')
     <section class="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Partnerstatisztika mutatói">
         @foreach(['partners'=>'Nyilvántartott partnerek','active'=>'Forgalommal rendelkező partnerek',...\App\Queries\PartnerAnalytics::FLOWS] as $key=>$label)<div class="min-w-0 rounded-lg border border-gray-200 bg-white p-4"><p class="text-xs text-gray-600">{{ in_array($key,['partners','active'],true)?$label:'Partnerhez rendelt '.mb_strtolower($label) }} <x-context-help :concept="in_array($key,['partners','active'],true)?'partner_counts':'partner_flow'" /></p><p data-partner-summary="{{ $key }}" class="mt-2 break-words text-2xl font-semibold tabular-nums">{{ in_array($key,['partners','active'],true)?number_format($analytics['summary'][$key],0,',',' '):\App\Support\StockQuantity::format($analytics['summary'][$key]) }}</p></div>@endforeach

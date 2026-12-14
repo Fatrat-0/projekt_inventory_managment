@@ -12,6 +12,61 @@ use Illuminate\Support\Facades\Gate;
 /** Read-only reports; authorization and calculations are shared with the corresponding workspace. */
 class ReportPdfController extends Controller
 {
+    public function partnerStatistics(Request $request, PartnerAnalysisController $reader)
+    {
+        $data=InventoryReadSnapshot::run(function()use($request,$reader){
+            $options=ReportPdfOptions::fromRequest($request,'partner-statistics');
+            return $reader->analysisData($request,false,(bool)$options['show_flow'])+['options'=>$options,'exportedAt'=>now('Europe/Budapest')];
+        });
+        return PdfDocument::response($request,'pdf.partner-statistics',$data,'partnerstatisztika.pdf');
+    }
+    public function productStatistics(Request $request, ProductAnalysisController $reader) { return $this->productAnalysis($request,$reader,false); }
+    public function productAbc(Request $request, ProductAnalysisController $reader) { return $this->productAnalysis($request,$reader,true); }
+
+    private function productAnalysis(Request $request, ProductAnalysisController $reader, bool $abc)
+    {
+        $data=InventoryReadSnapshot::run(function()use($request,$reader,$abc){
+            $options=ReportPdfOptions::fromRequest($request,$abc?'product-abc':'product-statistics');
+            $data=$reader->analysisData($request,$abc,false,(bool)$options['show_flow']);
+            return $data+['options'=>$options,'exportedAt'=>now('Europe/Budapest')];
+        });
+        return PdfDocument::response($request,'pdf.product-analysis',$data,$abc?'abc-elemzes.pdf':'termekstatisztika.pdf');
+    }
+
+    public function stockStatistics(Request $request, StockAnalysisController $reader)
+    {
+        $data = InventoryReadSnapshot::run(function () use ($request, $reader) {
+            $data=$reader->statisticsData($request);
+            $options=ReportPdfOptions::fromRequest($request,'stock-statistics');
+            $rows=$options['show_details'] ? $data['scope']->rows()->join('products as report_products','report_products.product_id','=','stock_balances.product_id')
+                ->join('warehouses as report_warehouses','report_warehouses.warehouse_id','=','stock_balances.warehouse_id')
+                ->addSelect('report_products.product_name','report_products.sku','report_warehouses.warehouse_name')
+                ->orderBy('report_warehouses.warehouse_name')->orderBy('report_products.product_name')->orderBy('stock_balances.id')->get() : collect();
+            return $data+compact('options','rows')+['exportedAt'=>now('Europe/Budapest')];
+        });
+        return PdfDocument::response($request,'pdf.stock-statistics',$data,'keszletstatisztika.pdf');
+    }
+
+    public function stockShortages(Request $request)
+    {
+        $data=InventoryReadSnapshot::run(function () use ($request) {
+            $scope=new \App\Support\StockAnalysisScope($request,$request->user());
+            $listing=new \App\Queries\StockShortages($scope);
+            $options=ReportPdfOptions::fromRequest($request,'stock-shortages');
+            return ['scope'=>$scope,'filters'=>$listing->filters,'summary'=>$listing->summary(),
+                'rows'=>$options['show_details'] ? $listing->query()->get() : collect(),'options'=>$options,'exportedAt'=>now('Europe/Budapest')];
+        });
+        return PdfDocument::response($request,'pdf.stock-shortages',$data,'keszlethianyok.pdf');
+    }
+
+    public function replenishment(Request $request, \App\Models\Stock $stock, StockAnalysisController $reader)
+    {
+        $data=InventoryReadSnapshot::run(function () use ($request,$stock,$reader) {
+            return $reader->replenishmentData($request,$stock)+['options'=>ReportPdfOptions::fromRequest($request,'replenishment'),'exportedAt'=>now('Europe/Budapest')];
+        });
+        return PdfDocument::response($request,'pdf.replenishment',$data,'utanpotlasi-javaslatok.pdf');
+    }
+
     public function intents(Request $request, TransferIntentPageController $reader, \App\Policies\TransferIntentPolicy $policy)
     {
         $options = ReportPdfOptions::fromRequest($request, 'intents');

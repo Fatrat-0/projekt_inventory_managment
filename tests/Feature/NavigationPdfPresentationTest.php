@@ -49,7 +49,7 @@ class NavigationPdfPresentationTest extends TestCase
     {
         $f=$this->fixture('worker');$r=$this->get(route('warehouses.show',$f['warehouse']))->assertOk();
         $r->assertDontSee('Leltárív (PDF)')->assertDontSee('Munkatársak</span>',false)->assertDontSee('Raktár szerkesztése');
-        $this->assertCount(61,collect(RoleReference::groups())->flatMap(fn($g)=>$g['rows']));
+        $this->assertCount(67,collect(RoleReference::groups())->flatMap(fn($g)=>$g['rows']));
     }
 
     public function test_no_javascript_fallback_contains_the_same_authorized_module_destinations(): void

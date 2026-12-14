@@ -181,3 +181,8 @@ A partnerforgalom ugyanazt a paraméterezhető időtengelyes nézetet és intera
 ## Aktuális adathatókör – 9/D.4.8/B
 
 A korábbi fejlesztési beszámolók szerepkör- és tesztadatai a készítéskori állapotot mutatják. A jelenlegi olvasási szabályok elsődleges leírása az [olvasási jogosultságok](jogosultsagi-rendszer-olvasasi-jogok.md). Worker számára nincs ár, érték vagy ABC. A közös operatív listák helyi tagságra, a részletes termék-/kategóriaelemzések worker esetén helyi supervise raktárakra szűrtek. A manager külön hálózati összesítést választhat, idegen raktári lefúrás nélkül. Partnerforgalom csak admin vagy helyi tagsággal rendelkező manager számára érhető el. A meglévő PDF ugyanazt a rekord- és mezőhatókört követi, mint a képernyő. A mennyiségi és könyvelési igazságforrások nem változtak.
+
+
+## 9/D.5.2 – Termékstatisztikai és ABC PDF-export
+
+A Statisztika és az önálló ABC-oldal fejlécéből közös, testreszabható riport nyitható. A `reports.product-statistics` ugyanazt a supervise/vezetői elemzési határt, a `reports.product-abc` a meglévő vezetői értékjogot követi. Hálózati módban csak termékösszegek; workernek nincs ár, érték, értékrangsor vagy ABC. A termékleltárív változatlan. Közös adatolvasó: `ProductAnalysisController::analysisData()`, változatlan `ProductAnalytics`/`AbcClassification` számításokkal és `InventoryReadSnapshot` olvasással. A két új dokumentumművelet a leíró szerepkör-katalógusban is szerepel. [Tartalom, függőségek, jogosultság, mérés és tényleges teszteredmények](termekstatisztika-es-abc-pdf.md).

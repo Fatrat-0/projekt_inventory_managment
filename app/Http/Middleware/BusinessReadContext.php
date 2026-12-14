@@ -33,8 +33,8 @@ final class BusinessReadContext
 
     private function authorizeRead(Request $request, BusinessReadAccess $access): void
     {
-        if ($request->routeIs('products.abc', 'partners.statistics', 'partners.duplicates', 'partners.duplicates-edit')) abort_unless($access->values(), 403, 'Ehhez a vezetői nézethez nincs jogosultságod.');
-        if ($request->routeIs('products.statistics', 'categories.statistics', 'reports.category')) abort_unless($access->quantitativeAnalysis(), 403, 'Ehhez a mennyiségi elemzéshez helyi felügyelői jogosultság szükséges.');
+        if ($request->routeIs('products.abc', 'reports.product-abc', 'partners.statistics', 'reports.partner-statistics', 'partners.duplicates', 'partners.duplicates-edit')) abort_unless($access->values(), 403, 'Ehhez a vezetői nézethez nincs jogosultságod.');
+        if ($request->routeIs('products.statistics', 'reports.product-statistics', 'categories.statistics', 'reports.category')) abort_unless($access->quantitativeAnalysis(), 403, 'Ehhez a mennyiségi elemzéshez helyi felügyelői jogosultság szükséges.');
         if ($request->routeIs('stock.index', 'movements.index', 'quality-returns.index', 'reports.stock', 'reports.quality', 'export.inventory', 'export.movements', 'warehouses.index')) $access->requireLocal();
         if ($request->routeIs('warehouses.*') && $request->route('warehouse') && !$request->routeIs('warehouses.edit')) {
             $warehouse = $request->route('warehouse');

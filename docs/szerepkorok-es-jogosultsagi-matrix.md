@@ -1,5 +1,7 @@
 # Felhasználói UX és szerepkör-áttekintés – 9/D.4.3–9/D.4.6
 
+> 9/D.5.1: a három új PDF-művelet a katalógust 64 sorra bővíti. Az új exportok [jogosultsági határai](keszletstatisztika-es-utanpotlas-pdf.md) külön dokumentáltak; a korábbi fázisok elemszámai történeti eredmények.
+
 > 2026. december 10-i záróellenőrzés: [9/D.4.9 – integrációs audit](9-d-4-zaroellenorzes.md). A korábbi fázisok mátrixai és futási eredményei történeti bizonyítékok; az aktuális hatókört és korlátokat a zárójelentés rögzíti.
 
 > Aktuális kiegészítés (2026. december 6.): [9/D.4.8/C – raktárvezetői és katalógus-jogosultságok](jogosultsagi-rendszer-vezeto-es-katalogus.md). A korábbi szakaszok tesztszámai történeti adatok.
@@ -192,3 +194,13 @@ A RoleReference aktuálisan **61 műveletet** ír le: külön kategóriaolvasás
 A profilmenüből nyíló `/szerepkor-sugo` ugyanazokat a közös szerepkör-kártyákat és összehasonlítót használja, adminszámlálók, fióklistahivatkozások, technikai források és adminisztratív kontextus nélkül. A saját hozzáférés csak az aktuális fiók tényleges tagságait mutatja, adminnak nem gyárt helyi tagságot. A `/users/roles` továbbra is admin-only. A leíró referencia nem engedélyezési igazságforrás.
 
 Részletes szabályok és futási bizonyíték: [C jelentés](jogosultsagi-rendszer-vezeto-es-katalogus.md).
+
+
+## 9/D.5.2 – Termékstatisztikai és ABC PDF-export
+
+A Statisztika és az önálló ABC-oldal fejlécéből közös, testreszabható riport nyitható. A `reports.product-statistics` ugyanazt a supervise/vezetői elemzési határt, a `reports.product-abc` a meglévő vezetői értékjogot követi. Hálózati módban csak termékösszegek; workernek nincs ár, érték, értékrangsor vagy ABC. A termékleltárív változatlan. Közös adatolvasó: `ProductAnalysisController::analysisData()`, változatlan `ProductAnalytics`/`AbcClassification` számításokkal és `InventoryReadSnapshot` olvasással. A két új dokumentumművelet a leíró szerepkör-katalógusban is szerepel. [Tartalom, függőségek, jogosultság, mérés és tényleges teszteredmények](termekstatisztika-es-abc-pdf.md).
+
+
+## 9/D.5.3 – Partnerstatisztika PDF
+
+A Statisztika fejlécéből testreszabható partnerforgalmi PDF nyitható (`reports.partner-statistics`). Közös adatolvasó: PartnerAnalysisController::analysisData, változatlan PartnerAnalytics/MovementFlow szabályok és InventoryReadSnapshot. Kizárólag admin és helyi jogosult manager; workernek és hálózati partnerforgalomra nincs exportjog. Nincs kontaktcímtár vagy pénzügyi érték az exportban. [Tartalom, függőségek, jogosultság, mérés és tényleges teszteredmények](partnerstatisztika-pdf.md).

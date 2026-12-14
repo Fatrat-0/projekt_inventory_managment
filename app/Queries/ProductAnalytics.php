@@ -12,7 +12,7 @@ class ProductAnalytics
 {
     public const FLOW_LABELS=['external_in'=>'Külső bevételezés','external_out'=>'Külső kiadás','return_in'=>'Bejövő visszáru','return_out'=>'Kimenő visszáru','internal_in'=>'Belső átvétel','internal_out'=>'Belső feladás','scrap'=>'Selejtezés'];
 
-    public function data(StockAnalysisScope $scope, CarbonImmutable $from, CarbonImmutable $until): array
+    public function data(StockAnalysisScope $scope, CarbonImmutable $from, CarbonImmutable $until, bool $includeTimeline = true): array
     {
         $balancesQuery=InventoryMetrics::totals($scope->rows(),['product_id']);
         if($scope->values()) $balancesQuery->selectRaw(StockValue::sumSql('price','quantity').' AS stock_value');
@@ -59,6 +59,7 @@ class ProductAnalytics
         $days=$from->diffInDays($until); $grain=$days<=62?'day':($days<=366?'week':'month');
         $timeline=[];
         // Stream only the selected period, not a client-side dump. Budapest bucketing handles DST boundaries.
+        if($includeTimeline) {
         foreach((clone $period)->select('created_at','quantity')->selectRaw($flowSql.' AS flow')->orderBy('id')->cursor() as $row){
             $date=CarbonImmutable::parse($row->created_at,'UTC')->setTimezone('Europe/Budapest');
             $bucket=match($grain){'week'=>$date->startOfWeek(),'month'=>$date->startOfMonth(),default=>$date->startOfDay()};
@@ -69,6 +70,7 @@ class ProductAnalytics
         }
         foreach((clone $legacyReceipts)->select('updated_at','quantity')->orderBy('id')->cursor() as $row){
             $date=CarbonImmutable::parse($row->updated_at,'UTC')->setTimezone('Europe/Budapest'); $bucket=match($grain){'week'=>$date->startOfWeek(),'month'=>$date->startOfMonth(),default=>$date->startOfDay()}; $key=$bucket->toDateString(); $timeline[$key] ??=array_fill_keys(array_keys(self::FLOW_LABELS),0); $timeline[$key]['internal_in']+=(int)$row->quantity;
+        }
         }
         ksort($timeline);
         return ['items'=>$items,'timeline'=>$timeline,'grain'=>$grain,'globalMinimum'=>$global,'from'=>$from,'until'=>$until];

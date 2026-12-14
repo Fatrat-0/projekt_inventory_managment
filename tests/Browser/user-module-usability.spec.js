@@ -63,7 +63,7 @@ test('a katalógus kiválasztása, összehasonlítása és helyi szerepkörei me
     await expect(page.locator('[data-role-card="admin"]')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#role-comparison')).toBeHidden();
     await page.locator('[data-role-card="worker"]').click();await expect(page.locator('[data-global-role-details="worker"]')).toBeVisible();await expect(page.locator('[data-global-role-details="admin"]')).toBeHidden();
     await page.locator('[data-role-compare]').click();await expect(page.locator('#role-comparison')).toBeVisible();
-    await expect(page.locator('[data-role-rule]')).toHaveCount(61);
+    await expect(page.locator('[data-role-rule]')).toHaveCount(67);
     await page.locator('[data-role-compare]').click();await page.reload();await expect(page.locator('[data-role-card="worker"]')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#role-comparison')).toBeHidden();
     await page.getByRole('tab',{name:'Globális szerepkörök',exact:true}).focus();await page.keyboard.press('ArrowRight');
     await expect(page.getByRole('tab',{name:'Helyi szerepkörök',exact:true})).toBeFocused();

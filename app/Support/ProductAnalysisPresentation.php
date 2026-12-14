@@ -9,6 +9,12 @@ use Carbon\CarbonImmutable;
 /** Read-only chart geometry and labels; classification and inventory arithmetic stay in their owners. */
 final class ProductAnalysisPresentation
 {
+    /** Same positive-only Top N ordering on screen and paper; no reclassification. */
+    public static function rank(\Illuminate\Support\Collection $items,string $metric): \Illuminate\Support\Collection
+    {
+        return $items->filter(fn($item)=>$item[$metric]!==null && BigDecimal::of($item[$metric])->isPositive())
+            ->sort(fn($a,$b)=>BigDecimal::of($b[$metric])->compareTo($a[$metric]) ?: $a['id']<=>$b['id'])->take(10);
+    }
     public static function columns(bool $abc, string $basis): array
     {
         return $abc

@@ -16,7 +16,16 @@ class ProductAnalysisController extends Controller
     private function render(Request $request,bool $abc)
     {
         return InventoryReadSnapshot::run(function()use($request,$abc){
+            $data=$this->analysisData($request,$abc,true);
+            return $data instanceof \Illuminate\Http\JsonResponse ? $data : response()->view($abc?'products.abc':'products.statistics',$data)->header('Cache-Control','private, no-store');
+        });
+    }
+
+    /** Shared screen/report reader. Caller owns the consistent InventoryReadSnapshot. */
+    public function analysisData(Request $request,bool $abc,bool $allowLookup=false,bool $includeTimeline=true): array|\Illuminate\Http\JsonResponse
+    {
             $scope=new StockAnalysisScope($request,$request->user());
+            abort_unless($scope->read->quantitativeAnalysis(),403,'Ehhez a mennyiségi elemzéshez helyi felügyelői jogosultság szükséges.');
             $sorts=$abc?self::SORTS:self::STAT_SORTS;
             if(!$scope->values()) {
                 abort_if($abc || $request->filled('class') || $request->filled('a') || $request->filled('b'),403,'Az értékalapú ABC-elemzés vezetői jogosultságot igényel.');
@@ -34,20 +43,19 @@ class ProductAnalysisController extends Controller
             if(!$scope->values()) unset($filters['a'],$filters['b']);
             $columns=ProductAnalysisPresentation::columns($abc,$filters['basis']);
             $sorts['quantity']=$columns['quantity'];if($scope->values()) $sorts['value']=$columns['value']; else $columns=array_diff_key($columns,array_flip(['price','value','shares','class']));
-            $analytics=(new ProductAnalytics)->data($scope,$from,$to);
+            $analytics=(new ProductAnalytics)->data($scope,$from,$to,$includeTimeline);
             $items=array_map(function($item)use($filters,$scope){$item['quantity']=$filters['basis']==='stock'?$item['physical']:$item['external_out'];if($scope->values()) $item['value']=$filters['basis']==='stock'?$item['value']:$item['issue_value'];return $item;},$analytics['items']);
             $classification=$scope->values()?AbcClassification::classify($items,$filters['a'],$filters['b']):['items'=>$items];
             $all=collect($classification['items']); $detail=$all; if($filters['activity']==='none') $detail=$detail->where('movement_count',0);
             foreach(preg_split('/\s+/u',$filters['search'],-1,PREG_SPLIT_NO_EMPTY) as $word) $detail=$detail->filter(fn($i)=>str_contains(\App\Support\ListingText::normalized($i['name'].' '.$i['sku'].' '.$i['category']),\App\Support\ListingText::normalized($word)));
             if($filters['class']) $detail=$detail->where('class',$filters['class']);
             $detail=$detail->sort(function($x,$y)use($filters,$sorts,$defaultSort){foreach(ListingSort::levels($filters,$sorts,$defaultSort) as $level){$key=$level['field'];$cmp=($x[$key]===null)<=>($y[$key]===null);if($cmp)return $cmp;$cmp=in_array($key,['value','price'],true)?\Brick\Math\BigDecimal::of($x[$key] ?? 0)->compareTo($y[$key] ?? 0):($x[$key]<=>$y[$key]);if($cmp)return $level['direction']==='desc'?-$cmp:$cmp;}return $x['id']<=>$y['id'];})->values();
-            if(ListingSuggestions::requested($request))return ListingSuggestions::response($detail->take(9),fn($i)=>['value'=>$i['name'],'name'=>$i['name'],'detail'=>$i['sku']]);
+            if($allowLookup && ListingSuggestions::requested($request))return ListingSuggestions::response($detail->take(9),fn($i)=>['value'=>$i['name'],'name'=>$i['name'],'detail'=>$i['sku']]);
             $page=min(max(1,$request->integer('page',1)),max(1,(int)ceil($detail->count()/$filters['per_page'])));
             $rows=new LengthAwarePaginator($detail->forPage($page,$filters['per_page'])->values(),$detail->count(),$filters['per_page'],$page,['path'=>$request->url(),'query'=>$request->except('page')]);
             $abcChart=$scope->values()?ProductAnalysisPresentation::abc($classification,$filters['a'],$filters['b']):[];
-            $flowChart=ProductAnalysisPresentation::timeline($analytics);
+            $flowChart=$includeTimeline?ProductAnalysisPresentation::timeline($analytics):[];
             $selectedProduct=$scope->filters['product_id']===null?null:$scope->products(false)->find($scope->filters['product_id']);
-            return response()->view($abc?'products.abc':'products.statistics',compact('scope','filters','analytics','classification','all','rows','selectedProduct','abc','sorts','columns','abcChart','flowChart'))->header('Cache-Control','private, no-store');
-        });
+            return compact('scope','filters','analytics','classification','all','rows','selectedProduct','abc','sorts','columns','abcChart','flowChart')+['detailRows'=>$detail];
     }
 }

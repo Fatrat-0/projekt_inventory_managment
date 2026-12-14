@@ -19,7 +19,7 @@ class PartnerAnalytics
             ->when($filters['partner_id']??null,fn($q,$id)=>$q->whereKey($id));
     }
 
-    public function data(StockAnalysisScope $scope, array $filters, CarbonImmutable $from, CarbonImmutable $until): array
+    public function data(StockAnalysisScope $scope, array $filters, CarbonImmutable $from, CarbonImmutable $until, bool $includeTimeline=true): array
     {
         $partners=self::partners($filters);
         $catalog=(clone $partners)->orderBy('id')->get(['id','name','type','archived_at']);
@@ -50,7 +50,7 @@ class PartnerAnalytics
             $unassigned=(array)$unassignedQuery->first();
         }
         $days=$from->diffInDays($until);$grain=$days<=62?'day':($days<=366?'week':'month');$timeline=[];
-        foreach((clone $linked)->orderBy('id')->select('created_at','quantity','flow')->cursor() as $row){
+        if($includeTimeline) foreach((clone $linked)->orderBy('id')->select('created_at','quantity','flow')->cursor() as $row){
             $date=CarbonImmutable::parse($row->created_at,'UTC')->setTimezone('Europe/Budapest');
             $bucket=match($grain){'week'=>$date->startOfWeek(),'month'=>$date->startOfMonth(),default=>$date->startOfDay()};$key=$bucket->toDateString();
             $timeline[$key]??=array_fill_keys(array_keys(self::FLOWS),0);$timeline[$key][$row->flow]+=(int)$row->quantity;

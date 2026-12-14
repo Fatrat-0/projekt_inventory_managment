@@ -52,6 +52,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 // Csak bejelentkezett felhasználóknak (auth), és beállítjuk a jogosultságokat (role)
 Route::middleware(['auth', \App\Http\Middleware\GuardBusinessWrites::class])->group(function () {
     Route::prefix('riportok')->middleware('cache.headers:private;no_store')->controller(ReportPdfController::class)->name('reports.')->group(function () {
+        Route::get('/keszletstatisztika.pdf', 'stockStatistics')->name('stock-statistics');
+        Route::get('/keszlethianyok.pdf', 'stockShortages')->name('stock-shortages');
+        Route::get('/utanpotlas/{stock}.pdf', 'replenishment')->whereNumber('stock')->name('replenishment');
         Route::get('/igenyek.pdf', 'intents')->name('intents');
         Route::get('/keszlet.pdf', 'stock')->middleware('role:'.implode(',', \App\Http\Middleware\RoleMiddleware::INVENTORY_ROLES))->name('stock');
         Route::get('/minosites.pdf', 'quality')->middleware('role:'.implode(',', \App\Http\Middleware\RoleMiddleware::INVENTORY_ROLES))->name('quality');
@@ -219,6 +222,9 @@ Route::middleware(['auth', \App\Http\Middleware\GuardBusinessWrites::class])->gr
         Route::get('/warehouses/{warehouse}/inventory.pdf', [ExportController::class, 'warehouseInventoryPdf'])->middleware('cache.headers:private;no_store')->name('warehouses.inventory-pdf');
         Route::get('/warehouses', [WarehouseController::class, 'index'])->name('warehouses.index');
         Route::get('/warehouses/{warehouse}', [WarehouseController::class, 'show'])->whereNumber('warehouse')->name('warehouses.show');
+        Route::get('/riportok/partnerstatisztika.pdf', [\App\Http\Controllers\ReportPdfController::class,'partnerStatistics'])->name('reports.partner-statistics');
+        Route::get('/riportok/termekstatisztika.pdf', [\App\Http\Controllers\ReportPdfController::class,'productStatistics'])->name('reports.product-statistics');
+        Route::get('/riportok/abc-elemzes.pdf', [\App\Http\Controllers\ReportPdfController::class,'productAbc'])->name('reports.product-abc');
         Route::get('/products/statistics', [\App\Http\Controllers\ProductAnalysisController::class,'statistics'])->name('products.statistics');
         Route::get('/products/abc', [\App\Http\Controllers\ProductAnalysisController::class,'abc'])->name('products.abc');
         Route::resource('products', ProductController::class);

@@ -85,7 +85,49 @@ try {
         }
         echo 'PASS: legacy '.$action.' versus replenishment'.($outerSnapshot ? ' with outer snapshot' : '').PHP_EOL;
     }
-    echo "4 targeted MySQL metric concurrency checks passed.\n";
+    config(['database.connections.metric_writer'=>array_replace($config,['database'=>$database,'url'=>null])]);
+    $pdfSnapshotCount=0;
+    foreach(['statistics','shortages','product-statistics','product-abc'] as $type){
+        $product=Product::create(['category_id'=>$category->getKey(),'product_name'=>'PDF pillanatkép','sku'=>'PDF-SNAPSHOT-'.$type,'price'=>1]);
+        $stock=Stock::create(['warehouse_id'=>$source->getKey(),'product_id'=>$product->getKey(),'quantity'=>100,'min_quantity'=>200]);
+        $request=\Illuminate\Http\Request::create(route('reports.'.(str_starts_with($type,'product-')?$type:'stock-'.$type)), 'GET', ['scope'=>'local','warehouse_id'=>$source->getKey(),'product_id'=>$product->getKey(),'show_details'=>1]);
+        $request->setRouteResolver(fn()=>app('router')->getRoutes()->match($request));
+        $app->instance('request',$request); $request->setUserResolver(fn()=>$actor); \Illuminate\Support\Facades\Auth::setUser($actor);
+        $request->attributes->set(\App\Support\BusinessReadAccess::REQUEST_KEY,\App\Support\BusinessReadAccess::capture($actor));
+        $probe=(object)['changed'=>false,'active'=>true];$captured=[];
+        DB::listen(function($query)use($probe,$stock,$product,$type){
+            if($probe->active && !$probe->changed && $query->connectionName==='inventory_race' && str_contains($query->sql,'stock_balances')){
+                $probe->changed=true; // A second SQL session commits while the report's read transaction is still open.
+                DB::connection('metric_writer')->table('stocks')->where('id',$stock->id)->update(['quantity'=>20]);
+                if(str_starts_with($type,'product-'))DB::connection('metric_writer')->table('products')->where('product_id',$product->getKey())->update(['price'=>7]);
+            }
+        });
+        \Illuminate\Support\Facades\View::composer(str_starts_with($type,'product-')?'pdf.product-analysis':'pdf.stock-'.$type,function($view)use(&$captured){$captured=$view->getData();});
+        $controller=app(\App\Http\Controllers\ReportPdfController::class);
+        $response=match($type){'statistics'=>$controller->stockStatistics($request,app(\App\Http\Controllers\StockAnalysisController::class)),'shortages'=>$controller->stockShortages($request),'product-statistics'=>$controller->productStatistics($request,app(\App\Http\Controllers\ProductAnalysisController::class)),default=>$controller->productAbc($request,app(\App\Http\Controllers\ProductAnalysisController::class))};
+        $probe->active=false;
+        if(!$probe->changed || $response->getStatusCode()!==200 || !str_starts_with($response->getContent(),'%PDF-') || $stock->fresh()->quantity!==20)throw new RuntimeException('A PDF-párhuzamossági próba nem hozta létre az átfedést.');
+        if(str_starts_with($type,'product-')){
+            if((int)$captured['all']->sole()['physical']!==100 || (int)$captured['detailRows']->sole()['physical']!==100 || (string)$captured['classification']['total']!=='100.00' || (int)$captured['all']->sole()['price']!==1 || (int)$product->fresh()->price!==7)throw new RuntimeException('A termék/ABC PDF mennyisége és ára különböző adatpillanatképből származik.');
+        }elseif($type==='statistics'){
+            if((int)$captured['analytics']['summary']['physical']!==100 || (int)$captured['rows']->sole()->quantity!==100 || (int)$captured['analytics']['warehouseBars'][0]['metrics']['physical']!==100)throw new RuntimeException('A PDF mutatói különböző adatpillanatképekből származnak.');
+        }else{
+            if((int)$captured['summary']['local']->low_count!==1 || (int)$captured['rows']->sole()->physical!==100 || (int)$captured['rows']->sole()->shortage!==100)throw new RuntimeException('A hiánykimutatás és összesítője eltérő adatpillanatképet használ.');
+        }
+        $pdfSnapshotCount++;echo 'PASS: '.$type.' PDF snapshot during committed stock change'.PHP_EOL;
+    }
+    $partner=\App\Models\Partner::create(['name'=>'Partner PDF snapshot','type'=>'both']);
+    $movement=\App\Models\InventoryMovement::create(['product_id'=>$product->getKey(),'warehouse_id'=>$source->getKey(),'partner_id'=>$partner->id,'user_id'=>$actor->id,'type'=>'in','quantity'=>10]);
+    $request=\Illuminate\Http\Request::create(route('reports.partner-statistics'),'GET',['warehouse_id'=>$source->getKey(),'partner_id'=>$partner->id,'show_details'=>1,'show_flow'=>1]);
+    $request->setRouteResolver(fn()=>app('router')->getRoutes()->match($request));$app->instance('request',$request);$request->setUserResolver(fn()=>$actor);\Illuminate\Support\Facades\Auth::setUser($actor);$request->attributes->set(\App\Support\BusinessReadAccess::REQUEST_KEY,\App\Support\BusinessReadAccess::capture($actor));
+    $probe=(object)['changed'=>false,'active'=>true];$captured=[];
+    DB::listen(function($q)use($probe,$movement){if($probe->active&&!$probe->changed&&$q->connectionName==='inventory_race'&&str_contains($q->sql,'movement_count')){$probe->changed=true;DB::connection('metric_writer')->table('inventory_movements')->where('id',$movement->id)->update(['quantity'=>20]);}});
+    \Illuminate\Support\Facades\View::composer('pdf.partner-statistics',function($v)use(&$captured){$captured=$v->getData();});
+    $response=app(\App\Http\Controllers\ReportPdfController::class)->partnerStatistics($request,app(\App\Http\Controllers\PartnerAnalysisController::class));$probe->active=false;
+    if(!$probe->changed||$response->getStatusCode()!==200||(int)$captured['analytics']['summary']['external_in']!==10||(int)$captured['detailRows']->sole()['external_in']!==10||array_sum(array_column($captured['analytics']['timeline'],'external_in'))!==10||$movement->fresh()->quantity!==20)throw new RuntimeException('Partner PDF snapshot mismatch');
+    $pdfSnapshotCount++;echo "PASS: partner PDF snapshot during committed movement change\n";
+    DB::disconnect('metric_writer');
+    echo (4+$pdfSnapshotCount)." targeted MySQL metric/PDF concurrency checks passed.\n";
     $exitCode = 0;
 } catch (Throwable $error) {
     fwrite(STDERR, get_class($error).': '.$error->getMessage().PHP_EOL);

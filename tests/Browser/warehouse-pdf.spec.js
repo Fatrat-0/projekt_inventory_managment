@@ -62,7 +62,7 @@ test('mobile PDF settings collapse releases preview space while the navigation r
     const preview = page.getByRole('dialog', { name: /Raktári leltárív előnézete/ });
     const frame = preview.locator('iframe');
     const before = await frame.boundingBox();
-    await preview.locator('aside').getByRole('button', { name: 'Beállítások elrejtése', exact: true }).click();
+    await preview.locator('header').getByRole('button', { name: 'Beállítások elrejtése', exact: true }).click();
     await expect(preview.locator('aside')).not.toBeVisible();
     await expect(preview.locator('header').getByRole('button', { name: 'PDF testreszabása', exact: true })).toBeFocused();
     expect((await frame.boundingBox()).height).toBeGreaterThan(before.height + 100);

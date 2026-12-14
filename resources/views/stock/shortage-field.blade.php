@@ -3,7 +3,7 @@
 @switch($field)
 @case('product')
     <a href="{{ route('products.show',$row->product_id) }}" class="font-semibold text-indigo-700 hover:underline">{{ $row->product_name }}</a><p class="mt-1 break-all font-mono text-xs text-gray-500">{{ $row->sku }}</p><p class="mt-1 text-xs text-gray-500">{{ $row->category_name ?? 'Kategória nélkül' }}</p>
-    <p data-shortage-state class="mt-2 text-xs font-semibold {{ $unknown?'text-amber-900':($low || $row->physical==0?'text-red-700':'text-gray-700') }}">{{ $unknown?'Nem állapítható meg':($low?($row->physical==0?'Kifogyott · minimum alatt':'Minimum alatt'):($row->physical==0?'Kifogyott fizikai készlet':($row->available==0?'Van áru, nem kitárolható':($row->minimum===null?'Nincs minimum':'Minimumot eléri')))) }}</p>
+    <p data-shortage-state class="mt-2 text-xs font-semibold {{ $unknown?'text-amber-900':($low || $row->physical==0?'text-red-700':'text-gray-700') }}">{{ \App\Queries\StockShortages::stateLabel($row) }}</p>
 @break
 @case('warehouse'){{ $row->warehouse_name }}@break
 @case('stock')

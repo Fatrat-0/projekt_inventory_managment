@@ -1,6 +1,6 @@
 <x-product-layout :context="$filters['context']">
 <div class="app-page min-w-0 space-y-4 py-4" data-product-statistics x-data @pageshow.window="if($event.persisted) window.location.reload()">
-    <x-page-toolbar title="Termékstatisztika" /><x-operation-feedback />
+    <x-page-toolbar title="Termékstatisztika"><x-report-pdf id="product-statistics-pdf" :url="route('reports.product-statistics',request()->except(['page','per_page','lookup','suggest']))" type="product-statistics" title="Termékstatisztika előnézete" label="Statisztika PDF" /></x-page-toolbar><x-operation-feedback />
     @include('products.analysis-filters')
     <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         @foreach(['Nyilvántartott termékek'=>$all->count(),'Pozitív fizikai készletű termékek'=>$all->where('physical','>',0)->count(),'Kifogyott termékek'=>$all->filter(fn($i)=>$i['physical']===0 && $i['available']!==null)->count(),$analytics['globalMinimum']?'Globális minimum alatti termékek':'Helyi minimum alatt érintett termékek'=>$all->where('low',true)->count(),'Ismeretlen elérhetőségű termékek'=>$all->whereNull('available')->count()] as $label=>$value)
@@ -12,7 +12,7 @@
     <div class="grid min-w-0 gap-4 lg:grid-cols-2">
         @foreach(($scope->values()?['value'=>'Készletérték szerinti rangsor']:[])+['external_out'=>'Könyvelt külső kiadás szerinti rangsor'] as $metric=>$title)
         @php
-            $rank=$all->filter(fn($item)=>$item[$metric]!==null && \Brick\Math\BigDecimal::of($item[$metric])->isPositive())->sort(fn($a,$b)=>\Brick\Math\BigDecimal::of($b[$metric])->compareTo($a[$metric]) ?: $a['id']<=>$b['id']);
+            $rank=\App\Support\ProductAnalysisPresentation::rank($all,$metric);
             $max=$rank->first()[$metric]??'0';
         @endphp
         <section data-product-rank="{{ $metric }}" class="min-w-0 rounded-lg border border-gray-200 bg-white p-4"><h2 class="font-semibold">{{ $title }}</h2>

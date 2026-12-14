@@ -24,8 +24,10 @@ class LeadershipCatalogAuthorizationTest extends TestCase
         $membership->syncRoles(['dispatch_operator']);
         $this->get(route('reports.quality'))->assertOk()->assertHeader('content-type','application/pdf');
         $rows=collect(RoleReference::groups())->flatMap(fn($group)=>$group['rows'])->keyBy('id');
-        $this->assertCount(61,$rows);
+        $this->assertCount(67,$rows);
         $this->assertSame('local-read',$rows['documents.inventory']['rule']);
+        $this->assertSame('quantity-analysis',$rows['documents.product-statistics']['rule']);
+        $this->assertSame('management',$rows['documents.product-abc']['rule']);
         $this->assertStringNotContainsString('reports.quality',$rows['documents.inventory']['source']);
         $this->assertSame('operate',$rows['documents.quality']['rule']);
     }
@@ -117,7 +119,7 @@ class LeadershipCatalogAuthorizationTest extends TestCase
         foreach($queries as $query) $this->assertDoesNotMatchRegularExpression('/(?:count\s*\(|sum\s*\(|group by)/i',$query['query']);
         $html=$this->get('/szerepkor-sugo?compare=1')->assertOk();
         foreach(['data-role-count=','data-local-role-users','/users?','data-user-id','TILTOTT-NEVSOR','aktív fiók saját jelszó beállítására vár','VehicleRegistry::authorizeManage'] as $forbidden) $html->assertDontSee($forbidden,false);
-        $this->assertCount(61,collect(RoleReference::groups())->flatMap(fn($g)=>$g['rows']));
+        $this->assertCount(67,collect(RoleReference::groups())->flatMap(fn($g)=>$g['rows']));
         $this->assertSame(RoleReference::publicGroups(),$this->getJson('/szerepkor-sugo')->assertOk()->json('groups'));
     }
 

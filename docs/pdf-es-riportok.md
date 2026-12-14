@@ -1,5 +1,11 @@
 # PDF-exportok és raktári riportok – 9/C.3
 
+> Az egész PDF-fejlesztési ág aktuális integrációs zárójelentése: [9/D.5.5 – teljes alkalmazásszintű ellenőrzés](9-d-5-zaroellenorzes.md). A korábbi fejezetek futási számai történetiek.
+
+> Aktuális 9/D.5.4 PDF-leltár és közös UX: [21 végpont, 20 dokumentumcsalád, 19 belépő sablon; ellenőrzések és korlátok](pdf-riportok-egysegesitese.md). Az alábbi korábbi mátrix és fáziseredmények történetiek.
+
+> 9/D.5.1: három új készlet-/hiány-/utánpótlási PDF és a meglévő közös előnézet: [üzleti rendeltetés, jogosultságok és ellenőrzések](keszletstatisztika-es-utanpotlas-pdf.md).
+
 > 2026. december 10-i záróellenőrzés: [9/D.4.9 – integrációs audit](9-d-4-zaroellenorzes.md). A korábbi fázisok mátrixai és futási eredményei történeti bizonyítékok; az aktuális hatókört és korlátokat a zárójelentés rögzíti.
 
 ## Elérhető dokumentumok
@@ -233,3 +239,46 @@ A generátorok, adathatókörök, validátorok, vakleltári védelem és friss s
 A termékleltár, raktári leltár, mozgáskimutatás, rakodólista, munkalapok és örökölt szállítólevél aláírásai a közös `pdf.signatures` résznézetet használják, a korábbi felirataikkal. A vonal 65 mm, 0,5 pt, a cellában középre igazítva. Szűk cellában legfeljebb a rendelkezésre álló helyig rövidül; a három aláírásos álló mintán 58,709 mm. A felirat saját vonala alatt középre kerül, a kész PDF szövegkoordinátáival mérve 2,861 mm távolságra. A megelőző tartalomdoboz és vonal között 13 mm marad. A vonal és felirat együtt törik oldalra, a kapcsolók és adatvédelmi szabályok megmaradtak.
 
 A Dompdf betűmetrikája miatt a felirat CSS-dobozának margója 1 mm; ez adja a ténylegesen festett szöveg 2–3 mm-es távolságát. A regressziók a renderelési menet PDF-pontjait, valódi HTTP-PDF-eket és a kész dokumentum vektorait is ellenőrzik. Nem kizárólag sablonszöveg alapján történt az ellenőrzés. A pontos méretek, ellenőrzött dokumentumok és eredmények: [D.1 jelentés](pdf-alairas-es-felso-sav-regresszio.md).
+
+
+## 9/D.5.2 – Termékstatisztikai és ABC PDF-export
+
+A Statisztika és az önálló ABC-oldal fejlécéből közös, testreszabható riport nyitható. A `reports.product-statistics` ugyanazt a supervise/vezetői elemzési határt, a `reports.product-abc` a meglévő vezetői értékjogot követi. Hálózati módban csak termékösszegek; workernek nincs ár, érték, értékrangsor vagy ABC. A termékleltárív változatlan. Közös adatolvasó: `ProductAnalysisController::analysisData()`, változatlan `ProductAnalytics`/`AbcClassification` számításokkal és `InventoryReadSnapshot` olvasással. A két új dokumentumművelet a leíró szerepkör-katalógusban is szerepel. [Tartalom, függőségek, jogosultság, mérés és tényleges teszteredmények](termekstatisztika-es-abc-pdf.md).
+
+
+## 9/D.5.3 – Partnerstatisztika PDF
+
+A Statisztika fejlécéből testreszabható partnerforgalmi PDF nyitható (`reports.partner-statistics`). Közös adatolvasó: PartnerAnalysisController::analysisData, változatlan PartnerAnalytics/MovementFlow szabályok és InventoryReadSnapshot. Kizárólag admin és helyi jogosult manager; workernek és hálózati partnerforgalomra nincs exportjog. Nincs kontaktcímtár vagy pénzügyi érték az exportban. [Tartalom, függőségek, jogosultság, mérés és tényleges teszteredmények](partnerstatisztika-pdf.md).
+
+
+## 9/D.5.4 – Aktuális teljes PDF-leltár és előnézet
+
+21 végpont, 20 dokumentumcsalád, 19 belépő sablon. A két betárolási változat közös munkalap; a termékstatisztika és az ABC külön dokumentum, közös elemzési sablonból. A preview paraméter nem külön végpont, a kategória show_charts paramétere csak kompatibilitási kapcsoló. A részletes jogosultság-, adatolvasó-, opció- és sablonmátrix: [PDF-egységesítési jelentés](pdf-riportok-egysegesitese.md).
+
+| Dokumentum | Végpont és útvonalnév |
+| --- | --- |
+| Termékleltárív | `/export-inventory` (`export.inventory`) |
+| Raktári leltárív | `/warehouses/{warehouse}/inventory.pdf` (`warehouses.inventory-pdf`) |
+| Készletkimutatás | `/riportok/keszlet.pdf` (`reports.stock`) |
+| Készletstatisztika | `/riportok/keszletstatisztika.pdf` (`reports.stock-statistics`) |
+| Készlethiányok | `/riportok/keszlethianyok.pdf` (`reports.stock-shortages`) |
+| Utánpótlási javaslat | `/riportok/utanpotlas/{stock}.pdf` (`reports.replenishment`) |
+| Termékstatisztika | `/riportok/termekstatisztika.pdf` (`reports.product-statistics`) |
+| ABC-elemzés | `/riportok/abc-elemzes.pdf` (`reports.product-abc`) |
+| Kategóriastatisztika | `/riportok/kategoriastatisztika.pdf` (`reports.category`) |
+| Raktári statisztika | `/warehouses/statistics.pdf` (`warehouses.statistics-pdf`) |
+| Partnerstatisztika | `/riportok/partnerstatisztika.pdf` (`reports.partner-statistics`) |
+| Mozgásnapló | `/export-movements` (`export.movements`) |
+| Minősítési kimutatás | `/riportok/minosites.pdf` (`reports.quality`) |
+| Igénykimutatás | `/riportok/igenyek.pdf` (`reports.intents`) |
+| Kitárolási munkalap | `/riportok/kitarolas/{transferIntent}.pdf` (`reports.picking`) |
+| Átvételi munkalap | `/riportok/atvetel/{shipment}/{stop}.pdf` (`reports.receiving`) |
+| Fuvaros betárolási munkalap | `/riportok/betarolas/{item}.pdf` (`reports.putaway`) |
+| Kézi betárolási változat | `/riportok/kezi-betarolas/{batch}.pdf` (`reports.manual-putaway`) |
+| Szállítmányjegyzék | `/riportok/szallitmany/{shipment}.pdf` (`reports.manifest`) |
+| Rakodási sorrendterv | `/shipments/{shipment}/loading-plan` (`shipments.pdf`) |
+| Régi átmozgatási dokumentum | `/transfers/{transfer}/pdf` (`export.transfer`) |
+
+A közös előnézetben a beállítások kapcsolója egyetlen, mindkét állapotban a fejléc bal oldalán maradó ikon. Az oldalsávon nincs második kapcsoló. Az összecsukás felszabadítja a területét, az opciók, iframe és dokumentum-URL megőrzésével; nem indít új PDF-generálást. A cím és a fejlécműveletek mobilon külön sorba rendeződnek. A natív fókuszkezelés és bezárás megmaradt.
+
+A termékriport készletértéke összesítőkártya lett; a raktári statisztika kapcsolói a fő mutatókkal kezdődnek. A cím Unicode szóközei normalizálódnak, a „0” cím is érvényes. A régi átmozgatási dokumentumból kikerült az ismétlődő nagy cím, a metadata címe egyezik a látható típussal. A partneri lefedettség felirata „Partnerhez rendelt mennyiség aránya”, a forgalmi ábrák szakaszszámot és valódi dátumtartományt mutatnak. A számítások és jogosultsági szabályok változatlanok. A korábbi fejezetek futási számai történetiek; a 9/D.5.4 végleges mérései a fenti jelentésben vannak.

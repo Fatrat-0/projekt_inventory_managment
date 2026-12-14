@@ -3,11 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
-    <title>Raktárközi Szállítólevél</title>
+    <title>Raktárközi átadás dokumentuma</title>
     <style>
         body { font-family: 'DejaVu Sans', sans-serif; font-size: 12px; color: #333; line-height: 1.4; }
         .header-table { width: 100%; border-bottom: 2px solid #2d3748; padding-bottom: 10px; margin-bottom: 20px; }
-        .title { font-size: 20px; font-weight: bold; color: #1a202c; }
         .doc-number { text-align: right; font-size: 14px; color: #4a5568; }
         .warehouses-table { width: 100%; border-collapse: collapse; margin-bottom: 25px; }
         .warehouse-box { width: 48%; background-color: #f7fafc; border: 1px solid #cbd5e0; padding: 12px; vertical-align: top; }
@@ -28,7 +27,6 @@
     <table class="header-table">
         <tr>
             <td>
-                <div class="title">RAKTÁRKÖZI SZÁLLÍTÓLEVÉL</div>
                 <div>Belső készletátmozgatási és átadás-átvételi bizonylat</div>
             </td>
             <td class="doc-number">

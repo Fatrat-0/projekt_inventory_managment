@@ -8,13 +8,13 @@ use Illuminate\Http\Request;
 class WarehouseStatisticsPdfOptions
 {
     public const SECTIONS = [
+        'show_summary' => 'Fizikai, kitárolható készlet és készletérték',
+        'show_distribution' => 'Raktárankénti készletmegoszlás',
         'show_weight' => 'Terhelési kapacitás',
         'show_pallets' => 'Raklapférőhely',
         'show_stock' => 'Helyi készlet összetétele',
         'show_counters' => 'Tárhely- és átmozgatási számlálók',
         'show_notes' => 'Magyarázatok és lefedettség',
-        'show_summary' => 'Fizikai, kitárolható készlet és készletérték',
-        'show_distribution' => 'Raktárankénti készletmegoszlás',
     ];
 
     public static function defaults(): array

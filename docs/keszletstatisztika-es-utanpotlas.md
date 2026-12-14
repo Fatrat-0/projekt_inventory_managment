@@ -1,5 +1,7 @@
 # Készletstatisztika és utánpótlás – 9/D.1
 
+> 9/D.5.1: a három elemzési oldalhoz fejlécből elérhető [testreszabható PDF-riportok](keszletstatisztika-es-utanpotlas-pdf.md) készültek. Az alap készletszámítások változatlanok.
+
 > 9/D.4.8/B: az alábbi korábbi fejlesztési beszámolók szerepkörös állításai történeti állapotot rögzítenek. A készletfogalmak és könyvelési szabályok változatlanok. A jelenlegi rekord- és mezőhatókör elsődleges leírása az [olvasási jogosultságok dokumentációja](jogosultsagi-rendszer-olvasasi-jogok.md).
 
 

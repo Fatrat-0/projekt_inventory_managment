@@ -1,5 +1,7 @@
 # Olvasási jogosultságok és adathatókörök – 9/D.4.8/B
 
+> 9/D.5.1: a készletstatisztikai, hiány- és utánpótlási PDF-ek a meglévő olvasási határokat követik; az idegen forráselérhetőségi kivétel exportját nem bővítik. [Részletes mátrix](keszletstatisztika-es-utanpotlas-pdf.md).
+
 > 2026. december 10-i záróellenőrzés: [9/D.4.9 – integrációs audit](9-d-4-zaroellenorzes.md). A korábbi fázisok mátrixai és futási eredményei történeti bizonyítékok; az aktuális hatókört és korlátokat a zárójelentés rögzíti.
 
 Dátum: 2026. december 5. Ág: `feature/keszlet-elemzes-es-utanpotlas`. A korábbi, nem commitolt 9/D és A változtatások megmaradtak. Az ág **nem kiadásra kész**. Nincs commit, push, merge, ágváltás, új függőség vagy migráció. A Laragon üzleti adatbázisa nem kapott írást, seedet vagy resetet. A tesztfutások memóriabeli SQLite-ot vagy saját, véletlen nevű eldobható tesztadatbázist használnak.
@@ -378,3 +380,13 @@ A felsorolás az A utáni, a B kezdetén rögzített forrásállapothoz viszony�
 ## 2026. december 6. – Kapcsolódó C szakasz
 
 A fenti audit/futtatási eredmény történeti állapot. A D7–D10 megvalósítása és mind a 92 pont aktuális A+B+C státusza a [raktárvezetői és katalógus-jogosultságok jelentésében](jogosultsagi-rendszer-vezeto-es-katalogus.md) található. A hat hátralévő pont implementálva, az aktuális referencia 61 műveletet tartalmaz. Ez nem teljes kiadási vagy biztonsági tanúsítás; a 9/D.4.9 zárás külön feladat.
+
+
+## 9/D.5.2 – Termékstatisztikai és ABC PDF-export
+
+A Statisztika és az önálló ABC-oldal fejlécéből közös, testreszabható riport nyitható. A `reports.product-statistics` ugyanazt a supervise/vezetői elemzési határt, a `reports.product-abc` a meglévő vezetői értékjogot követi. Hálózati módban csak termékösszegek; workernek nincs ár, érték, értékrangsor vagy ABC. A termékleltárív változatlan. Közös adatolvasó: `ProductAnalysisController::analysisData()`, változatlan `ProductAnalytics`/`AbcClassification` számításokkal és `InventoryReadSnapshot` olvasással. A két új dokumentumművelet a leíró szerepkör-katalógusban is szerepel. [Tartalom, függőségek, jogosultság, mérés és tényleges teszteredmények](termekstatisztika-es-abc-pdf.md).
+
+
+## 9/D.5.3 – Partnerstatisztika PDF
+
+A Statisztika fejlécéből testreszabható partnerforgalmi PDF nyitható (`reports.partner-statistics`). Közös adatolvasó: PartnerAnalysisController::analysisData, változatlan PartnerAnalytics/MovementFlow szabályok és InventoryReadSnapshot. Kizárólag admin és helyi jogosult manager; workernek és hálózati partnerforgalomra nincs exportjog. Nincs kontaktcímtár vagy pénzügyi érték az exportban. [Tartalom, függőségek, jogosultság, mérés és tényleges teszteredmények](partnerstatisztika-pdf.md).

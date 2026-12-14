@@ -1,6 +1,6 @@
 <x-stock-layout :context="$filters['context']">
 <div class="app-page min-w-0 space-y-4 py-4" data-standard-list data-listing-page="stock-shortages" :data-listing-view="viewMode" x-data="listingView('stock-shortages-{{ $filters['mode'] }}')" @resize.window="updateDefaultView(); closeMenus(true)" @pageshow.window="if($event.persisted) window.location.reload()">
-    <x-listing-heading title="Készlethiányok" :$rows description="A jelenlegi hiányok és a meglévő utánpótlási folyamatok áttekintése." />
+    <x-listing-heading title="Készlethiányok" :$rows description="A jelenlegi hiányok és a meglévő utánpótlási folyamatok áttekintése."><x-report-pdf id="stock-shortages-pdf" type="stock-shortages" title="Készlethiányok előnézete" label="Hiánylista PDF" :url="route('reports.stock-shortages',\Illuminate\Support\Arr::except($filters,['context','page','per_page']))" /></x-listing-heading>
     <x-operation-feedback />
     @include('components.read-scope-switch',['scopeLabel'=>$scope->label(),'scopeMode'=>$scope->mode])
     <section aria-label="Készlethiányok összesítői" class="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">

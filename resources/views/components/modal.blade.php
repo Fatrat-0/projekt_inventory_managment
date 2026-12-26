@@ -1,7 +1,15 @@
 @props([
     'name',
     'show' => false,
-    'maxWidth' => '2xl'
+    'maxWidth' => '2xl',
+    'native' => false,
+    'title' => '',
+    'trigger' => '',
+    'danger' => false,
+    'validateBeforeSubmit' => false,
+    'automatic' => false,
+    'dismissible' => true,
+    'stickyActions' => false,
 ])
 
 @php
@@ -14,7 +22,34 @@ $maxWidth = [
 ][$maxWidth];
 @endphp
 
+@if($native)
+<div x-data="securityDialog(@js(['show' => (bool) $show, 'validate' => (bool) $validateBeforeSubmit]))" @mfa-mode-changed="errors=[]; fieldErrors={}" data-security-modal>
+    @unless($automatic)<button type="button" @click="open()" class="inline-flex min-h-11 items-center justify-center rounded-md border px-4 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 {{ $danger ? 'border-red-300 text-red-700 hover:bg-red-50' : 'border-gray-300 text-indigo-700 hover:bg-gray-50' }}">{{ $trigger }}</button>@endunless
+    <dialog x-ref="dialog" data-security-dialog aria-labelledby="{{ $name }}-title" :aria-busy="saving"
+        @cancel.prevent="{{ $dismissible ? 'close()' : '' }}" @close="closed()" @security-dialog-dismiss="{{ $dismissible ? 'if (saving) $event.preventDefault(); else dismiss(false)' : '$event.preventDefault()' }}"
+        class="m-auto max-h-[calc(100dvh-2rem)] w-[min(36rem,calc(100vw-1rem))] overflow-y-auto rounded-lg border border-gray-200 bg-white p-3 shadow-xl backdrop:bg-gray-950/40 sm:p-6 [overflow-wrap:anywhere]">
+        <h2 id="{{ $name }}-title" class="mb-3 text-lg font-semibold {{ $automatic ? 'sr-only' : '' }}">{{ $title }}</h2>
+        <p x-cloak x-show="saving" role="status" class="my-3 text-sm text-gray-600">Biztonsági ellenőrzés folyamatban…</p>
+        <div x-ref="feedback" tabindex="-1" role="alert" :data-feedback-type="feedbackType" x-show="errors.length" x-cloak class="my-3 text-sm" :class="feedbackType==='warning' ? 'text-amber-900' : feedbackType==='info' ? 'text-blue-900' : 'text-red-700'">
+            <x-icon name="warning" x-show="feedbackType==='warning'" class="mr-1 inline h-4 w-4" /><x-icon name="info" x-show="feedbackType==='info'" class="mr-1 inline h-4 w-4" /><x-icon name="error" x-show="feedbackType==='error'" class="mr-1 inline h-4 w-4" />
+            <template x-for="(message,index) in errors" :key="index"><p x-text="message"></p></template>
+        </div>
+        {{ $slot }}
+        @isset($actions)
+            <div data-security-actions class="mt-4 flex flex-wrap items-center justify-end gap-3 {{ $stickyActions ? 'sticky bottom-0 z-10 border-t border-gray-100 bg-white py-3' : '' }}">
+                @if($dismissible)<x-secondary-button variant="neutral" @click="close()" ::disabled="saving" class="min-h-11 justify-center">Mégse</x-secondary-button>@endif
+                {{ $actions }}
+            </div>
+        @elseif($dismissible)
+            <button type="button" @click="close()" :disabled="saving" x-text="issuedCodes.length ? 'Bezárás' : 'Mégse'" class="mt-4 min-h-11 rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold disabled:opacity-50">Mégse</button>
+        @endisset
+        <a x-cloak x-show="uncertain" href="{{ url()->current() }}" class="ml-3 text-sm text-indigo-700 underline">Állapot ellenőrzése</a>
+    </dialog>
+</div>
+@else
+
 <div
+    data-common-modal
     x-data="{
         show: @js($show),
         focusables() {
@@ -76,3 +111,4 @@ $maxWidth = [
         {{ $slot }}
     </div>
 </div>
+@endif

@@ -1,7 +1,4 @@
-@props(['status'])
-
-@if ($status)
-    <div {{ $attributes->merge(['class' => 'font-medium text-sm text-green-600']) }}>
-        {{ $status }}
-    </div>
+@props(['status', 'type' => null])
+@if($status)
+    <x-alert :type="$type ?? session('status_type', 'info')" {{ $attributes }}>{{ $status }}</x-alert>
 @endif

@@ -25,7 +25,7 @@ export default (initial = {}) => {
         init() {
             form = this.$el;
             baseline = JSON.stringify(Object.entries(initial).map(([name, value]) => normalize(name, value)));
-            const update = () => { this.dirty = snapshot() !== baseline; };
+            const update = () => { this.dirty = snapshot() !== baseline; form.dataset.formDirty = String(this.dirty); };
             const changed = () => { update(); this.$nextTick(update); };
             listen(form, 'input', changed);
             listen(form, 'change', changed);

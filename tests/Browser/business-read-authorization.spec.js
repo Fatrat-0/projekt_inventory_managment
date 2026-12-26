@@ -2,7 +2,18 @@ import {test,expect} from '@playwright/test';
 import {execFileSync} from 'node:child_process';
 let f;
 test.beforeAll(()=>{f=JSON.parse(execFileSync('php',['tests/Browser/business-read-fixture.php'],{encoding:'utf8'}));});
-async function login(page,key){await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(f.users[key].email);await page.getByLabel('Password',{exact:true}).fill('browser-test-password');await page.getByRole('button',{name:'Log in',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
+async function login(page,key){await page.goto('/login');await page.getByLabel('E-mail-cím',{exact:true}).fill(f.users[key].email);await page.getByLabel('Jelszó',{exact:true}).fill('browser-test-password');await page.getByRole('button',{name:'Bejelentkezés',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
+
+test('sikertelen hozzáférés-újraellenőrzés elrejti az adatokat, az újrapróbálás a jogos piszkozatot megőrzi',async({page})=>{
+ await login(page,'manager');await page.goto('/products?search='+f.sku);
+ let fail=true;await page.route('**/read-access',route=>fail?route.abort('failed'):route.continue());
+ await page.evaluate(()=>{window.readDraft='változatlan próba';window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));});
+ const alert=page.locator('#read-access-retry');await expect(alert).toContainText('A hozzáférés nem ellenőrizhető.');
+ await expect(page.locator('main')).toBeHidden();await expect(page.locator('[data-app-topbar]')).toBeHidden();
+ fail=false;await alert.getByRole('button',{name:'Ellenőrzés újra',exact:true}).click();
+ await expect(alert).toHaveCount(0);await expect(page.locator('main')).toBeVisible();await expect(page.locator('main')).toContainText(f.sku);
+ expect(await page.evaluate(()=>window.readDraft)).toBe('változatlan próba');
+});
 test('helyi raktáros HTML-, JSON- és mezőválasztó-adatokból sem kap árat vagy idegen készletet',async({page})=>{
  await login(page,'worker');await page.goto('/products?search='+f.sku);
  await expect(page.locator('main')).toContainText(f.sku);await expect(page.locator('main')).not.toContainText('Egységár');await expect(page.locator('main')).not.toContainText('531 927');
@@ -44,7 +55,7 @@ test('cache-visszatérés megtartja a jogos piszkozatot, visszavonás után fris
 
 test('valódi Vissza és Előre navigálás sem adja vissza a visszavont értékadatot',async({page})=>{
  const g=JSON.parse(execFileSync('php',['tests/Browser/business-read-fixture.php'],{encoding:'utf8'}));
- await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(g.users.manager.email);await page.getByLabel('Password',{exact:true}).fill('browser-test-password');await page.getByRole('button',{name:'Log in',exact:true}).click();await expect(page).toHaveURL(/dashboard/);
+ await page.goto('/login');await page.getByLabel('E-mail-cím',{exact:true}).fill(g.users.manager.email);await page.getByLabel('Jelszó',{exact:true}).fill('browser-test-password');await page.getByRole('button',{name:'Bejelentkezés',exact:true}).click();await expect(page).toHaveURL(/dashboard/);
  await page.goto('/products/'+g.product);await expect(page.locator('main')).toContainText('Egységár');await expect(page.locator('main')).toContainText('531 927');
  await page.goto('/profile');execFileSync('php',['tests/Browser/business-read-fixture.php','revoke',String(g.users.manager.id)],{encoding:'utf8'});
  await page.goBack();await expect(page).toHaveURL(new RegExp('/products/'+g.product+'$'));await expect(page.locator('main')).not.toContainText('Egységár');await expect(page.locator('main')).not.toContainText('531 927');await expect(page.locator('main')).toContainText('készletadat nélkül');

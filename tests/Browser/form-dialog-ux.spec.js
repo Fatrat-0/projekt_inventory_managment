@@ -4,9 +4,9 @@ import { execFileSync } from 'node:child_process';
 const fixture = (...args) => JSON.parse(execFileSync('php', ['tests/Browser/form-ux-fixture.php', ...args], { encoding: 'utf8' }));
 async function login(page) {
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill('warehouse-admin@example.test');
-    await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
-    await page.getByRole('button', { name: 'Log in', exact: true }).click();
+    await page.getByLabel('E-mail-cím', { exact: true }).fill('warehouse-admin@example.test');
+    await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
+    await page.getByRole('button', { name: 'Bejelentkezés', exact: true }).click();
     await expect(page).toHaveURL(/dashboard/);
 }
 
@@ -228,6 +228,7 @@ test('a profil hibás jelszavai nem töltődnek vissza, a megőrzött oldal viss
     await email.fill('warehouse-admin@example.test');
     await expect(emailPassword).toBeDisabled();
     await expect(page.locator('form[action$="/profile"]').getByText('Mentetlen módosítások', { exact: true })).toBeHidden();
+    await page.goto('/profile/jelszo');
     const form = page.locator('form[action$="/password"]');
     const current = page.getByLabel('Jelenlegi jelszó', { exact: true });
     const next = page.getByLabel('Új jelszó', { exact: true });

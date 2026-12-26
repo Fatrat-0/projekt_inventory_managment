@@ -98,14 +98,20 @@ class TransferWorkflowOperations
         return hash('sha256', json_encode([$type, (int) $actor->getKey(), $intentId, $payload], JSON_THROW_ON_ERROR));
     }
 
-    public function currentActor(User $actor, bool $exclusive = false): User
+    public function currentActor(User $actor, bool $exclusive = false, bool $accountSetup = false): User
     {
         $users = User::whereKey($actor->getKey());
         $current = ($exclusive ? $users->lockForUpdate() : $users->sharedLock())->first();
         abort_unless($current, 403, 'A felhasználói fiók már nem érhető el.');
         abort_unless($current->isActive() && (int) $current->access_version === (int) $actor->access_version,
             403, 'A felhasználó hozzáférése megváltozott. Jelentkezz be újra.');
+        if(request()->hasSession() && request()->user()?->id===$actor->id) app(SessionRegistry::class)->assertCurrent(request(),$current,true);
 
+        if (!$accountSetup) {
+            if (request()->hasSession()) abort_unless(\App\Support\MfaState::valid(request(), $current), 403, 'Többtényezős hitelesítés szükséges.');
+            abort_unless(\App\Support\AccountState::usable($current), 403,
+                'A fiók hitelesítési feltételei megváltoztak.');
+        }
         return $current;
     }
 

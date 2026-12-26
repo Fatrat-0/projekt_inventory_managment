@@ -1,5 +1,7 @@
 # 9/D.5.2.1 – Munkamenet és átirányítás: regressziós vizsgálat
 
+> Újabb architekturális állapot: [9/E.4.1 – Munkamenet-nyilvántartás és visszavonás](9-e-4-1-munkamenet-architektura-es-visszavonas.md). A tartós automatikus visszajelentkezés már tiltott; a normál session-cookie és a lejáratkori biztonságos navigáció továbbra is működik. Az alábbi vizsgálat a korábbi fázis történeti leírása.
+
 ## Eredeti eset és következtetés
 
 A felhasználó a `http://inventory-app.test/stock/statistics` oldalt hagyta nyitva, leállította a Laragont, majd másnap az újraindítás és böngésző-visszaállítás után ERR_TOO_MANY_REDIRECTS hibát kapott. Az eredeti kéréslánc, akkori cookie/server-session állapot és böngészős hálózati napló nem áll rendelkezésre a feladat mellékletében.
@@ -105,3 +107,7 @@ A 9/D.5.3 technikailag folytatható az aktuális sikeres regressziók mellett, d
 Nincs új, pusztán a megmaradt süti jelenlétére alapozott lejárati figyelmeztetés: az érvénytelen vagy hiányzó session nem minden esetben különböztethető meg a normál vendég belépésétől. A meglévő lejárt CSRF-űrlap magyar helyreállító üzenete változatlan.
 
 Végső Git-ellenőrzés: az eredeti 49 módosított/nem követett fájl mind megmaradt, tartalmuk e fázisban nem változott. Kizárólag a fenti négy új fájl került hozzá. Ág és HEAD változatlan, nincs staged fájl vagy új konfiguráció/.env/migráció. A saját ideiglenes tesztcache-ek, hibakimeneti könyvtárak és automatikus tesztképek eltávolítva. Nincs átadandó képcsomag vagy ZIP.
+
+## 9/E.2 – Új hitelesítési állapotok regressziója
+
+Az aktiválás, kötelező e-mail-igazolás és force-reset a közös middleware-ben, determinisztikus sorrendben érvényesül. A friss adminjelszót kérő force-reset megerősítés után az adatlapra tér vissza: nem játssza újra a POST-ot, és nem irányít POST-only URL-re. Az intended URL biztonságos belső útvonalra korlátozott. A korábbi ERR_TOO_MANY_REDIRECTS eredeti okát továbbra sem tekintjük bizonyítottnak vagy javítottnak. Az új futások tényleges eredményei: [9/E.2 ellenőrzés](9-e-2-fiokaktivalas-es-jelszobiztonsag.md).

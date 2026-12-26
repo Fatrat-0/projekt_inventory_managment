@@ -17,9 +17,9 @@ const quantity = (page, units = 'db') => page.getByRole('textbox', { name: 'Áth
 
 async function login(page, useLegacyForm = true) {
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill('warehouse-admin@example.test');
-    await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
-    await button(page, 'Log in').click();
+    await page.getByLabel('E-mail-cím', { exact: true }).fill('warehouse-admin@example.test');
+    await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
+    await button(page, 'Bejelentkezés').click();
     await expect(page).toHaveURL(/dashboard/);
     if (useLegacyForm) {
         await page.goto(modulePath);

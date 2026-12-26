@@ -30,6 +30,9 @@ try {
         .'TransferIntentPagesTest|LogisticsListingTest|TransferListSuggestionsTest|ManualReceiptTest';
     // Run query regressions, not SQLite-only audit-failure triggers or unrelated business-command fixtures.
     $filter = '/(?:(?:'.$classes.')::test_[a-z0-9_]*(list|sort|search|filter|paginat|suggest|page|column|context|ties|numeric|queue)|(?:PartnerAnalysisPdfTest|ProductAnalysisPdfTest|StockAnalysisPdfTest|PdfSignatureLayoutTest|NavigationPdfPresentationTest|WarehouseInventoryPdfTest|ExportPdfTest|LeadershipCatalogAuthorizationTest|BusinessReadAuthorizationTest|BusinessWriteAuthorizationTest|UserModulePresentationTest|RoleOverviewTest|AccessOverviewTest|PartnerCoverageTest|PartnerAnalysisTest|ProductAnalysisTest|ProductAnalysisRenderingTest|StockAnalysisTest|InventoryMetricsTest|CategoryStatisticsTest|CategoryAnalyticsTest|ReportPdfTest|WorksheetPdfTest|PdfConfigurationTest|PdfPrintLayoutTest)::test_|UserManagementTest::test_(?!audit_failure)[a-z0-9_]+)/';
+    // The new profile's SQL predicates are also checked on MySQL, in their own disposable database.
+    if(in_array('--profile-sessions',$argv,true))$filter='/ProfileSessionsTest::test_/';
+    if(in_array('--session-timeouts',$argv,true))$filter='/SessionTimeoutTest::test_/';
     $process = new Process([PHP_BINARY, base_path('vendor/phpunit/phpunit/phpunit'), '--configuration', base_path('phpunit.xml'),
         '--bootstrap', __DIR__.'/listings-bootstrap.php', '--filter', $filter, '--colors=never'], base_path(), [
         'APP_ENV' => 'testing', 'MAIL_MAILER' => 'array', 'QUEUE_CONNECTION' => 'sync', 'BCRYPT_ROUNDS' => '4',

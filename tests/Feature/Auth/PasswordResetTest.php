@@ -63,8 +63,8 @@ class PasswordResetTest extends TestCase
             $response = $this->post('/reset-password', [
                 'token' => $notification->token,
                 'email' => $user->email,
-                'password' => 'password',
-                'password_confirmation' => 'password',
+                'password' => 'new-long-password',
+                'password_confirmation' => 'new-long-password',
             ]);
 
             $response
@@ -80,7 +80,7 @@ class PasswordResetTest extends TestCase
         Notification::fake();
         $active = User::factory()->create();
         $inactive = User::factory()->create(['deactivated_at' => now()]);
-        $message = 'Ha az e-mail-címhez aktív fiók tartozik, elküldjük a jelszóbeállító linket.';
+        $message = \App\Http\Controllers\Auth\PasswordResetLinkController::PUBLIC_STATUS;
         foreach ([$active->email, $inactive->email, 'unknown@example.test', $active->email] as $email) {
             $this->post('/forgot-password', ['email' => $email])
                 ->assertSessionHas('status', $message)->assertSessionHasNoErrors();

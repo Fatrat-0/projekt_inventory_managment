@@ -3,6 +3,50 @@
 @tailwind utilities;
 
 [x-cloak] { display: none !important; }
+/* The timeout warning has one natural scroll surface; its actions never cover content. */
+[data-session-timeout] dialog { max-width:calc(100vw - 1rem); overscroll-behavior:contain; }
+[data-session-timeout] [data-security-actions] { border-top:1px solid #f3f4f6; padding-block:.75rem; background:#fff; }
+html:has([data-session-timeout] dialog[open]), body:has([data-session-timeout] dialog[open]) { overflow:hidden; }
+/* Scoped to the authenticated profile workspace. Auth pages and other modules keep their layout. */
+.profile-page { max-width:1440px; margin-inline:auto; padding-block:1.5rem; container:profile / inline-size; overflow-wrap:anywhere; }
+.profile-workspace { display:grid; gap:1.5rem; min-width:0; }
+.profile-columns, .profile-management-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:1.5rem; min-width:0; align-items:start; }
+.profile-card { min-width:0; padding:1.5rem; border:1px solid #e5e7eb; border-radius:.5rem; background:#fff; }
+.profile-heading { display:flex; align-items:center; gap:.625rem; margin-bottom:1rem; font-size:1.125rem; font-weight:600; color:#111827; }
+.profile-heading>svg { width:1.25rem; height:1.25rem; }
+.profile-management-card { display:flex; flex-direction:column; gap:1rem; }
+.profile-management-card .profile-heading { margin-bottom:0; }
+.profile-card-action { margin-top:auto; padding-top:.5rem; min-width:0; }
+.profile-card-action :where(button,a) { max-width:100%; }
+.profile-state { display:grid; gap:1.25rem; }
+.profile-state[data-active=true] { border-color:#a7f3d0; background:#f0fdf4; }
+main:has(> [data-profile-page]) > header > .app-page { max-width:1440px; margin-inline:auto; }
+.profile-state-title { display:flex; align-items:flex-start; gap:1rem; }
+.profile-state-title>div { min-width:0; }
+.profile-state-icon { display:flex; align-items:center; justify-content:center; flex:0 0 2.75rem; width:2.75rem; height:2.75rem; border-radius:.75rem; }
+.profile-state-summary { max-width:80ch; }
+.profile-state-meta { display:flex; flex-wrap:wrap; gap:1rem 3rem; padding-top:1rem; border-top:1px solid #e5e7eb; }
+.profile-state-meta dt { margin-bottom:.25rem; font-size:.75rem; color:#4b5563; }
+.profile-state-meta dd { font-size:.875rem; font-weight:500; }
+.profile-danger { display:grid; gap:1rem; align-items:center; border-color:#fecaca; }
+.profile-info { padding:1rem 1.5rem; background:#f9fafb; }
+.profile-code-segments { display:flex; gap:.25rem; margin-top:.75rem; }
+.profile-code-segments>span { flex:1 1 0; min-width:0; height:.625rem; border-radius:.125rem; border:1px solid #d1d5db; background:#f3f4f6; }
+.profile-code-segments[data-level=normal]>[data-filled=true] { background:#059669; border-color:#047857; }
+.profile-code-segments[data-level=low]>[data-filled=true] { background:#d97706; border-color:#b45309; }
+.profile-code-segments[data-level=empty]>span { border-color:#fca5a5; background:#fef2f2; }
+@container profile (min-width:52rem) {
+    .profile-columns { grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); }
+    .profile-personal-columns { align-items:stretch; }
+    .profile-management-grid { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; }
+    .profile-danger { grid-template-columns:minmax(0,1fr) auto; gap:2rem; }
+}
+@media (max-width:639px) {
+    .profile-page { padding-block:1rem; }
+    .profile-card { padding:1rem; }
+    .profile-workspace, .profile-columns, .profile-management-grid { gap:1rem; }
+    .profile-state-title { gap:.75rem; }
+}
   .app-topbar-row { display:flex; flex-wrap:nowrap; align-items:center; gap:8px; min-height:56px; padding:4px 8px; min-width:0; container-type:inline-size; }
   [data-module-slot] { min-width:0; flex:1 1 0%; }
   [data-topbar-controls] { gap:4px; }
@@ -176,3 +220,46 @@
 html.read-access-checking .app-shell { visibility: hidden; }
 .read-access-retry { position: fixed; inset: 5rem 1rem auto; z-index: 100; margin: auto; max-width: 40rem; padding: 1rem; border: 1px solid #d1d5db; border-radius: .5rem; background: white; color: #374151; }
 .read-access-retry button { margin-top: .75rem; min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid #d1d5db; border-radius: .375rem; color: #4338ca; }
+
+/* Reserve wrapping space without clipping feedback at large text sizes. */
+.password-feedback-slot { display: grid; min-width: 0; }
+.password-feedback-slot > * { grid-area: 1 / 1; overflow-wrap: anywhere; }
+.user-account-workspace { container-type: inline-size; }
+.user-account-grid { display: grid; gap: 1rem; align-items: start; }
+.user-account-panel { min-width: 0; border: 1px solid #e5e7eb; border-radius: .5rem; background: white; padding: .75rem 1rem; }
+.user-account-panel > legend { float: left; width: 100%; margin-bottom: .75rem; font-weight: 600; }
+.user-account-panel > legend + * { clear: both; }
+.user-account-memberships, .user-account-full { grid-column: 1 / -1; }
+@container (min-width: 58rem) {
+    .user-account-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+}
+.user-account-actions { position: sticky; bottom: 0; z-index: 20; background: rgb(255 255 255 / .97); padding: .75rem; border: 1px solid #e5e7eb; border-radius: .5rem; }
+@media (max-width: 639px), (max-height: 600px) { .user-account-actions { position: static; } }
+
+.password-feedback-reserve::before { content: attr(data-reserve); }
+
+.membership-matrix-head { display: none; }
+.membership-record { min-width: 0; margin-top: .5rem; border: 1px solid #e5e7eb; border-radius: .375rem; }
+.membership-matrix-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+.membership-name, .membership-actions { grid-column: 1 / -1; }
+.membership-role-cell { min-width: 0; padding: .125rem .5rem; }
+.membership-role-label { background: #f9fafb; justify-content: flex-start; }
+/* A mátrix egyetlen fókuszjelzése a teljes, legalább 44 px magas címkét jelöli. */
+.membership-role-label input[type="checkbox"]:focus { outline: none; box-shadow: none; }
+.membership-role-label:has(input:focus-visible) { outline: 2px solid #4f46e5; outline-offset: 2px; }
+.membership-role-label:has(input:enabled):hover { background: #eef2ff; }
+@media (forced-colors: active) {
+    .membership-role-label:has(input:focus-visible) { outline-color: Highlight; }
+}
+.membership-help[open] { flex-basis: 100%; }
+@container (min-width: 58rem) {
+    .membership-matrix-head { display: block; }
+    .membership-matrix-row { grid-template-columns: minmax(0, 1fr) repeat(4, 7rem) 12rem; }
+    .membership-name, .membership-actions { grid-column: auto; }
+    .membership-mobile-role { display: none; }
+    .membership-role-label { background: transparent; justify-content: center; }
+    .membership-record { margin-top: 0; border-top: 0; border-radius: 0; }
+}
+@media (max-width: 359px) { .membership-matrix-row { grid-template-columns: minmax(0, 1fr); } }
+input[data-email-invalid] { border-color: #b91c1c; }
+input[data-email-invalid]:focus { --tw-ring-color: #b91c1c; border-color: #b91c1c; }

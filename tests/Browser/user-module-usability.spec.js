@@ -6,8 +6,8 @@ test.beforeAll(()=>{
     large=JSON.parse(execFileSync('php',['tests/Browser/user-module-fixture.php'],{encoding:'utf8'}));
 });
 async function login(page) {
-    await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(f.admin);
-    await page.getByLabel('Password',{exact:true}).fill('browser-test-password');await page.getByRole('button',{name:'Log in',exact:true}).click();await expect(page).toHaveURL(/dashboard/);
+    await page.goto('/login');await page.getByLabel('E-mail-cím',{exact:true}).fill(f.admin);
+    await page.getByLabel('Jelszó',{exact:true}).fill('browser-test-password');await page.getByRole('button',{name:'Bejelentkezés',exact:true}).click();await expect(page).toHaveURL(/dashboard/);
 }
 async function table(page) {await page.getByRole('button',{name:'Táblázatos nézet',exact:true}).click();}
 const row=(page,id)=>page.locator(`[data-access-warehouse="${id}"]`);
@@ -63,7 +63,7 @@ test('a katalógus kiválasztása, összehasonlítása és helyi szerepkörei me
     await expect(page.locator('[data-role-card="admin"]')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#role-comparison')).toBeHidden();
     await page.locator('[data-role-card="worker"]').click();await expect(page.locator('[data-global-role-details="worker"]')).toBeVisible();await expect(page.locator('[data-global-role-details="admin"]')).toBeHidden();
     await page.locator('[data-role-compare]').click();await expect(page.locator('#role-comparison')).toBeVisible();
-    await expect(page.locator('[data-role-rule]')).toHaveCount(67);
+    await expect(page.locator('[data-role-rule]')).toHaveCount(68);
     await page.locator('[data-role-compare]').click();await page.reload();await expect(page.locator('[data-role-card="worker"]')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#role-comparison')).toBeHidden();
     await page.getByRole('tab',{name:'Globális szerepkörök',exact:true}).focus();await page.keyboard.press('ArrowRight');
     await expect(page.getByRole('tab',{name:'Helyi szerepkörök',exact:true})).toBeFocused();
@@ -93,7 +93,7 @@ test('üres raktárból is előkészíthető és a meglévő mentéssel rögzít
     await expect(panel).toContainText('Nincs helyi munkatárs hozzárendelve.');await panel.locator('[data-start-assignment]').click();await expect(page).toHaveURL(new RegExp('assign_warehouse='+f.empty));
     await page.getByRole('button',{name:'Táblázatos nézet',exact:true}).click();await page.locator('#user-search').fill(f.worker);await page.locator('#user-search').press('Enter');await page.locator(`[data-listing-table] [data-assign-user="${f.bare}"]`).click();
     await expect(page.locator('[data-assignment-target]')).toBeVisible();const input=page.locator(`input[type="hidden"][name$="[warehouse_id]"][value="${f.empty}"]`);await expect(input).toHaveCount(1);
-    const membership=input.locator('..');await membership.getByRole('checkbox',{name:'Igénylő',exact:true}).check();
+    const membership=page.locator(`[data-membership-warehouse="${f.empty}"]`);await membership.getByRole('checkbox',{name:/ – Igénylő$/}).check();
     await page.getByRole('button',{name:'Módosítások ellenőrzése',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Fiók mentésének megerősítése',exact:true});await expect(dialog).toContainText('Új tagság');await expect(dialog).toContainText('Igénylő');
     await dialog.getByRole('button',{name:'Mentés megerősítése',exact:true}).click();await expect(page.getByText('Raktári hozzáférések',{exact:true})).toBeVisible();
     await page.goto('/users/access-overview?condition=with_active&search='+f.token);await table(page);await expect(row(page,f.empty).locator('[data-listing-column="active_members"]')).toHaveText('1');

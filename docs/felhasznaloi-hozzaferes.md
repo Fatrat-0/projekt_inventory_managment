@@ -1,5 +1,9 @@
 # Felhasználói hozzáférés és átmozgatási jogosultságok
 
+> [Saját munkamenetek és eszközök – 9/E.4.2](9-e-4-2-sajat-munkamenetek-es-eszkozok.md): minden használható fiók a saját profiljából kezelheti az egyéb munkameneteit. Ez nem adminisztrátori idegenmunkamenet-kezelés: a tulajdonosi határ az adminisztrátorra is vonatkozik. A jelenlegi azonosítót és a megtartandó munkamenetet kizárólag a szerver határozza meg.
+
+> A [9/E.4.1 – Munkamenet-architektúra](9-e-4-1-munkamenet-architektura-es-visszavonas.md) a meglévő access-version és tranzakciós actor-ellenőrzésekre építve ad központi session-visszavonást. A szerepkör- és raktári tagságváltozások korábbi, szigorúbb újrabelépési követelménye megmaradt.
+
 > 2026. december 10-i záróellenőrzés: [9/D.4.9 – integrációs audit](9-d-4-zaroellenorzes.md). A korábbi fázisok mátrixai és futási eredményei történeti bizonyítékok; az aktuális hatókört és korlátokat a zárójelentés rögzíti.
 
 > Aktuális kiegészítés (2026. december 6.): [9/D.4.8/C – raktárvezetői és katalógus-jogosultságok](jogosultsagi-rendszer-vezeto-es-katalogus.md). A korábbi szakaszok tesztszámai történeti adatok.
@@ -140,3 +144,7 @@ A közös járműtörzset admin és manager tagság nélkül is kezelheti; ez ne
 A profilmenü **Szerepkörök és jogosultságok** pontja minden használható fióknak közös súgót és saját hozzáférési összefoglalót ad, más fiókok számlálói és adatai nélkül. Worker a kategóriakatalógust tagság nélkül is olvashatja, de nem írhatja; helyi raktári részleteket csak saját tagsági raktárból kap.
 
 Részletes szabályok és futási bizonyíték: [C jelentés](jogosultsagi-rendszer-vezeto-es-katalogus.md).
+
+## 9/E.2 – Aktiválás és jelszóbiztonság (2026-12-15)
+
+A korábbi e-mail- és jelszóleírásokat az [új fiókéletciklus](9-e-2-fiokaktivalas-es-jelszobiztonsag.md) pontosítja: célhoz/fiókhoz kötött aktiváló link, kötelező e-mail-policy, külön segítségnyújtási link és force-reset. E-mail-cserénél a régi cím az új igazolásáig megmarad. Az új jelszó 15–1024 karakter, Argon2id; a korábbi bcrypt-hashek ellenőrizhetők maradnak. Három additív migráció szükséges, ezeket a helyi üzleti adatbázison a fejlesztés nem alkalmazta. A log transport nem használható authlevelekhez. A bevezetés és rollback pontos sorrendjét az új dokumentum tartalmazza.

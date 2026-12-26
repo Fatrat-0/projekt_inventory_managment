@@ -37,9 +37,9 @@ function state(shipment) {
 
 async function login(page, email) {
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill(email);
-    await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
-    await button(page, 'Log in').click();
+    await page.getByLabel('E-mail-cím', { exact: true }).fill(email);
+    await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
+    await button(page, 'Bejelentkezés').click();
     await expect(page).toHaveURL(/dashboard/);
 }
 

@@ -2,17 +2,22 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable;
+
+    protected $attributes = [
+        'email_verification_required' => true,
+        'password_reset_required' => false,
+    ];
 
     public const ROLES = ['worker' => 'Raktáros', 'manager' => 'Raktárvezető', 'admin' => 'Adminisztrátor'];
 
@@ -34,7 +39,7 @@ class User extends Authenticatable
 
     public function isUsableAdministrator(): bool
     {
-        return $this->role === 'admin' && $this->isActive() && !$this->password_change_required;
+        return $this->role === 'admin' && \App\Support\AccountState::usable($this);
     }
 
     /**
@@ -57,6 +62,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'mfa_secret',
+        'mfa_last_step',
     ];
 
     protected static function booted(): void
@@ -187,6 +194,11 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
+            'mfa_secret' => 'encrypted',
+            'mfa_confirmed_at' => 'immutable_datetime',
+            'mfa_last_step' => 'integer',
+            'mfa_version' => 'integer',
+            'mfa_recovery_required' => 'boolean',
             'dashboard_layout' => 'array',
             'dashboard_layout_version' => 'integer',
             'email_verified_at' => 'datetime',
@@ -194,6 +206,8 @@ class User extends Authenticatable
             'access_version' => 'integer',
             'lock_version' => 'integer',
             'password_change_required' => 'boolean',
+            'email_verification_required' => 'boolean',
+            'password_reset_required' => 'boolean',
             'password' => 'hashed',
         ];
     }

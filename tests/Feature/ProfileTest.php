@@ -25,6 +25,7 @@ class ProfileTest extends TestCase
     {
         $user = User::factory()->create();
 
+        $originalEmail = $user->email;
         $response = $this
             ->actingAs($user)
             ->patch('/profile', [
@@ -42,8 +43,9 @@ class ProfileTest extends TestCase
         $user->refresh();
 
         $this->assertSame('Test User', $user->name);
-        $this->assertSame('test@example.com', $user->email);
-        $this->assertNull($user->email_verified_at);
+        $this->assertSame($originalEmail, $user->email);
+        $this->assertNotNull($user->email_verified_at);
+        $this->assertDatabaseHas('account_actions', ['user_id' => $user->id, 'purpose' => 'email_change', 'email' => 'test@example.com', 'consumed_at' => null]);
         $this->assertSame('worker', $user->role);
         $this->assertTrue($user->isActive());
     }

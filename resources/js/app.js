@@ -1,7 +1,12 @@
 import './bootstrap';
+import './components/email-validation';
+import sessionTimeout from './components/session-timeout';
+import './components/mfa-sensitive-page';
+import { mfaCountdown, mfaCodeMode, mfaCopy, securityDialog } from './components/mfa-ui';
 import './components/read-access';
 
 import Alpine from 'alpinejs';
+import passwordField from './components/password-field';
 import roleMatrix from './components/role-matrix';
 import roleCatalog from './components/role-catalog';
 import accessWarehouse from './components/access-warehouse';
@@ -48,6 +53,12 @@ import warehouseFloorPlan from './components/warehouse-floor-plan';
 import warehouseCapacityTree from './components/warehouse-capacity-tree';
 
 window.Alpine = Alpine;
+Alpine.data('sessionTimeout', sessionTimeout);
+Alpine.data('mfaCountdown', mfaCountdown);
+Alpine.data('mfaCodeMode', mfaCodeMode);
+Alpine.data('mfaCopy', mfaCopy);
+Alpine.data('securityDialog', securityDialog);
+Alpine.data('passwordField', passwordField);
 
 Alpine.data('listingView', listingView);
 Alpine.data('categoryStatistics', categoryStatistics);

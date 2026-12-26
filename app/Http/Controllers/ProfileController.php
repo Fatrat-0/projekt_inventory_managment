@@ -17,9 +17,25 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): View
     {
+        $pending = \Illuminate\Support\Facades\DB::table('account_actions')->where('user_id', $request->user()->id)
+            ->where('purpose', 'email_change')->where('access_version', $request->user()->access_version)
+            ->whereNull('consumed_at')->where('expires_at', '>', now())->latest('id')->first(['email', 'delivery']);
         return view('profile.edit', [
-            'user' => $request->user(),
+            'user' => $request->user(), 'pendingEmail' => $pending?->email, 'emailDelivery' => $pending?->delivery,
         ]);
+    }
+
+    public function password(Request $request): View
+    {
+        return view('profile.password', ['user' => $request->user()]);
+    }
+
+    public function security(Request $request, \App\Services\Mfa $mfa): View
+    {
+        $user = $request->user();
+        return view('profile.security', ['user' => $user, 'enrolling' => $mfa->enrollment($request) !== null,
+            'remainingCodes' => \Illuminate\Support\Facades\DB::table('mfa_recovery_codes')->where('user_id', $user->id)
+                ->where('mfa_version', $user->mfa_version)->whereNull('used_at')->count()]);
     }
 
     /**
@@ -34,6 +50,6 @@ class ProfileController extends Controller
             \Illuminate\Support\Facades\Auth::setUser($user);
         }
 
-        return Redirect::route('profile.edit')->with('status', 'profile-updated');
+        return Redirect::route('profile.edit')->with('status_type','success')->with('status', 'profile-updated');
     }
 }

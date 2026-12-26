@@ -25,6 +25,7 @@ final class RoleReference
                 ['warehouse.coworkers','Helyi munkatársak névsorának olvasása','configuration','WarehouseCoworkerController','Adminisztrátor vagy az érintett raktárban felügyelői képességgel rendelkező raktárvezető; ez nem felhasználókezelés.'],
                 ['users.write','Fiók létrehozása, szerkesztése, globális szerepkör és tagság kezelése','admin','UserAccess::create, update'],
                 ['users.state','Inaktiválás és újraaktiválás','admin','UserAccess::setActive','A saját fiók inaktiválása és az utolsó használható adminisztrátor elvesztése védett.'],
+                ['users.force-password','Biztonsági jelszócsere kikényszerítése','admin','UserAccess::forcePassword','Friss adminisztrátori jelszómegerősítés, indok és verzióellenőrzés; az utolsó használható admin védett.'],
                 ['users.password','Első jelszóbeállító hivatkozás küldése','admin','UserAccess::sendPasswordLink', 'Aktív célfiók, beállított kézbesítő levelező és verzióellenőrzés szükséges.'],
             ]],
             'master'=>['Törzsadatok', [

@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 
 let f;
 test.beforeAll(()=>{f=JSON.parse(execFileSync('php',['tests/Browser/stock-analysis-fixture.php'],{encoding:'utf8'}));});
-async function login(page,email=f.admin){await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Password',{exact:true}).fill('browser-test-password');await page.getByRole('button',{name:'Log in',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
+async function login(page,email=f.admin){await page.goto('/login');await page.getByLabel('E-mail-cím',{exact:true}).fill(email);await page.getByLabel('Jelszó',{exact:true}).fill('browser-test-password');await page.getByRole('button',{name:'Bejelentkezés',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
 async function text(page,dialog){const url=await dialog.getByRole('link',{name:'PDF letöltése',exact:true}).getAttribute('href');const r=await page.request.get(url);expect(r.status()).toBe(200);expect(r.headers()['content-type']).toContain('application/pdf');const file=join(tmpdir(),'stock-analysis-pdf-'+randomUUID()+'.pdf');try{writeFileSync(file,await r.body());return execFileSync('pdftotext',['-enc','UTF-8',file,'-'],{encoding:'utf8'});}finally{unlinkSync(file);}}
 const cases=[['statistics','Statisztika PDF','Készletstatisztika előnézete'],['shortages','Hiánylista PDF','Készlethiányok előnézete'],['replenishment','Javaslatok PDF','Utánpótlási javaslatok előnézete']];
 const url=type=>type==='replenishment'?'/stock/shortages/'+f.stock:'/'+'stock/'+type+'?scope=local&product_id='+f.product+'&warehouse_id='+f.target;

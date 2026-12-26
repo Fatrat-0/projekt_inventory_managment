@@ -144,6 +144,7 @@ class ReturnQualityTest extends TestCase
         $saved = ReturnQualityAction::sole()->getAttributes();
         $stock = Stock::sole()->getAttributes();
         $this->travel(1)->hour();
+        $this->actingAs($this->user);
         $this->process($return, array_replace($data, ['request_key' => strtoupper($data['request_key'])]))->assertRedirect();
         $this->assertSame($saved, ReturnQualityAction::sole()->getAttributes());
         $this->assertSame($stock, Stock::sole()->getAttributes());

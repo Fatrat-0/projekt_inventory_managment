@@ -33,9 +33,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\ReportPdfController;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', fn (Request $request) => \App\Support\AuthRedirect::home($request))->name('home');
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'verified'])
@@ -208,8 +206,15 @@ Route::middleware(['auth', \App\Http\Middleware\GuardBusinessWrites::class])->gr
         ->whereNumber('transferIntent')->can('executePickingTask', 'transferIntent')->name('transfer-intents.picking-task.picks');
 
     // Breeze Profil kezelése
+    Route::get('/munkamenet/allapot', [\App\Http\Controllers\SessionTimeoutController::class,'status'])->middleware('throttle:60,1')->name('session-timeout.status');
+    Route::post('/munkamenet/aktivitas', [\App\Http\Controllers\SessionTimeoutController::class,'activity'])->middleware('throttle:20,1')->name('session-timeout.activity');
     Route::get('/profile', [ProfileController::class, 'edit'])->middleware('cache.headers:private;no_store')->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->middleware('throttle:20,1,profile-update')->name('profile.update');
+    Route::get('/profile/jelszo', [ProfileController::class, 'password'])->middleware('cache.headers:private;no_store')->name('profile.password');
+    Route::get('/profile/ketlepcsos-hitelesites', [ProfileController::class, 'security'])->middleware('cache.headers:private;no_store')->name('profile.security');
+    Route::get('/profile/munkamenetek', [\App\Http\Controllers\ProfileSessionController::class,'index'])->middleware('cache.headers:private;no_store')->name('profile.sessions');
+    Route::post('/profile/munkamenetek/egyebek', [\App\Http\Controllers\ProfileSessionController::class,'others'])->middleware(\App\Http\Middleware\SessionRevocationThrottle::class)->name('profile.sessions.others');
+    Route::post('/profile/munkamenetek/{reference}/megszuntetes', [\App\Http\Controllers\ProfileSessionController::class,'destroy'])->middleware(\App\Http\Middleware\SessionRevocationThrottle::class)->name('profile.sessions.destroy');
+    Route::patch('/profile', [ProfileController::class, 'update'])->middleware('throttle:profile-change')->name('profile.update');
     
     // Mindenki, aki be van jelentkezve (admin, manager, worker) láthatja és kezelheti a termékeket
     Route::middleware(['role:'.implode(',', \App\Http\Middleware\RoleMiddleware::INVENTORY_ROLES)])->group(function () {
@@ -307,8 +312,9 @@ Route::middleware(['auth', \App\Http\Middleware\GuardBusinessWrites::class])->gr
         Route::get('/users/access-overview', \App\Http\Controllers\AccessOverviewController::class)->name('users.access-overview');
         Route::resource('users', UserController::class)->except(['destroy'])->middlewareFor('update', 'throttle:20,1,account-update');
         Route::patch('/users/{user}/access', [UserController::class, 'access'])->name('users.access');
+        Route::post('/users/{user}/force-password', [UserController::class, 'forcePassword'])->middleware(['throttle:force-password', \App\Http\Middleware\RequireRecentAccountPassword::class])->name('users.force-password');
         Route::post('/users/{user}/password-link', [UserController::class, 'passwordLink'])
-            ->middleware('throttle:6,1')->name('users.password-link');
+            ->middleware('throttle:admin-password')->name('users.password-link');
     });
 
 });

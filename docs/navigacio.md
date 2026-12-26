@@ -1,5 +1,11 @@
 # Oldalsávos navigáció
 
+> A [9/E.4.2](9-e-4-2-sajat-munkamenetek-es-eszkozok.md) a közös profilnavigáció negyedik elemeként a **Munkamenetek és eszközök** fület vezeti be, monitorikonnal, `/profile/munkamenetek` útvonallal. A szűk nézetek Továbbiak menüje és a profil legfeljebb 1440 px széles kerete változatlan.
+
+> A profilfülek elkülönülő személy/lakat/pajzs ikonjai és a tényleges tartalomszélességet követő profilkeret: [9/E.3.2](9-e-3-2-profiloldalak-vizualis-velegesitese.md). Az útvonalak és a közös reszponzív modulválasztó működése megmaradt.
+
+> 2026.12.18.: a Profil a közös felső modulnavigációt használja: Személyes adatok, Jelszó módosítása, Kétlépcsős hitelesítés. A közös menüforrás `AppNavigation::PROFILE_TABS`; a régi `/profile` megmaradt. [Útvonalak, reszponzivitás és tesztek](9-e-3-1-profilnavigacio-es-mfa-ux.md).
+
 > 2026. december 10-i záróellenőrzés: [9/D.4.9 – integrációs audit](9-d-4-zaroellenorzes.md). A korábbi fázisok mátrixai és futási eredményei történeti bizonyítékok; az aktuális hatókört és korlátokat a zárójelentés rögzíti.
 
 > Aktuális kiegészítés (2026. december 6.): [9/D.4.8/C – raktárvezetői és katalógus-jogosultságok](jogosultsagi-rendszer-vezeto-es-katalogus.md). A korábbi szakaszok tesztszámai történeti adatok.

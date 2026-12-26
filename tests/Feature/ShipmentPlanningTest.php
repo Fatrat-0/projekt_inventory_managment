@@ -69,6 +69,7 @@ class ShipmentPlanningTest extends TestCase
     public function test_departure_creation_validates_calendar_and_minute_but_allows_an_empty_plan_and_replays(): void
     {
         $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-23T14:23:56Z'));
+        $this->actingAs($this->admin);
         $url = route('shipment-plans.store');
         foreach (['2026-11-22T16:00:00+01:00', '2026-11-23T13:00:00+01:00', '2026-11-23T15:22:59+01:00'] as $past) {
             $this->postJson($url, array_replace($this->createPayload(), ['planned_departure_at' => $past]))
@@ -91,6 +92,7 @@ class ShipmentPlanningTest extends TestCase
             $created = $this->postJson($url, $data)->assertCreated()->assertJsonPath('shipment.planned_departure_at', $expected);
         }
         $this->travel(2)->days();
+        $this->actingAs($this->admin);
         $this->postJson($url, $data)->assertCreated()->assertExactJson($created->json());
         $this->assertDatabaseCount('shipments', 4);
         $this->assertDatabaseCount('shipment_plan_operations', 4);
@@ -99,6 +101,7 @@ class ShipmentPlanningTest extends TestCase
     public function test_the_budapest_clock_change_distinguishes_the_two_absolute_instants(): void
     {
         $this->travelTo(\Illuminate\Support\Carbon::parse('2026-10-25T01:15:43Z'));
+        $this->actingAs($this->admin);
         $url = route('shipment-plans.store');
         $this->get(route('shipments.create'))->assertOk()->assertSee('min="2026-10-25T02:15"', false);
         $this->postJson($url, array_replace($this->createPayload(), ['planned_departure_at' => '2026-10-25T02:30:00+02:00']))
@@ -106,6 +109,7 @@ class ShipmentPlanningTest extends TestCase
         $this->postJson($url, array_replace($this->createPayload(), ['planned_departure_at' => '2026-10-25T02:30:00+01:00']))
             ->assertCreated()->assertJsonPath('shipment.planned_departure_at', '2026-10-25T01:30:00.000000Z');
         $this->travelTo(\Illuminate\Support\Carbon::parse('2026-03-29T01:00:09Z'));
+        $this->actingAs($this->admin);
         $this->get(route('shipments.create'))->assertOk()->assertSee('min="2026-03-29T03:00"', false);
     }
 

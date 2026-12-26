@@ -33,9 +33,9 @@ async function useRegistryAction(page, row, name) {
 
 async function login(page, email = admin) {
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill(email);
-    await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
-    await action(page, 'Log in').click();
+    await page.getByLabel('E-mail-cím', { exact: true }).fill(email);
+    await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
+    await action(page, 'Bejelentkezés').click();
     await expect(page).toHaveURL(/dashboard/);
 }
 

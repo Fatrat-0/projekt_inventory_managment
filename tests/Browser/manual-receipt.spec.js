@@ -14,9 +14,9 @@ const stock = async (page, data) => (await page.request.get('/movements/stock?' 
 
 async function open(page, data, prefill = true) {
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill('warehouse-admin@example.test');
-    await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
-    await button(page, 'Log in').click();
+    await page.getByLabel('E-mail-cím', { exact: true }).fill('warehouse-admin@example.test');
+    await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
+    await button(page, 'Bejelentkezés').click();
     await expect(page).toHaveURL(/dashboard/);
     const query = prefill ? '?' + new URLSearchParams({ product_id: data.product_id, warehouse_id: data.warehouse_id }) : '';
     await page.goto('/movements/create' + query);

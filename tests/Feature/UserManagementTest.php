@@ -32,24 +32,24 @@ class UserManagementTest extends TestCase
         $this->assertSame([['supervisor'], ['receiving_operator']], $account->warehouseMemberships()->orderBy('warehouse_id')->get()->map->roleCodes()->all());
 
         $token = '';
-        Notification::assertSentTo($account, ResetPassword::class, function ($notification) use (&$token, $account) {
-            $token = $notification->token;
-            $this->assertStringStartsWith('https://warehouse.example.test/reset-password/', $notification->toMail($account)->actionUrl);
-
+        Notification::assertSentOnDemand(\App\Notifications\AccountActionLink::class, function ($notification) use (&$token) {
+            $url = $notification->toMail(null)->actionUrl;
+            $this->assertStringStartsWith('https://warehouse.example.test/fiokmuvelet/', $url);
+            $token = basename(parse_url($url, PHP_URL_PATH));
             return true;
         });
         $this->get(route('users.show', $account))->assertOk()->assertHeader('Cache-Control', 'no-store, private')
             ->assertSee('Fiók létrehozása')->assertSee($source->warehouse_name)
             ->assertDontSee($account->password)->assertDontSee($token);
-        $this->assertSame(['created', 'password_link'], $account->accessEvents()->orderBy('id')->pluck('action')->all());
+        $this->assertSame(['created', 'password_link', 'account_delivery'], $account->accessEvents()->orderBy('id')->pluck('action')->all());
 
         $this->post('/logout');
         Auth::forgetGuards();
         $password = 'new-fictional-password';
         $reset = ['email' => $account->email, 'token' => $token, 'password' => $password, 'password_confirmation' => $password];
-        $this->post('/reset-password', $reset)->assertRedirectToRoute('login');
+        $this->post('/fiokmuvelet/'.$token, $reset)->assertRedirectToRoute('login');
         $this->assertFalse($account->fresh()->password_change_required);
-        $this->post('/reset-password', $reset)->assertSessionHasErrors('email');
+        $this->post('/fiokmuvelet/'.$token, $reset)->assertSessionHasErrors('link');
         $this->post('/login', ['email' => $account->email, 'password' => $password])->assertRedirectToRoute('dashboard');
     }
 
@@ -68,15 +68,16 @@ class UserManagementTest extends TestCase
             + $this->edit($actor, 'manager', [$this->membership($changed, 'dispatch_operator'), $this->membership($added, 'receiving_operator')]);
         $this->actingAs($admin)->patch(route('users.update', $actor), $data)->assertRedirectToRoute('users.show', $actor);
         $fresh = $actor->fresh();
-        $this->assertSame($identity, $fresh->only(['name', 'email']));
+        $this->assertSame(['name' => $identity['name'], 'email' => $actor->email], $fresh->only(['name', 'email']));
+        $this->assertDatabaseHas('account_actions', ['user_id' => $actor->id, 'purpose' => 'email_change', 'email' => $identity['email']]);
         $this->assertSame('manager', $fresh->role);
         $this->assertSame([$changed->getKey() => ['dispatch_operator'], $added->getKey() => ['receiving_operator']],
             $fresh->warehouseMemberships()->orderBy('warehouse_id')->get()->keyBy('warehouse_id')->map->roleCodes()->all());
-        $this->assertNull($fresh->email_verified_at);
+        $this->assertNotNull($fresh->email_verified_at);
         $this->assertSame(1, $fresh->access_version);
         $this->assertFalse(Password::tokenExists($actor, $oldToken));
-        $this->assertFalse(Password::tokenExists($newAddress, $otherToken));
-        $audit = $fresh->accessEvents()->sole()->changes;
+        $this->assertTrue(Password::tokenExists($newAddress, $otherToken)); // Pending email is not yet this account's identity.
+        $audit = $fresh->accessEvents()->where('action', 'updated')->sole()->changes;
         // Native MySQL JSON objects may reorder keys. Preserve strict keys and values, not insertion order.
         $roleAudit = $audit['role'];
         ksort($roleAudit);
@@ -116,7 +117,8 @@ class UserManagementTest extends TestCase
             ->assertConflict()->assertSee('Az aktuális adatok átnézése szükséges')->assertSee('Elavult módosítás');
         $this->patchJson($url, array_replace($data, ['review_version' => 2, 'confirm_edit_conflict' => 0]))->assertUnprocessable();
         $this->assertSame($worker->name, $worker->fresh()->name);
-        $this->assertDatabaseCount('user_access_events', 1);
+        $this->assertDatabaseCount('user_access_events', 2);
+        $this->assertSame(1,$worker->accessEvents()->where('action','sessions_revoked')->count());
         $this->patchJson(route('users.update', $admin), $this->edit($admin, 'worker'))
             ->assertUnprocessable()->assertJsonValidationErrors('role');
     }
@@ -278,7 +280,8 @@ class UserManagementTest extends TestCase
         $response = $this->actingAs($admin)->post(route('users.store'), $data);
         $account = User::where('email', $data['email'])->sole();
         $response->assertRedirectToRoute('users.show', $account)->assertSessionHasErrors('password_delivery');
-        $this->assertSame(['created'], $account->accessEvents()->pluck('action')->all());
+        $this->assertSame(['created', 'password_link', 'account_delivery'], $account->accessEvents()->pluck('action')->all());
+        $this->assertDatabaseHas('account_actions', ['user_id' => $account->id, 'delivery' => 'failed']);
         $this->assertDatabaseMissing('password_reset_tokens', ['email' => $account->email]);
         $this->postJson(route('users.store'), $data)->assertUnprocessable()->assertJsonValidationErrors('email');
         $this->assertDatabaseCount('users', 2);
@@ -287,17 +290,15 @@ class UserManagementTest extends TestCase
         $first = '';
         $link = route('users.password-link', $account);
         $this->post($link, ['lock_version' => 1])->assertRedirectToRoute('users.show', $account);
-        Notification::assertSentTo($account, ResetPassword::class, function (ResetPassword $notification) use (&$first) {
-            $first = $notification->token;
-            return true;
+        Notification::assertSentOnDemand(\App\Notifications\AccountActionLink::class, function ($notification) use (&$first) {
+            $first = basename(parse_url($notification->toMail(null)->actionUrl, PHP_URL_PATH)); return true;
         });
-        $this->assertTrue(Password::tokenExists($account, $first));
-        $this->postJson($link, ['lock_version' => 1])->assertUnprocessable()->assertJsonValidationErrors('password_delivery');
-        $this->travel(2)->minutes();
+        $firstId = DB::table('account_actions')->where('token_hash', hash('sha256', $first))->value('id');
         $this->post($link, ['lock_version' => 1])->assertRedirectToRoute('users.show', $account);
-        $this->assertFalse(Password::tokenExists($account, $first));
-        $this->assertSame(['created', 'password_link', 'password_link'], $account->accessEvents()->orderBy('id')->pluck('action')->all());
+        $this->assertNotNull(DB::table('account_actions')->where('id', $firstId)->value('consumed_at'));
+        $this->assertDatabaseHas('account_actions', ['user_id' => $account->id, 'delivery' => 'accepted', 'consumed_at' => null]);
     }
+
 
     public function test_promotion_and_demotion_preserve_existing_warehouse_memberships_and_stale_confirmations_fail(): void
     {
@@ -324,9 +325,16 @@ class UserManagementTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $original = User::factory()->create(['role' => 'worker', 'email' => 'reused@example.test']);
+        Notification::fake();
         $oldToken = Password::createToken($original);
         $this->actingAs($admin)->patch(route('users.update', $original), ['email' => 'former-owner@example.test', 'current_password' => 'password'] + $this->edit($original, 'worker'))
             ->assertRedirectToRoute('users.show', $original);
+        $changeToken = null;
+        Notification::assertSentOnDemand(\App\Notifications\AccountActionLink::class, function ($notification) use (&$changeToken) {
+            $changeToken = basename(parse_url($notification->toMail(null)->actionUrl, PHP_URL_PATH)); return true;
+        });
+        $this->post('/fiokmuvelet/'.$changeToken)->assertRedirectToRoute('login');
+        $this->actingAs($admin);
         $this->post(route('users.store'), ['name' => 'Új tulajdonos', 'email' => 'reused@example.test', 'role' => 'worker',
             'password_delivery' => 'temporary', 'password' => 'temporary-account-password', 'password_confirmation' => 'temporary-account-password'])
             ->assertRedirectToRoute('users.index');
@@ -359,7 +367,9 @@ class UserManagementTest extends TestCase
             ->expectsQuestion('Jelszó megerősítése', 'initial-safe-password')
             ->assertSuccessful();
         $this->assertTrue($pending->fresh()->password_change_required);
-        $this->assertSame('recover@example.test', UserAccess::usableAdmins()->sole()->email);
+        $recovered = User::where('email', 'recover@example.test')->sole();
+        $this->assertFalse($recovered->hasVerifiedEmail());
+        $this->assertFalse($recovered->isUsableAdministrator());
     }
 
     private function membership(Warehouse $warehouse, string $role): array

@@ -109,6 +109,7 @@ class MovementReturnTest extends TestCase
         $this->postReturn($original, $data)->assertRedirect();
         $record = $original->returns()->sole()->getAttributes();
         $this->travel(1)->hour();
+        $this->actingAs($this->user);
         $this->postReturn($original, $data)->assertRedirect();
         $this->assertSame($record, $original->returns()->sole()->getAttributes());
         foreach (['quantity' => 1, 'return_reason' => 'Más indok', 'reference' => 'Más bizonylat'] as $field => $value) {

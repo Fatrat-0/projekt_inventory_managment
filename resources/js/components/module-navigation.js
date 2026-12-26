@@ -132,6 +132,10 @@ export default () => ({
     },
     leave(event) {
         // focusout precedes focusin; activeElement can temporarily be body during native Tab navigation.
+        // WebKit can also report null while pressing a menu link. Hiding the
+        // popover here removes the link before its click can be dispatched.
+        // Native light-dismiss and Escape still handle an actual outside click.
+        if (!event.relatedTarget) return;
         if (!this.$refs.menu.contains(event.relatedTarget) && event.relatedTarget !== this.$refs.trigger) this.close(false);
     },
     restore(event) { if(event.persisted){this.close(false);this.schedule();} },

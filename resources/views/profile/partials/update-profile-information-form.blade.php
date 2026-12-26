@@ -19,7 +19,7 @@
 
     <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6"
         data-native-form :aria-busy="submitting" x-data="{ ...formState(@js(['name' => $user->name, 'email' => $user->email, 'current_password' => ''])), email: '', savedEmail: @js($user->email) }" x-init="email = $el.elements.email.value"
-        @pageshow.window="if ($event.persisted) { email = $el.elements.email.value; $refs.emailPassword.value = '' }">
+        @pageshow.window="if ($event.persisted) { email = $el.elements.email.value; $el.elements.namedItem('current_password').value = '' }">
         @csrf
         @method('patch')
 
@@ -45,17 +45,19 @@
                     </p>
 
                     @if (session('status') === 'verification-link-sent')
-                        <p class="mt-2 font-medium text-sm text-green-600">
-                            {{ 'Elküldtük az új megerősítő hivatkozást az e-mail-címedre.' }}
-                        </p>
+                        <x-alert type="info" class="mt-2">
+                            {{ 'A megerősítő levél átadását kezdeményeztük.' }}
+                        </x-alert>
                     @endif
                 </div>
+            @elseif($user->hasVerifiedEmail())
+                <p class="mt-2 text-sm font-medium text-green-700" role="status">E-mail-cím hitelesítve.</p>
             @endif
         </div>
 
         <div x-show="email.trim() !== savedEmail" @if(trim($draftEmail) === $user->email) style="display: none" @endif>
             <x-input-label for="profile-email-password" value="Jelenlegi jelszó e-mail-cím módosításához" />
-            <x-text-input id="profile-email-password" name="current_password" type="password" autocomplete="current-password" x-ref="emailPassword" aria-describedby="profile-email-password-error" :aria-invalid="$errors->has('current_password') ? 'true' : 'false'"
+            <x-password-input id="profile-email-password" name="current_password" autocomplete="current-password" aria-describedby="profile-email-password-error" :aria-invalid="$errors->has('current_password') ? 'true' : 'false'"
                 x-bind:required="email.trim() !== savedEmail" x-bind:disabled="email.trim() === savedEmail" class="mt-1 block w-full" />
             <x-input-error id="profile-email-password-error" class="mt-2" :messages="$errors->get('current_password')" />
         </div>
@@ -64,7 +66,7 @@
             <x-primary-button variant="indigo" x-bind:disabled="submitting" x-text="submitting ? 'Mentés…' : 'Profil mentése'">Profil mentése</x-primary-button>
             <p x-cloak x-show="dirty && !submitting" class="text-sm text-amber-900">Mentetlen módosítások</p>
             @if (session('status') === 'profile-updated')
-                <p role="status" class="text-sm font-medium text-green-800">A profiladatokat mentettük.</p>
+                <x-alert type="success">A profiladatokat mentettük.</x-alert>
             @endif
         </div>
     </form>

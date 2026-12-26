@@ -16,18 +16,22 @@ class EmailVerificationNotificationController extends Controller
     public function store(Request $request): RedirectResponse
     {
         if ($request->user()->hasVerifiedEmail()) {
-            return redirect()->intended(route('dashboard', absolute: false));
+            return \App\Support\AuthRedirect::intended($request);
         }
+        $returnRoute = \App\Support\AccountState::emailAllowed($request->user()) ? 'profile.edit' : 'verification.notice';
 
         if (!UserAccess::mailAvailable()) {
-            return back()->withErrors(['email' => 'A megerősítő linkhez kézbesítő levelező szükséges.']);
+            return redirect()->route($returnRoute)->withErrors(['email' => 'A megerősítő linkhez kézbesítő levelező szükséges.']);
         }
         try {
-            $request->user()->sendEmailVerificationNotification();
+            \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
+                $user = app(\App\Services\TransferWorkflowOperations::class)->currentActor($request->user(), exclusive: true, accountSetup: true);
+                app(\App\Services\AccountActions::class)->issue($user, 'verify');
+            });
         } catch (TransportExceptionInterface) {
-            return back()->withErrors(['email' => 'A levelező nem tudta elküldeni a megerősítő linket.']);
+            return redirect()->route($returnRoute)->withErrors(['email' => 'A levelező nem tudta elküldeni a megerősítő linket.']);
         }
 
-        return back()->with('status', 'verification-link-sent');
+        return redirect()->route($returnRoute)->with('status_type','info')->with('status', 'verification-link-sent');
     }
 }

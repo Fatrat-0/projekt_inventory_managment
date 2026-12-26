@@ -1,0 +1,5 @@
+<!doctype html><html lang="hu"><head><meta charset="utf-8"><title>{{ $title }}</title></head>
+<body style="background:#f3f4f6;color:#111827;font-family:Arial,sans-serif;margin:0;padding:24px">
+<table role="presentation" style="max-width:600px;width:100%;margin:auto;background:white;border:1px solid #e5e7eb"><tr><td style="background:#4f46e5;color:white;padding:24px;font-size:22px">Készletkezelő</td></tr>
+<tr><td style="padding:24px"><h1 style="font-size:22px">{{ $title }}</h1><p>A fiókod többtényezős hitelesítésével kapcsolatos biztonsági eseményt rögzítettünk.</p><p>Ha nem te kezdeményezted, haladéktalanul fordulj a rendszergazdához. Ne küldj jelszót, hitelesítési kulcsot vagy helyreállítási kódot levélben.</p><p>Ez a levél nem tartalmaz bejelentkezési kódot, és nem old fel biztonsági korlátozást.</p></td></tr>
+<tr><td style="padding:18px;border-top:1px solid #e5e7eb;color:#4b5563;font-size:12px">Automatikus biztonsági értesítés. Kérjük, ne válaszolj rá.</td></tr></table></body></html>

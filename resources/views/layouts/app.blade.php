@@ -2,6 +2,7 @@
 <html lang="hu">
     <head>
         <meta charset="utf-8">
+        <x-favicon />
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         @if(isset($readAccess))<meta name="read-access" content="{{ $readAccess->fingerprint() }}" data-endpoint="{{ route('business-read.status', absolute: false) }}">@endif
@@ -33,5 +34,6 @@
                 </main>
             </div>
         </div>
+        <x-session-timeout />
     </body>
 </html>

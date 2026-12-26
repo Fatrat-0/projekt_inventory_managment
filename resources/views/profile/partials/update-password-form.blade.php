@@ -15,19 +15,19 @@
 
         <div>
             <x-input-label for="update_password_current_password" value="Jelenlegi jelszó" required />
-            <x-text-input id="update_password_current_password" name="current_password" type="password" required aria-describedby="update-password-current_password-error" :aria-invalid="$errors->updatePassword->has('current_password') ? 'true' : 'false'" class="mt-1 block w-full" autocomplete="current-password" />
+            <x-password-input id="update_password_current_password" name="current_password" required aria-describedby="update-password-current_password-error" :aria-invalid="$errors->updatePassword->has('current_password') ? 'true' : 'false'" class="mt-1 block w-full" autocomplete="current-password" />
             <x-input-error id="update-password-current_password-error" :messages="$errors->updatePassword->get('current_password')" class="mt-2" />
         </div>
 
         <div>
             <x-input-label for="update_password_password" value="Új jelszó" required />
-            <x-text-input id="update_password_password" name="password" type="password" required aria-describedby="update-password-password-error" :aria-invalid="$errors->updatePassword->has('password') ? 'true' : 'false'" class="mt-1 block w-full" autocomplete="new-password" />
+            <x-password-input :new-password="true" id="update_password_password" name="password" required aria-describedby="update-password-password-error" :aria-invalid="$errors->updatePassword->has('password') ? 'true' : 'false'" class="mt-1 block w-full" autocomplete="new-password" />
             <x-input-error id="update-password-password-error" :messages="$errors->updatePassword->get('password')" class="mt-2" />
         </div>
 
         <div>
             <x-input-label for="update_password_password_confirmation" value="Új jelszó megerősítése" required />
-            <x-text-input id="update_password_password_confirmation" name="password_confirmation" type="password" required aria-describedby="update-password-password_confirmation-error" :aria-invalid="$errors->updatePassword->has('password_confirmation') ? 'true' : 'false'" class="mt-1 block w-full" autocomplete="new-password" />
+            <x-password-input id="update_password_password_confirmation" name="password_confirmation" required aria-describedby="update-password-password_confirmation-error" :aria-invalid="$errors->updatePassword->has('password_confirmation') ? 'true' : 'false'" class="mt-1 block w-full" autocomplete="new-password" />
             <x-input-error id="update-password-password_confirmation-error" :messages="$errors->updatePassword->get('password_confirmation')" class="mt-2" />
         </div>
 
@@ -35,7 +35,7 @@
             <x-primary-button variant="indigo" x-bind:disabled="submitting" x-text="submitting ? 'Mentés…' : 'Jelszó módosítása'">Jelszó módosítása</x-primary-button>
             <p x-cloak x-show="dirty && !submitting" class="text-sm text-amber-900">Mentetlen módosítások</p>
             @if (session('status') === 'password-updated')
-                <p role="status" class="text-sm font-medium text-green-800">A jelszót módosítottuk.</p>
+                <x-alert type="success">A jelszavad sikeresen megváltozott.</x-alert>
             @endif
         </div>
     </form>

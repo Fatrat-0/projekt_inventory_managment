@@ -76,7 +76,10 @@ class AppNavigationTest extends TestCase
             ['/shipments', 'transfer-intent-pages.index', 'Fuvarok és szállítmányok'],
             ['/shipments/create', 'transfer-intent-pages.index', 'Új fuvar tervezése'],
             ['/users/create', 'users.index', 'Új felhasználó'],
-            ['/profile', null, 'Profil'],
+            ['/profile', null, 'Személyes adatok'],
+            ['/profile/jelszo', null, 'Jelszó módosítása'],
+            ['/profile/ketlepcsos-hitelesites', null, 'Kétlépcsős hitelesítés'],
+            ['/profile/munkamenetek', null, 'Munkamenetek és eszközök'],
         ];
     }
 
@@ -93,7 +96,7 @@ class AppNavigationTest extends TestCase
         $transferModule = $active === 'transfer-intent-pages.index';
         $categoryModule = $active === 'categories.index';
         $hasTopbarNavigation = $transferModule || $categoryModule || $active === 'stock.index' || $active === 'products.index' || $active === 'partners.index' || $active === 'users.index' || $active === 'warehouse-tasks.index'
-            || in_array($path, ['/quality-returns', '/movements/create'], true);
+            || str_starts_with($path, '/profile') || in_array($path, ['/quality-returns', '/movements/create'], true);
         $this->assertCount($hasTopbarNavigation ? 1 : 0, $xpath->query($topbarNavigation));
         if ($transferModule) {
             $tabs = $topbarNavigation."[@aria-label='Átmozgatások modul']";

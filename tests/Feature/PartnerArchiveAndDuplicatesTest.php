@@ -55,14 +55,14 @@ class PartnerArchiveAndDuplicatesTest extends TestCase
         $this->assertTrue($this->active->fresh()->isArchived());
         $archivedAt = $this->active->fresh()->archived_at;
         $updatedAt = $this->active->fresh()->updated_at;
-        $this->travel(1)->hour();
+        $actor=auth()->user();$this->travel(1)->hour();$this->actingAs($actor);
         $this->patch(route('partners.archive', $this->active), ['context' => $context])->assertRedirect($url);
         $this->assertTrue($archivedAt->equalTo($this->active->fresh()->archived_at));
         $this->assertTrue($updatedAt->equalTo($this->active->fresh()->updated_at));
         $this->patch(route('partners.restore', $this->active), ['context' => $context])->assertRedirect($url);
         $this->assertFalse($this->active->fresh()->isArchived());
         $restoredAt = $this->active->fresh()->updated_at;
-        $this->travel(1)->hour();
+        $this->travel(1)->hour();$this->actingAs($actor);
         $this->patch(route('partners.restore', $this->active))->assertRedirect();
         $this->assertTrue($restoredAt->equalTo($this->active->fresh()->updated_at));
         $this->assertEquals($before, $this->active->fresh()->only(array_keys($before)));

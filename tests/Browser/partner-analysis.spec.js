@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import {execFileSync} from 'node:child_process';
 let f;
 test.beforeAll(()=>{f=JSON.parse(execFileSync('php',['tests/Browser/partner-analysis-fixture.php'],{encoding:'utf8'}));});
-async function login(page,email=f.admin){await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Password',{exact:true}).fill('browser-test-password');await page.getByRole('button',{name:'Log in',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
+async function login(page,email=f.admin){await page.goto('/login');await page.getByLabel('E-mail-cím',{exact:true}).fill(email);await page.getByLabel('Jelszó',{exact:true}).fill('browser-test-password');await page.getByRole('button',{name:'Bejelentkezés',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
 const query=()=>`warehouse_id=${f.warehouse}&product_id=${f.product}&date_from=2026-03-28&date_to=2026-03-30`;
 
 test('a partnernavigáció két fület és megőrzött törzsadatlista-állapotot ad',async({page})=>{

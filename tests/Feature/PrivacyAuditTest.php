@@ -175,8 +175,9 @@ class PrivacyAuditTest extends TestCase
         $this->assertSame($admin->email, $admin->fresh()->email);
         $this->patch(route('users.update', $worker), ['name' => $worker->name, 'email' => 'worker-updated@example.test',
             'role' => 'worker', 'lock_version' => 1, 'current_password' => 'password'])->assertRedirectToRoute('users.show', $worker);
-        $this->assertSame('worker-updated@example.test', $worker->fresh()->email);
-        $event = $worker->accessEvents()->sole();
+        $this->assertSame($worker->email, $worker->fresh()->email);
+        $this->assertDatabaseHas('account_actions', ['user_id' => $worker->id, 'purpose' => 'email_change', 'email' => 'worker-updated@example.test']);
+        $event = $worker->accessEvents()->where('action', 'updated')->sole();
         $this->assertSame(['email'], $event->changes['fields']);
     }
 
@@ -188,7 +189,8 @@ class PrivacyAuditTest extends TestCase
         $this->actingAs($account)->post(route('verification.send'))->assertSessionHasErrors('email');
         $this->post(route('logout'));
         \Illuminate\Support\Facades\Auth::forgetGuards();
-        $this->post(route('password.email'), ['email' => $account->email])->assertSessionHasErrors('email');
+        $this->post(route('password.email'), ['email' => $account->email])->assertSessionHasNoErrors()
+            ->assertRedirect(route('password.request'))->assertSessionHas('status', \App\Http\Controllers\Auth\PasswordResetLinkController::PUBLIC_STATUS);
         Notification::assertNothingSent();
         $this->assertDatabaseMissing('password_reset_tokens', ['email' => $account->email]);
     }

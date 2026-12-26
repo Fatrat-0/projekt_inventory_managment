@@ -204,3 +204,7 @@ A Statisztika és az önálló ABC-oldal fejlécéből közös, testreszabható 
 ## 9/D.5.3 – Partnerstatisztika PDF
 
 A Statisztika fejlécéből testreszabható partnerforgalmi PDF nyitható (`reports.partner-statistics`). Közös adatolvasó: PartnerAnalysisController::analysisData, változatlan PartnerAnalytics/MovementFlow szabályok és InventoryReadSnapshot. Kizárólag admin és helyi jogosult manager; workernek és hálózati partnerforgalomra nincs exportjog. Nincs kontaktcímtár vagy pénzügyi érték az exportban. [Tartalom, függőségek, jogosultság, mérés és tényleges teszteredmények](partnerstatisztika-pdf.md).
+
+## 9/E.2 – Hitelesítési előfeltételek
+
+A globális és raktári szerepkörök jelentése változatlan. Az üzleti hozzáféréshez a közös fiókéletciklusnak is teljesülnie kell; ez a friss tranzakciós aktorellenőrzésben is érvényesül. Az új, külön adminisztrátori force-reset művelet friss jelszómegerősítést, indokot és verziót kér, és védi az utolsó használható admint. A szerepkör-katalógus ezért 68 szabályt tartalmaz (korábban 67), nem új üzleti szerepkört. Részletek: [9/E.2](9-e-2-fiokaktivalas-es-jelszobiztonsag.md).

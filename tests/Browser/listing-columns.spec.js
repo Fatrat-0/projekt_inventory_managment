@@ -9,9 +9,9 @@ const panel = page => page.getByRole('dialog', { name: /^(Táblázat oszlopai|K�
 const cells = (page, key) => table(page).locator('[data-listing-column="'+key+'"]:visible');
 async function login(page) {
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill('warehouse-admin@example.test');
-    await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
-    await page.getByRole('button', { name: 'Log in', exact: true }).click(); await expect(page).toHaveURL(/dashboard/);
+    await page.getByLabel('E-mail-cím', { exact: true }).fill('warehouse-admin@example.test');
+    await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
+    await page.getByRole('button', { name: 'Bejelentkezés', exact: true }).click(); await expect(page).toHaveURL(/dashboard/);
 }
 async function post(page, url, data) {
     const response = await page.request.post(url, { headers: { 'X-CSRF-TOKEN': await page.locator('meta[name="csrf-token"]').getAttribute('content') }, data, maxRedirects: 0 });

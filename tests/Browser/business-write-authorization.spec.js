@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 let f;
 test.beforeAll(()=>{f=JSON.parse(execFileSync('php',['tests/Browser/business-write-fixture.php'],{encoding:'utf8'}));});
-async function login(page,account){await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(f.users[account]);await page.getByLabel('Password',{exact:true}).fill('browser-test-password');await page.getByRole('button',{name:'Log in',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
+async function login(page,account){await page.goto('/login');await page.getByLabel('E-mail-cím',{exact:true}).fill(f.users[account]);await page.getByLabel('Jelszó',{exact:true}).fill('browser-test-password');await page.getByRole('button',{name:'Bejelentkezés',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
 const csrf=page=>page.locator('meta[name="csrf-token"]').getAttribute('content');
 
 test('a worker felülete olvasható, a globális törzsadat és a helyi konfiguráció külön védett',async({page})=>{

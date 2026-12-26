@@ -4,9 +4,9 @@ import { randomUUID } from 'node:crypto';
 
 test('admin can review local role edits and use the filter, keyboard menu and responsive settings', async ({ page }) => {
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill('warehouse-admin@example.test');
-    await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
-    await page.getByRole('button', { name: 'Log in', exact: true }).click();
+    await page.getByLabel('E-mail-cím', { exact: true }).fill('warehouse-admin@example.test');
+    await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
+    await page.getByRole('button', { name: 'Bejelentkezés', exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.goto('/users');
     await page.getByLabel('Név vagy e-mail-cím', { exact: true }).fill('browser@example.test');
@@ -39,11 +39,11 @@ test('admin can review local role edits and use the filter, keyboard menu and re
     await expect(warehouse).toHaveAttribute('placeholder', 'Keresés raktárnév alapján…');
     await warehouse.fill('Északi');
     await page.getByRole('option', { name: 'Északi tesztraktár', exact: true }).click();
-    const north = page.getByRole('group', { name: 'Helyi szerepkörök · Északi tesztraktár' });
-    const pickerRole = north.getByRole('checkbox', { name: 'Kitároló', exact: true });
-    const receivingRole = north.getByRole('checkbox', { name: 'Átvevő', exact: true });
+    const north = page.getByRole('rowgroup', { name: 'Helyi szerepkörök · Északi tesztraktár', exact: true });
+    const pickerRole = north.getByRole('checkbox', { name: 'Északi tesztraktár – Kitároló', exact: true });
+    const receivingRole = north.getByRole('checkbox', { name: 'Északi tesztraktár – Átvevő', exact: true });
     const reviewButton = page.getByRole('button', { name: 'Módosítások ellenőrzése' });
-    await expect(north.getByRole('checkbox', { name: 'Igénylő', exact: true })).toBeFocused();
+    await expect(north.getByRole('checkbox', { name: 'Északi tesztraktár – Igénylő', exact: true })).toBeFocused();
     await expect(reviewButton).toBeDisabled();
     await page.keyboard.press('Tab');
     await expect(pickerRole).toBeFocused();
@@ -53,6 +53,7 @@ test('admin can review local role edits and use the filter, keyboard menu and re
     await page.keyboard.press('Space');
     await expect(pickerRole).toBeChecked();
     await expect(receivingRole).toBeChecked();
+    await north.getByRole('button', { name: 'Tagság részletei · Északi tesztraktár', exact: true }).click();
     const capabilities = page.getByRole('group', { name: 'Együttes helyi jogosultságok · Északi tesztraktár' });
     await expect(capabilities.getByText('Igény benyújtása', { exact: true })).toHaveCount(1);
     await expect(capabilities.getByText('Több szerepkör is megadja').filter({ visible: true })).toHaveCount(2);
@@ -105,9 +106,9 @@ test('admin can review local role edits and use the filter, keyboard menu and re
 
 test('changing an account email asks for the current password without retaining a failed entry', async ({ page }) => {
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill('warehouse-admin@example.test');
-    await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
-    await page.getByRole('button', { name: 'Log in', exact: true }).click();
+    await page.getByLabel('E-mail-cím', { exact: true }).fill('warehouse-admin@example.test');
+    await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
+    await page.getByRole('button', { name: 'Bejelentkezés', exact: true }).click();
     await page.goto('/profile');
     const email = page.getByLabel('E-mail', { exact: true });
     const password = page.getByLabel('Jelenlegi jelszó e-mail-cím módosításához', { exact: true });
@@ -130,9 +131,9 @@ test('new form compares actual changes and long account cards keep list context 
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill('warehouse-admin@example.test');
-    await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
-    await page.getByRole('button', { name: 'Log in', exact: true }).click();
+    await page.getByLabel('E-mail-cím', { exact: true }).fill('warehouse-admin@example.test');
+    await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
+    await page.getByRole('button', { name: 'Bejelentkezés', exact: true }).click();
     await page.goto('/users/create');
     const dirty = page.getByText('Mentetlen módosítások.', { exact: true });
     const create = page.getByRole('button', { name: 'Felhasználó létrehozása', exact: true });
@@ -157,12 +158,12 @@ test('new form compares actual changes and long account cards keep list context 
     const picker = page.getByRole('combobox', { name: 'Raktár hozzáadása', exact: true });
     await picker.fill('Északi');
     await page.getByRole('option', { name: 'Északi tesztraktár', exact: true }).click();
-    const north = page.getByRole('group', { name: 'Helyi szerepkörök · Északi tesztraktár' });
-    await north.getByRole('checkbox', { name: 'Kitároló', exact: true }).check();
-    await north.getByRole('checkbox', { name: 'Átvevő', exact: true }).check();
+    const north = page.getByRole('rowgroup', { name: 'Helyi szerepkörök · Északi tesztraktár', exact: true });
+    await north.getByRole('checkbox', { name: 'Északi tesztraktár – Kitároló', exact: true }).check();
+    await north.getByRole('checkbox', { name: 'Északi tesztraktár – Átvevő', exact: true }).check();
     await picker.fill('Déli');
     await page.getByRole('option', { name: 'Déli tesztraktár', exact: true }).click();
-    await page.getByRole('group', { name: 'Helyi szerepkörök · Déli tesztraktár' }).getByRole('checkbox', { name: 'Kitároló', exact: true }).check();
+    await page.getByRole('rowgroup', { name: 'Helyi szerepkörök · Déli tesztraktár', exact: true }).getByRole('checkbox', { name: 'Déli tesztraktár – Kitároló', exact: true }).check();
     await page.getByRole('radio', { name: 'Ideiglenes jelszó' }).check();
     await page.locator('[name=password]').fill('disposable-local-password');
     await page.locator('[name=password_confirmation]').fill('disposable-local-password');

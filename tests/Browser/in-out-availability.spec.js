@@ -11,9 +11,9 @@ test('stock and movement screens separate the protected receipt from direct issu
     const state = JSON.parse(execFileSync('php', ['tests/Browser/read-shipment-receiving.php', String(shipment.id)], { encoding: 'utf8' }));
     const transit = state.transit.find(row => row.product_id === product.id);
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill('warehouse-admin@example.test');
-    await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
-    await page.getByRole('button', { name: 'Log in' }).click();
+    await page.getByLabel('E-mail-cím', { exact: true }).fill('warehouse-admin@example.test');
+    await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
+    await page.getByRole('button', { name: 'Bejelentkezés' }).click();
     await expect(page).toHaveURL(/dashboard/);
     const params = new URLSearchParams({ product_id: product.id, warehouse_id: product.warehouse });
     seedUsableStock({ product_id: product.id, warehouse_id: product.warehouse, quantity: 50 });

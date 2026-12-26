@@ -17,11 +17,11 @@ class VerifyEmailController extends Controller
     public function __invoke(EmailVerificationRequest $request): RedirectResponse
     {
         DB::transaction(function () use ($request) {
-            $user = app(TransferWorkflowOperations::class)->currentActor($request->user(), exclusive: true);
+            $user = app(TransferWorkflowOperations::class)->currentActor($request->user(), exclusive: true, accountSetup: true);
             abort_unless(hash_equals(sha1($user->getEmailForVerification()), (string) $request->route('hash')), 403);
             if (!$user->hasVerifiedEmail() && $user->markEmailAsVerified()) event(new Verified($user));
         }, 3);
 
-        return redirect()->intended(route('dashboard', absolute: false).'?verified=1');
+        return \App\Support\AuthRedirect::intended($request, '/dashboard?verified=1');
     }
 }

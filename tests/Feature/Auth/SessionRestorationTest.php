@@ -13,13 +13,13 @@ class SessionRestorationTest extends TestCase
         $guard=Auth::guard('web');$name=$guard->getRecallerName();
         $value=$u->id.'|'.$u->remember_token.'|'.$guard->hashPasswordForCookie($u->password);
         User::whereKey($u->id)->update(['deactivated_at'=>now()]);Auth::forgetGuards();
-        $this->withCookie($name,$value)->followingRedirects()->get('/stock/statistics')->assertOk()->assertSee('Log in');
+        $this->withCookie($name,$value)->followingRedirects()->get('/stock/statistics')->assertOk()->assertSee('Bejelentkezés');
     }
-    public function test_remember_cookie_with_missing_session_restores_active_versioned_account(): void
+    public function test_old_remember_cookie_cannot_restore_an_active_versioned_account(): void
     {
         $u=User::factory()->create(['role'=>'admin','remember_token'=>'isolated-test-token','access_version'=>3]);
         $g=Auth::guard('web');$name=$g->getRecallerName();$value=$u->id.'|'.$u->remember_token.'|'.$g->hashPasswordForCookie($u->password);Auth::forgetGuards();
-        $this->withCookie($name,$value)->get('/stock/statistics')->assertOk();
+        $this->withCookie($name,$value)->get('/stock/statistics')->assertRedirect(route('login'));
     }
     public function test_expired_session_redirects_to_login_and_returns_to_original_query(): void
     {
@@ -40,6 +40,7 @@ class SessionRestorationTest extends TestCase
         $u=User::factory()->create(['role'=>'admin']);$id=\Illuminate\Support\Str::random(40);
         if($state!=='missing')\Illuminate\Support\Facades\DB::table('sessions')->insert(['id'=>$id,'user_id'=>$u->id,'payload'=>base64_encode(serialize([Auth::guard('web')->getName()=>$u->id,'account_access_version'=>0,'_token'=>\Illuminate\Support\Str::random(40)])),'last_activity'=>time()-($state==='expired'?86400:0)]);
         $response=$this->withCookie(config('session.cookie'),$id)->get('/stock/statistics?metric=physical');
-        if($state==='valid')$response->assertOk();else $response->assertRedirect(route('login'));
+        // A legacy payload is not an authenticated registry admission, even while its storage TTL is valid.
+        $response->assertRedirect(route('login'));
     }
 }

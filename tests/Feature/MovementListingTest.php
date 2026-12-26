@@ -251,6 +251,7 @@ class MovementListingTest extends TestCase
     public function test_date_presets_preserve_filters_reset_page_and_include_full_boundary_days(string $key, string $from, string $to): void
     {
         $this->travelTo(\Illuminate\Support\Carbon::parse('2026-03-01 00:30:00'));
+        $this->actingAs($this->user);
         $params = ['search' => 'Alpha', 'type' => 'in', 'product_id' => $this->product->product_id,
             'warehouse_id' => $this->warehouse->warehouse_id, 'user_id' => $this->user->id,
             'sort_by' => 'quantity', 'sort_dir' => 'asc', 'per_page' => 25, 'page' => 3,
@@ -323,12 +324,14 @@ class MovementListingTest extends TestCase
     public function test_quick_date_ranges_handle_calendar_boundaries_and_remain_fixed_in_return_context(string $now, string $key, string $from, string $to): void
     {
         $this->travelTo(\Illuminate\Support\Carbon::parse($now));
+        $this->actingAs($this->user);
         $presets = $this->get(route('movements.index'))->assertOk()->viewData('datePresets');
         parse_str(parse_url($presets[$key]['url'], PHP_URL_QUERY), $query);
         $this->assertSame($from, $query['date_from']);
         $this->assertSame($to, $query['date_to']);
         $list = $this->get($presets[$key]['url'])->assertOk();
         $this->travel(2)->days();
+        $this->actingAs($this->user); // Return context survives a new login, not a two-day idle session.
         $form = $this->get($list->viewData('createUrl'))->assertOk();
         parse_str(parse_url($form->viewData('returnUrl'), PHP_URL_QUERY), $returned);
         $this->assertSame($from, $returned['date_from']);

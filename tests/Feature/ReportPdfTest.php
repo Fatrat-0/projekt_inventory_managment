@@ -152,7 +152,7 @@ class ReportPdfTest extends TestCase
         $worker = User::factory()->create(['role'=>'worker']);
         $this->actingAs($worker)->get(route('reports.category'))->assertForbidden();
         $worker->forceFill(['deactivated_at'=>now()])->save();
-        $this->get(route('reports.stock'))->assertRedirect('/login');
+        $this->get(route('reports.stock'))->assertUnauthorized()->assertJsonPath('reason','security_change');
     }
 
     public function test_invalid_parameters_are_rejected_and_export_never_opens_render_transaction(): void

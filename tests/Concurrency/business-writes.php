@@ -84,6 +84,9 @@ try {
         ['supervise revoked during scrap', 'quality', 'worker', ['supervisor'], 'roles'],
         ['partial revoke retains pick but removes receive', 'receive', 'worker', ['receiving_operator', 'dispatch_operator'], 'partial'],
         ['receipt replay after revoke', 'replay', 'worker', ['receiving_operator'], 'roles'],
+        ['force-reset before fresh receipt', 'receive', 'worker', ['receiving_operator'], 'force'],
+        ['receipt replay after force-reset', 'replay', 'worker', ['receiving_operator'], 'force'],
+        ['commit before later force-reset remains committed', 'master', 'manager', [], 'after_force'],
         ['commit before later demotion remains committed', 'master', 'manager', [], 'after'],
     ];
     foreach ($cases as [$name, $kind, $role, $roles, $change]) {
@@ -107,6 +110,11 @@ try {
         try {
             $process->start(); waitFile($barrier.'/ready');
             $revoke = function () use ($actor, $change, $membership) {
+                if (in_array($change, ['force', 'after_force'], true)) {
+                    $adminActor = User::factory()->create(['role' => 'admin']);
+                    app(\App\Services\UserAccess::class)->forcePassword($adminActor, $actor->fresh(), (int) $actor->fresh()->lock_version, 'compromised');
+                    return;
+                }
                 DB::transaction(function () use ($actor, $change, $membership) {
                     User::whereKey($actor->id)->lockForUpdate()->firstOrFail();
                     if ($change === 'demote' || $change === 'after' || $change === 'baseline') User::whereKey($actor->id)->update(['role' => 'worker']);
@@ -115,11 +123,11 @@ try {
                     else $membership->syncRoles(['requester']);
                 });
             };
-            if ($change !== 'after') $revoke();
+            if (!in_array($change, ['after','after_force'], true)) $revoke();
             file_put_contents($barrier.'/go', '1'); $process->wait();
             requireTrue($process->isSuccessful(), $name.': '.$process->getErrorOutput());
-            requireTrue(trim($process->getOutput()) === (in_array($change, ['after','baseline'], true) ? 'COMMITTED' : 'REJECTED'), $name.': '.$process->getOutput());
-            if (in_array($change, ['after','baseline'], true)) { if ($change === 'after') $revoke(); requireTrue((float) $product->fresh()->price === 101.0, 'A lawful committed write was lost.'); }
+            requireTrue(trim($process->getOutput()) === (in_array($change, ['after','after_force','baseline'], true) ? 'COMMITTED' : 'REJECTED'), $name.': '.$process->getOutput());
+            if (in_array($change, ['after','after_force','baseline'], true)) { if (in_array($change, ['after','after_force'], true)) $revoke(); requireTrue((float) $product->fresh()->price === 101.0, 'A lawful committed write was lost.'); }
             else requireTrue($before === ['stock' => $stock->fresh()->getAttributes(), 'price' => $product->fresh()->price, 'floor' => $warehouse->fresh()->floor_version, 'movements' => InventoryMovement::count(), 'quality' => \App\Models\ReturnQualityAction::count()], $name.': an unauthorized write happened.');
             if ($change === 'partial') requireTrue($actor->fresh()->hasWarehouseCapability('pick', $warehouse->getKey(), false), 'Remaining pick capability was lost.');
             echo 'PASS '.$name.PHP_EOL;

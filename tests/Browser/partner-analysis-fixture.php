@@ -8,8 +8,8 @@ require __DIR__.'/environment.php';require $root.'/vendor/autoload.php';
 $app=require $root.'/bootstrap/app.php';$app->useStoragePath($runtime.'/storage');$app->make(Kernel::class)->bootstrap();
 if($app->configurationIsCached() || DB::getDriverName()!=='sqlite' || realpath(DB::connection()->getDatabaseName())!==realpath($database))throw new RuntimeException('Csak az elkülönített böngészős tesztadatbázis módosítható.');
 $data=DB::transaction(function(){
-    $token=bin2hex(random_bytes(5));$admin=User::forceCreate(['name'=>'Partnerpróba admin','email'=>'partner-admin-'.$token.'@example.test','password'=>Hash::make('browser-test-password'),'role'=>'admin']);
-    $worker=User::forceCreate(['name'=>'Partnerpróba raktáros','email'=>'partner-worker-'.$token.'@example.test','password'=>Hash::make('browser-test-password'),'role'=>'worker']);
+    $token=bin2hex(random_bytes(5));$admin=User::forceCreate(['email_verified_at' => now(), 'name'=>'Partnerpróba admin','email'=>'partner-admin-'.$token.'@example.test','password'=>Hash::make('browser-test-password'),'role'=>'admin']);
+    $worker=User::forceCreate(['email_verified_at' => now(), 'name'=>'Partnerpróba raktáros','email'=>'partner-worker-'.$token.'@example.test','password'=>Hash::make('browser-test-password'),'role'=>'worker']);
     $warehouse=Warehouse::create(['warehouse_name'=>'Partnerpróba saját '.$token]);$secret=Warehouse::create(['warehouse_name'=>'Partnerpróba idegen '.$token]);$worker->addWarehouseMembership($warehouse->getKey(),['requester']);
     $manager=User::factory()->create(['role'=>'manager','email'=>'partner-manager-'.$token.'@example.test','password'=>Hash::make('browser-test-password')]);$manager->addWarehouseMembership($warehouse->getKey(),['requester']);
     $category=Category::create(['category_name'=>'Partnerpróba '.$token]);$product=Product::create(['product_name'=>'Partnerpróba termék '.$token,'sku'=>'PA-'.$token,'price'=>100,'category_id'=>$category->getKey()]);Stock::create(['product_id'=>$product->getKey(),'warehouse_id'=>$warehouse->getKey(),'quantity'=>100]);

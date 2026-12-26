@@ -4,9 +4,9 @@ import {test, expect} from '@playwright/test';
 test('alacsony ablakban a navigáció görgethető, a modulok és lapműveletek elérhetők', async ({page}) => {
     await page.setViewportSize({width:320,height:256});
     await page.goto('/login');
-    await page.getByLabel('Email', {exact:true}).fill('warehouse-admin@example.test');
-    await page.getByLabel('Password', {exact:true}).fill('browser-test-password');
-    await page.getByRole('button', {name:'Log in',exact:true}).click();
+    await page.getByLabel('E-mail-cím', {exact:true}).fill('warehouse-admin@example.test');
+    await page.getByLabel('Jelszó', {exact:true}).fill('browser-test-password');
+    await page.getByRole('button', {name:'Bejelentkezés',exact:true}).click();
     await page.goto('/stock');
     await page.evaluate(() => {document.documentElement.style.fontSize='24px';});
     const header = page.locator('[data-app-topbar]');

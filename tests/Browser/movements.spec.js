@@ -3,9 +3,9 @@ import { test, expect } from '@playwright/test';
 
 async function login(page, email = 'business-operator@example.test') {
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill(email);
-    await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
-    await page.getByLabel('Password', { exact: true }).press('Enter');
+    await page.getByLabel('E-mail-cím', { exact: true }).fill(email);
+    await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
+    await page.getByLabel('Jelszó', { exact: true }).press('Enter');
     await expect(page).toHaveURL(/dashboard/);
 }
 

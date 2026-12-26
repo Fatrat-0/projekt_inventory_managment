@@ -1,16 +1,17 @@
 import { randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 
 async function login(page, email, password, remember = false, first = false) {
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill(email);
-    await page.getByLabel('Password', { exact: true }).fill(password);
-    if (remember) await page.getByLabel('Remember me').check();
-    await page.getByRole('button', { name: 'Log in', exact: true }).click();
+    await page.getByLabel('E-mail-cím', { exact: true }).fill(email);
+    await page.getByLabel('Jelszó', { exact: true }).fill(password);
+    if (remember){await expect(page.locator('[name=remember]')).toHaveCount(0);await page.locator('form').evaluate(form=>{const input=document.createElement('input');input.type='hidden';input.name='remember';input.value='1';form.append(input);});}
+    await page.getByRole('button', { name: 'Bejelentkezés', exact: true }).click();
     await expect(page).toHaveURL(first ? /\/elso-bejelentkezes$/ : /\/dashboard$/);
 }
 
-test('admin can revoke open and remembered sessions and reactivation requires a new login', async ({ page, browser }) => {
+test('admin can revoke open sessions, persistent login is disabled and reactivation requires a new login', async ({ page, browser }) => {
     await login(page, 'warehouse-admin@example.test', 'browser-test-password');
     await page.goto('/users/create');
     const name = 'Próba hozzáférés';
@@ -38,13 +39,19 @@ test('admin can revoke open and remembered sessions and reactivation requires a 
         await workerPage.locator('[name=password]').fill(password);
         await workerPage.locator('[name=password_confirmation]').fill(password);
         await workerPage.getByRole('button', { name: 'Jelszó mentése' }).click();
-        await expect(workerPage).toHaveURL(/\/dashboard$/);
+        await expect(workerPage).toHaveURL(/\/verify-email$/);
+        expect((await worker.request.get('/read-access', { headers: { Accept: 'application/json' } })).status()).toBe(403);
+        const mailbox = JSON.parse(execFileSync('php', ['tests/Browser/account-lifecycle-fixture.php', email], { encoding: 'utf8' }));
+        await workerPage.goto(mailbox.path);
+        await workerPage.getByRole('button', { name: 'E-mail-cím igazolása', exact: true }).click();
+        await expect(workerPage).toHaveURL(/\/login$/);
+        await login(workerPage, email, password);
         await worker.clearCookies();
         await login(workerPage, email, password, true);
         await login(await secondDevice.newPage(), email, password);
         const oldSession = await worker.storageState();
         const rememberCookies = oldSession.cookies.filter(cookie => cookie.name.startsWith('remember_web_'));
-        expect(rememberCookies).toHaveLength(1);
+        expect(rememberCookies).toHaveLength(0);
         expect((await worker.request.get('/users')).status()).toBe(403);
 
         await account.getByRole('button', { name: /^Műveletek:/ }).click();
@@ -73,7 +80,7 @@ test('admin can revoke open and remembered sessions and reactivation requires a 
         await expect(account.getByText('Aktív', { exact: true })).toBeVisible();
         const oldDevice = await secondDevice.request.get('/dashboard', { maxRedirects: 0 });
         expect(oldDevice.headers().location).toMatch(/\/login$/);
-        const stale = await browser.newContext({ storageState: { cookies: rememberCookies, origins: [] } });
+        const stale = await browser.newContext({ storageState: oldSession });
         try {
             const result = await stale.request.get('/dashboard', { maxRedirects: 0 });
             expect(result.headers().location).toMatch(/\/login$/);
@@ -85,4 +92,18 @@ test('admin can revoke open and remembered sessions and reactivation requires a 
     } finally {
         await Promise.all([worker.close(), secondDevice.close()]);
     }
+});
+
+
+test('force-reset completes with inline fresh administrator confirmation', async ({page}) => {
+    const target = JSON.parse(execFileSync('php', ['tests/Browser/account-lifecycle-fixture.php', 'new-worker'], {encoding: 'utf8'}));
+    await login(page, 'warehouse-admin@example.test', 'browser-test-password');
+    await page.goto('/users/'+target.id);
+    await page.getByRole('button', {name:'Jelszóváltoztatás kikényszerítése', exact:true}).click();
+    const dialog = page.getByRole('dialog', {name:'Biztonsági jelszócsere megerősítése', exact:true});
+    await dialog.getByLabel('Indok', {exact:true}).selectOption('compromised');
+    await dialog.getByLabel('Saját adminisztrátori jelszó', {exact:true}).fill('browser-test-password');
+    await dialog.getByRole('button', {name:'Jelszócsere kikényszerítése', exact:true}).click();
+    await expect(page).toHaveURL(new RegExp('/users/'+target.id+'$'));
+    await expect(page.getByText('Biztonsági jelszóbeállítás szükséges', {exact:true})).toBeVisible();
 });

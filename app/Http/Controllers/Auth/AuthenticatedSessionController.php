@@ -27,11 +27,23 @@ class AuthenticatedSessionController extends Controller
     {
         $request->authenticate();
 
-        $request->session()->regenerate();
+        if ($pending = app(\App\Services\Mfa::class)->pending($request)) {
+            return redirect()->route(\App\Support\MfaState::active($pending) ? 'mfa.challenge' : 'mfa.setup');
+        }
 
-        if ($request->user()->password_change_required) return redirect()->route('password.setup');
+        $user=$request->user();
+        if (!$user) {
+            app(\App\Services\SessionRegistry::class)->endCurrent($request);
+            $request->session()->invalidate(); $request->session()->regenerateToken();
+            throw new \Illuminate\Auth\AuthenticationException('Az ellenőrzés érvényét vesztette. Jelentkezz be újra.',['web']);
+        }
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        $request->session()->regenerate(true);
+        app(\App\Services\SessionRegistry::class)->admit($request,$user,'password');
+
+        if (!\App\Support\AccountState::usable($request->user())) return \App\Support\AuthRedirect::home($request);
+
+        return \App\Support\AuthRedirect::intended($request);
     }
 
     /**
@@ -39,12 +51,13 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        app(\App\Services\SessionRegistry::class)->endCurrent($request);
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
 
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        return redirect()->route('login')->with('status_type','success')->with('status', 'Sikeresen kijelentkeztél.');
     }
 }

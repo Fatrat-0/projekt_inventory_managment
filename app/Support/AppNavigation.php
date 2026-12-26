@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Gate;
 
 class AppNavigation
 {
+    public const PROFILE_TABS = ['profile.edit' => 'Személyes adatok', 'profile.password' => 'Jelszó módosítása', 'profile.security' => 'Kétlépcsős hitelesítés', 'profile.sessions' => 'Munkamenetek és eszközök'];
     public const WAREHOUSE_TASK_TABS = [
         'picking' => ['warehouse-picking-pages', 'Kitárolás', 'tray-out'],
         'receiving' => ['warehouse-receiving-pages', 'Átvétel', 'tray-in'],
@@ -91,7 +92,7 @@ class AppNavigation
             'quality-returns' => ['Visszáru-minősítés', 'quality-returns.index', null],
             'users' => ['Felhasználók', 'users.index', 'Új felhasználó'],
             'role-help' => ['Szerepkörök és jogosultságok', 'role-help', null],
-            'profile' => ['Profil', 'profile.edit', null],
+            'profile' => [self::PROFILE_TABS[$request->route()?->getName()] ?? 'Személyes adatok', 'profile.edit', null],
             'app-search' => ['Gyorskereső', 'app-search.index', null],
             default => ['Vezérlőpult', 'dashboard', null],
         };

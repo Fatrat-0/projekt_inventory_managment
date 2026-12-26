@@ -21,9 +21,9 @@ const screenshotDir = process.env.PICKING_SCREENSHOT_DIR;
 
 async function login(page, email = adminEmail) {
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill(email);
-    await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
-    await page.getByRole('button', { name: 'Log in', exact: true }).click();
+    await page.getByLabel('E-mail-cím', { exact: true }).fill(email);
+    await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
+    await page.getByRole('button', { name: 'Bejelentkezés', exact: true }).click();
     await expect(page).toHaveURL(/dashboard/);
 }
 

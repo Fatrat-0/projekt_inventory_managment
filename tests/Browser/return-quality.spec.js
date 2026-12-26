@@ -4,9 +4,9 @@ import { seedUsableStock } from './movement-fixtures';
 
 test.beforeEach(async ({ page }, testInfo) => {
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill(testInfo.title.startsWith('confirmation fits extreme') ? 'business-manager@example.test' : 'business-operator@example.test');
-    await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
-    await page.getByRole('button', { name: 'Log in', exact: true }).click();
+    await page.getByLabel('E-mail-cím', { exact: true }).fill(testInfo.title.startsWith('confirmation fits extreme') ? 'business-manager@example.test' : 'business-operator@example.test');
+    await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
+    await page.getByRole('button', { name: 'Bejelentkezés', exact: true }).click();
     await expect(page).toHaveURL(/dashboard/);
 });
 
@@ -169,9 +169,9 @@ test('confirmation fits extreme values at all breakpoints and a tampered token r
     const product = productHtml.match(/\/products\/(\d+)\/edit/)[1];
     await post(page, '/logout', {});
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill('warehouse-admin@example.test');
-    await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
-    await page.getByRole('button', { name: 'Log in', exact: true }).click();
+    await page.getByLabel('E-mail-cím', { exact: true }).fill('warehouse-admin@example.test');
+    await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
+    await page.getByRole('button', { name: 'Bejelentkezés', exact: true }).click();
     await expect(page).toHaveURL(/dashboard/);
     const warehouseName = 'W'.repeat(64)+randomUUID();
     expect((await post(page, '/warehouses', { warehouse_name: warehouseName, location: 'Test' })).status()).toBe(302);

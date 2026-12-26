@@ -86,6 +86,7 @@ class TransferIntentWorkflowTest extends TestCase
         $intent = TransferIntent::findOrFail($result->json('intent.id'));
         $this->assertSame('2026-11-23 07:00:00', $intent->requested_arrival_at->toDateTimeString());
         $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-25T10:00:00Z'));
+        $this->actingAs($this->requester->fresh()); // Replay after several days requires a fresh authenticated session.
         $this->postJson($url, $data)->assertCreated()->assertExactJson($result->json());
         $this->get(route('transfer-intent-pages.show', $intent))->assertOk()->assertSee('2026. 11. 23. 08:00');
         $this->assertDatabaseCount('transfer_intents', 4);
@@ -103,6 +104,7 @@ class TransferIntentWorkflowTest extends TestCase
             ['2026-10-25', '2026-10-25T15:30:00Z', '2026-10-25T22:59:59.000000Z', '2026. 10. 25.'],
         ] as [$day, $clock, $end, $label]) {
             $this->travelTo(\Illuminate\Support\Carbon::parse($clock));
+            $this->actingAs($this->requester);
             $data = $this->input(['requested_arrival_at' => $day]);
             $created = $this->postJson($url, $data)->assertCreated()
                 ->assertJsonPath('intent.requested_arrival_date', $day)->assertJsonPath('intent.requested_arrival_at', $end);
@@ -112,6 +114,7 @@ class TransferIntentWorkflowTest extends TestCase
             $this->get(route('transfer-intent-pages.show', $intent))->assertOk()
                 ->assertSee($label.'</dd>', false)->assertDontSee($label.' 23:59');
             $this->travelTo(\Illuminate\Support\Carbon::parse($end));
+            $this->actingAs($this->requester);
             $this->postJson($url, $this->input(['requested_arrival_at' => $day]))->assertCreated();
             $this->travel(1)->second();
             $this->postJson($url, $this->input(['requested_arrival_at' => $day]))->assertUnprocessable()
@@ -150,6 +153,7 @@ class TransferIntentWorkflowTest extends TestCase
         $fingerprint = $operations->fingerprint('created', $this->requester, null, $legacyPayload);
         $legacyResult = $operations->log($legacy, $this->requester, 'created', null, null, $legacyRequest['operation_key'], $fingerprint);
         $this->travel(2)->days();
+        $this->actingAs($this->requester->fresh());
         $this->postJson($url, $legacyRequest)->assertCreated()->assertExactJson($legacyResult);
         $this->assertDatabaseCount('transfer_intents', 3);
     }

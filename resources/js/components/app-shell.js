@@ -53,11 +53,15 @@ export default () => ({
     },
     onNavigationClosed() {
         if (this.$refs.navigationDialog?.open) return;
+        const wasOpen = this.mobileOpen;
         this.mobileOpen = false;
         if (this.previousOverflow !== null) {
             document.body.style.overflow = this.previousOverflow;
             this.previousOverflow = null;
         }
+        if (wasOpen && !this.desktop) this.$nextTick(() => {
+            if (!this.mobileOpen && this.$refs.navigationTrigger.getClientRects().length) this.$refs.navigationTrigger.focus({ preventScroll: true });
+        });
     },
     closeOnBackdrop(event) {
         if (event.target !== this.$refs.navigationDialog) return;
@@ -65,16 +69,16 @@ export default () => ({
         if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) this.closeNavigation();
     },
     trapNavigationFocus(event) {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
         const targets = Array.from(this.$refs.navigationDialog.querySelectorAll('a[href], button:not([disabled])')).filter(element => element.getClientRects().length);
-        const first = targets[0];
-        const last = targets[targets.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault();
-            last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first.focus();
-        }
+        // Native sequential focus may skip links (notably WebKit settings).
+        // Own the entire sequence, not only its two endpoints.
+        event.preventDefault();
+        if (!targets.length) return;
+        const index = targets.indexOf(document.activeElement);
+        const next = index < 0 ? (event.shiftKey ? targets.length - 1 : 0)
+            : (index + (event.shiftKey ? -1 : 1) + targets.length) % targets.length;
+        targets[next].focus();
     },
     closeAccount(restoreFocus = true) {
         const menu = this.$refs.accountMenu;

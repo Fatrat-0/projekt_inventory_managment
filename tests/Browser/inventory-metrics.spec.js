@@ -4,9 +4,9 @@ import { execFileSync } from 'node:child_process';
 test('a fizikai, kitárolható és közvetlen készlet helyes marad a közös felületeken és a tárolási diagramon', async ({ page }) => {
     const fixture = JSON.parse(execFileSync('php', ['tests/Browser/inventory-metrics-fixture.php'], { encoding: 'utf8' }));
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill('warehouse-admin@example.test');
-    await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
-    await page.getByLabel('Password', { exact: true }).press('Enter');
+    await page.getByLabel('E-mail-cím', { exact: true }).fill('warehouse-admin@example.test');
+    await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
+    await page.getByLabel('Jelszó', { exact: true }).press('Enter');
     await expect(page).toHaveURL(/dashboard/);
     await page.goto('/stock?product_id=' + fixture.product_id);
     await expect(page.locator('[data-stock-summary="physical"]')).toHaveText('107 db');

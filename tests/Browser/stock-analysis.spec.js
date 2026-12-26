@@ -4,8 +4,8 @@ import { execFileSync } from 'node:child_process';
 let f;
 test.beforeAll(() => { f=JSON.parse(execFileSync('php',['tests/Browser/stock-analysis-fixture.php'],{encoding:'utf8'})); });
 async function login(page, email) {
-    await page.goto('/login'); await page.getByLabel('Email',{exact:true}).fill(email ?? f.admin);
-    await page.getByLabel('Password',{exact:true}).fill('browser-test-password'); await page.getByRole('button',{name:'Log in',exact:true}).click(); await expect(page).toHaveURL(/dashboard/);
+    await page.goto('/login'); await page.getByLabel('E-mail-cím',{exact:true}).fill(email ?? f.admin);
+    await page.getByLabel('Jelszó',{exact:true}).fill('browser-test-password'); await page.getByRole('button',{name:'Bejelentkezés',exact:true}).click(); await expect(page).toHaveURL(/dashboard/);
 }
 const stats = extra => '/stock/statistics?'+new URLSearchParams({product_id:String(f.product),...extra});
 const shortages = extra => '/stock/shortages?'+new URLSearchParams({product_id:String(f.product),...extra});

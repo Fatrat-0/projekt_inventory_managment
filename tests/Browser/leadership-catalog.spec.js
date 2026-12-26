@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process';
 let f;
 test.beforeAll(()=>{f=fixture();});
 function fixture(){return JSON.parse(execFileSync('php',['tests/Browser/leadership-catalog-fixture.php'],{encoding:'utf8'}));}
-async function login(page,key,data=f){await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(data.users[key].email);await page.getByLabel('Password',{exact:true}).fill('browser-test-password');await page.getByRole('button',{name:'Log in',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
+async function login(page,key,data=f){await page.goto('/login');await page.getByLabel('E-mail-cím',{exact:true}).fill(data.users[key].email);await page.getByLabel('Jelszó',{exact:true}).fill('browser-test-password');await page.getByRole('button',{name:'Bejelentkezés',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
 
 for(const role of ['admin','manager','worker','noLocal']) test('közös súgó és összehasonlítás, adminadat nélkül: '+role,async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await login(page,role);

@@ -39,6 +39,7 @@ class ShipmentDispatchTest extends TestCase
     public function test_a_plan_that_expires_after_the_preview_requires_an_audited_update_without_rebooking_cargo(): void
     {
         $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-23T14:23:57Z'));
+        $this->actingAs($this->admin);
         [$plan] = $this->readyPlan();
         $editUrl = route('shipment-plans.departure.update', $plan);
         $edit = $this->command($plan->refresh()->version, ['planned_departure_at' => '2026-11-23T15:23:00+01:00']);
@@ -83,6 +84,8 @@ class ShipmentDispatchTest extends TestCase
             ->assertJsonPath('dispatch.snapshot.shipment.planned_departure_at', '2026-11-23T14:24:00.000000Z');
         $this->assertSame($actual, InventoryMovement::findOrFail($result->json('transit_items.0.movement_id'))->created_at->toISOString());
         $this->travel(2)->days();
+        // Business idempotency is checked with a fresh identity, not a session expired two days ago.
+        $this->actingAs($this->admin->fresh());
         $this->postJson($this->dispatchUrl($plan), $validDispatch)->assertOk()->assertExactJson($result->json());
         $this->getJson($this->dispatchUrl($plan))->assertOk()->assertJsonPath('dispatch.dispatched_at', $actual);
         $this->get(route('shipments.show', $plan))->assertOk()->assertSee('2026. 11. 23. 15:24');

@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { createRequire } from 'node:module';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +21,7 @@ const waitExit = child => new Promise((resolve, reject) => {
 });
 let server;
 let runtime;
+const manualTimeouts = process.argv.includes('--manual-timeouts');
 try {
     // Refuse to reuse any pre-existing application on the test port.
     await new Promise((resolve, reject) => {
@@ -32,6 +33,7 @@ try {
     const env = { ...process.env, INVENTORY_BROWSER_RUNTIME: runtime, INVENTORY_BROWSER_PORT: String(port) };
     const prepared = await waitExit(spawn('php', ['tests/Browser/prepare.php'], { cwd: root, env, stdio: 'inherit', windowsHide: true }));
     if (prepared !== 0) throw new Error('Could not prepare the isolated browser database.');
+    if (manualTimeouts) await writeFile(resolve(runtime, 'manual-session-timeouts'), 'isolated');
     let serverError;
     let log = '';
     server = spawn('php', ['-S', address, '-t', 'public', 'tests/Browser/router.php'], { cwd: root, env, stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
@@ -48,7 +50,19 @@ try {
         await pause(100);
     }
     if (!ready) throw new Error('Browser test server did not start. '+log);
-    process.exitCode = await waitExit(spawn(process.execPath, [cli, 'test', ...process.argv.slice(2)], { cwd: root, env, stdio: 'inherit', windowsHide: true }));
+    let browserExit;
+    if (manualTimeouts) {
+        console.log(`Elkülönített kézi próba: http://${address}/login\nTesztfiók: warehouse-admin@example.test\nTesztjelszó: browser-test-password\nCsak ebben a környezetben: 3 perc inaktivitás, 8 perc maximális élettartam. Leállítás: Ctrl+C vagy stop + Enter. A tesztadatok törlődnek.`);
+        await new Promise(resolve => {
+            process.once('SIGINT', resolve); process.once('SIGTERM', resolve);
+            process.stdin.resume();
+            process.stdin.on('data', chunk => { if (chunk.toString().trim() === 'stop') resolve(); });
+        });
+        process.stdin.pause();
+        browserExit = 0;
+    } else browserExit = await waitExit(spawn(process.execPath, [cli, 'test', ...process.argv.slice(2)], { cwd: root, env, stdio: 'inherit', windowsHide: true }));
+    // A terminated child may return null; that must never report a successful test run.
+    process.exitCode = Number.isInteger(browserExit) ? browserExit : 1;
 } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

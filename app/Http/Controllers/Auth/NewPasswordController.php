@@ -11,7 +11,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Validation\Rules;
 
 class NewPasswordController extends Controller
 {
@@ -20,6 +19,12 @@ class NewPasswordController extends Controller
      */
     public function create(Request $request): Response
     {
+        $email = $request->query('email');
+        $token = $request->route('token');
+        $valid = is_string($email) && strlen($email) <= 255 && filter_var($email, FILTER_VALIDATE_EMAIL)
+            && is_string($token) && strlen($token) <= 255 && app(\App\Services\PasswordLinks::class)->validBrokerLink($token, $email);
+        if (!$valid) return response()->view('auth.invalid-link')
+            ->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
         return response()->view('auth.reset-password', ['request' => $request])
             ->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
     }
@@ -34,13 +39,14 @@ class NewPasswordController extends Controller
         $request->validate([
             'token' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'password' => \App\Support\PasswordPolicy::rules(),
         ], [
             'token.*' => 'Nyisd meg újra a jelszóbeállító linket.',
             'email.*' => 'Adj meg érvényes e-mail-címet.',
             'password.required' => 'Adj meg új jelszót.',
             'password.confirmed' => 'A két jelszó nem egyezik.',
-            'password.min' => 'Az új jelszó legalább :min karakterből álljon.',
+
+
         ]);
 
         // Here we will attempt to reset the user's password. If it is successful we
@@ -50,13 +56,20 @@ class NewPasswordController extends Controller
             [...$request->only('email', 'password', 'password_confirmation', 'token'),
                 'deactivated_at' => null, fn ($query) => $query->lockForUpdate()],
             function (User $user) use ($request) {
-                UserAccess::revoke($user);
+                abort_if($user->password_reset_required, 403, 'A kikényszerített jelszócseréhez a külön fiókbiztonsági hivatkozást használd.');
+                $binding = DB::table('password_reset_tokens')->where('email', $user->email)->lockForUpdate()->first();
+                if (!$binding || (int) $binding->account_id !== (int) $user->id
+                    || $binding->account_access_version === null || (int) $binding->account_access_version !== (int) $user->access_version) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['email' => 'Ez a hivatkozás már nem érvényes ehhez a fiókhoz. Kérj új linket.']);
+                }
+                UserAccess::revoke($user,'password_reset');
                 if ($user->password_change_required) $user->lock_version++;
                 $user->forceFill([
-                    'password' => $request->password,
+                    'password' => \Illuminate\Support\Facades\Hash::make($request->password),
                     'password_change_required' => false,
                 ])->save();
 
+                $user->accessEvents()->create(['actor_id' => $user->id, 'action' => 'account_password_reset', 'changes' => ['access_revoked' => true], 'occurred_at' => now()]);
                 event(new PasswordReset($user));
             }
         ), 3);
@@ -65,7 +78,7 @@ class NewPasswordController extends Controller
         // the application's home authenticated view. If there is an error we can
         // redirect them back to where they came from with their error message.
         return $status === Password::PASSWORD_RESET
-                    ? redirect()->route('login')->with('status', 'A jelszavadat elmentettük. Jelentkezz be az új jelszóval.')
+                    ? redirect()->route('login')->with('status_type','success')->with('status', 'A jelszavad sikeresen megváltozott. Jelentkezz be az új jelszavaddal.')
                     : back()->withInput($request->only('email'))
                         ->withErrors(['email' => 'A jelszóbeállító link érvénytelen vagy lejárt. Kérj új linket.']);
     }

@@ -9,9 +9,9 @@ async function choose(page, label, query, option) {
 
 test('a boxed transfer confirms the calculated weight and reserves and receives quantities in pieces', async ({ page }) => {
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill('warehouse-admin@example.test');
-    await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
-    await page.getByLabel('Password', { exact: true }).press('Enter');
+    await page.getByLabel('E-mail-cím', { exact: true }).fill('warehouse-admin@example.test');
+    await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
+    await page.getByLabel('Jelszó', { exact: true }).press('Enter');
     await expect(page).toHaveURL(/dashboard/);
 
     const headers = { 'X-CSRF-TOKEN': await page.locator('meta[name="csrf-token"]').getAttribute('content'), Accept: 'application/json' };

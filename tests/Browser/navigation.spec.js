@@ -3,9 +3,9 @@ import { test, expect } from '@playwright/test';
 
 async function login(page, email = 'warehouse-admin@example.test') {
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill(email);
-    await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
-    await page.getByRole('button', { name: 'Log in', exact: true }).click();
+    await page.getByLabel('E-mail-cím', { exact: true }).fill(email);
+    await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
+    await page.getByRole('button', { name: 'Bejelentkezés', exact: true }).click();
     await expect(page).toHaveURL(/dashboard/);
 }
 
@@ -102,7 +102,7 @@ test('desktop sidebar groups links, marks the current section and remembers hidi
     await expect(page.getByRole('button', { name: 'Oldalsáv elrejtése', exact: true })).toBeFocused();
     await expect(nav.locator('[aria-current="page"]')).toHaveText('Készletmozgások');
     await page.goto('/dashboard');
-    await page.screenshot({ path: 'tests/Browser/.runtime/navigation-desktop.png' });
+    if (process.env.INVENTORY_NAVIGATION_VISUAL === '1') await page.screenshot({ path: 'tests/Browser/.runtime/navigation-desktop.png' });
 });
 
 test('mobile drawer traps focus, restores it on Escape, closes on backdrop and navigates normally', async ({ page }) => {
@@ -123,7 +123,7 @@ test('mobile drawer traps focus, restores it on Escape, closes on backdrop and n
         expect(await dialog.evaluate(element => element.contains(document.activeElement))).toBe(true);
     }
     await expect(page.locator('body')).toHaveCSS('overflow', 'hidden');
-    await page.screenshot({ path: 'tests/Browser/.runtime/navigation-mobile.png' });
+    if (process.env.INVENTORY_NAVIGATION_VISUAL === '1') await page.screenshot({ path: 'tests/Browser/.runtime/navigation-mobile.png' });
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
@@ -192,7 +192,7 @@ test('all main pages and forms fit narrow viewports and the smaller desktop work
     }
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/products');
-    await page.screenshot({ path: 'tests/Browser/.runtime/navigation-products-desktop.png' });
+    if (process.env.INVENTORY_NAVIGATION_VISUAL === '1') await page.screenshot({ path: 'tests/Browser/.runtime/navigation-products-desktop.png' });
     expect(errors).toEqual([]);
     await page.goto('/dashboard');
     await page.locator('a[href="#category-alerts"]').click();

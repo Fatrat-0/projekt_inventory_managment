@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import {execFileSync} from 'node:child_process';
 let f;
 test.beforeAll(()=>{f=JSON.parse(execFileSync('php',['tests/Browser/access-overview-fixture.php'],{encoding:'utf8'}));});
-async function login(page,email=f.admin){await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Password',{exact:true}).fill('browser-test-password');await page.getByRole('button',{name:'Log in',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
+async function login(page,email=f.admin){await page.goto('/login');await page.getByLabel('E-mail-cím',{exact:true}).fill(email);await page.getByLabel('Jelszó',{exact:true}).fill('browser-test-password');await page.getByRole('button',{name:'Bejelentkezés',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
 
 test('a felhasználómodul három nézete megtartja a lista és létrehozás visszatérési állapotát',async({page})=>{
  await login(page);await page.goto('/users?search=access&sort_by=name&sort_dir=asc&then_by=role&then_dir=desc&per_page=25');

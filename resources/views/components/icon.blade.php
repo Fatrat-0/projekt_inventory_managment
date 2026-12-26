@@ -1,7 +1,12 @@
 @props(['name'])
 @php
 $paths = [
+    'error' => 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z M8 8l8 8 M16 8l-8 8',
     'shield' => 'M12 3 3 7v5c0 5 5 8 9 10 4-2 9-5 9-10V7l-9-4z M8 12l3 3 5-6',
+    'lock' => 'M6 10h12v11H6z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
+    'phone' => 'M7 2h10v20H7z M10 5h4 M11 19h2',
+    'monitor' => 'M3 4h18v13H3z M8 21h8 M12 17v4',
+    'key' => 'M14 5a5 5 0 1 1-3 9L3 22H1v-4l8-8a5 5 0 0 1 5-5z M16 8h.01',
     'info' => 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z M12 11v6 M12 7h.01',
     'warning' => 'M12 3 2 20h20L12 3z M12 9v5 M12 17h.01',
     'check-circle' => 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z M7 12l3 3 7-7',
@@ -13,6 +18,7 @@ $paths = [
     'filter' => 'M4 6h16 M7 12h10 M10 18h4',
     'refresh' => 'M20 11a8 8 0 1 0-2 6 M20 4v7h-7',
     'document' => 'M14 2H5v20h14V7l-5-5z M14 2v5h5 M8 12h8 M8 16h8',
+    'copy' => 'M9 8h12v13H9z M5 16H3V3h12v2',
     'list' => 'M4 6h16 M4 12h16 M4 18h16',
     'grid' => 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
     'columns' => 'M3 4h18v16H3z M9 4v16 M15 4v16',

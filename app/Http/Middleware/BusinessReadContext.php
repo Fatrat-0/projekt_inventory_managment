@@ -11,7 +11,7 @@ final class BusinessReadContext
 {
     public function handle(Request $request, Closure $next)
     {
-        if ($request->user() && !$request->routeIs('password.*', 'logout', 'login')) {
+        if ($request->user() && !$request->routeIs('home', 'password.*', 'verification.*', 'account.action.*', 'mfa.*', 'logout', 'login', 'session-timeout.*')) {
             $access = BusinessReadAccess::capture($request->user());
             $request->attributes->set(BusinessReadAccess::REQUEST_KEY, $access);
             Auth::guard('web')->setUser($access->actor);

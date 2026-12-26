@@ -25,9 +25,9 @@ async function transfer(page, from, to, product, quantity) {
 test.beforeEach(async ({ page }) => {
     page.on('dialog', dialog => dialog.accept());
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill('warehouse-admin@example.test');
-    await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
-    await page.getByLabel('Password', { exact: true }).press('Enter');
+    await page.getByLabel('E-mail-cím', { exact: true }).fill('warehouse-admin@example.test');
+    await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
+    await page.getByLabel('Jelszó', { exact: true }).press('Enter');
     await expect(page).toHaveURL(/dashboard/);
 });
 

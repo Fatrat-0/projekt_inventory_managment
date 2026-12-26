@@ -1,5 +1,7 @@
 # 9/D.4.8/D – PDF-előnézet és modulnavigáció
 
+> 2026.12.18.: a változatlan közös `module-navigation` és `topbar-action` komponenseket a három új profilaloldal is használja. A Továbbiak menü és a PDF-felületek kapcsolódó regressziói a [9/E.3.1](9-e-3-1-profilnavigacio-es-mfa-ux.md) futásában is szerepelnek. Az alábbi korábbi teszteredmények történeti adatok.
+
 > 2026. december 10-i záróellenőrzés: [9/D.4.9 – integrációs audit](9-d-4-zaroellenorzes.md). A korábbi fázisok mátrixai és futási eredményei történeti bizonyítékok; az aktuális hatókört és korlátokat a zárójelentés rögzíti.
 
 ## Hatókör és változatlan alapok

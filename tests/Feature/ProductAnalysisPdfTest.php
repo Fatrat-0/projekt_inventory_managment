@@ -114,7 +114,7 @@ class ProductAnalysisPdfTest extends TestCase
         $text=$this->pdf('reports.product-statistics',['scope'=>'network','show_details'=>1,'show_abc'=>1],'network');$this->assertStringContainsString('Teljes raktárhálózat',$text);$this->assertStringNotContainsString($f['foreign']->warehouse_name,$text);
         $this->get(route('reports.product-statistics',['scope'=>'local']))->assertForbidden();$this->get(route('reports.product-statistics',['scope'=>'network','warehouse_id'=>$f['foreign']->getKey()]))->assertForbidden();
         $manager->update(['role'=>'worker']);$this->get(route('reports.product-statistics'))->assertForbidden();$this->get(route('reports.product-abc'))->assertForbidden();
-        User::whereKey($manager->id)->update(['deactivated_at'=>now()]);$this->get(route('reports.product-statistics'))->assertRedirect(route('login'));
+        User::whereKey($manager->id)->update(['deactivated_at'=>now()]);$this->get(route('reports.product-statistics'))->assertUnauthorized()->assertJsonPath('reason','security_change');
     }
 
     public function test_ties_zero_and_unknown_classifications_render_without_invented_classes(): void

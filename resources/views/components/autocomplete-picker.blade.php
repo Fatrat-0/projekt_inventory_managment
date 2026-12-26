@@ -1,4 +1,4 @@
-@props(['items', 'id', 'name', 'value' => '', 'form' => null, 'required' => false, 'placeholder' => 'Keresés…', 'eventName' => 'item-selected', 'clearLabel' => null, 'resultsLabel' => null, 'invalidValueLabel' => null, 'describedBy' => null, 'movementPartner' => false, 'availableValues' => null, 'itemsSource' => null, 'modelValue' => null, 'maxResults' => null, 'errorActive' => null, 'validateSelection' => true, 'detailsSource' => null, 'emptyMessage' => null, 'searchEvent' => null, 'clientError' => null])
+@props(['items', 'id', 'name', 'value' => '', 'form' => null, 'required' => false, 'placeholder' => 'Keresés…', 'eventName' => 'item-selected', 'clearLabel' => null, 'resultsLabel' => null, 'invalidValueLabel' => null, 'describedBy' => null, 'movementPartner' => false, 'availableValues' => null, 'itemsSource' => null, 'modelValue' => null, 'maxResults' => null, 'errorActive' => null, 'validateSelection' => true, 'detailsSource' => null, 'emptyMessage' => null, 'searchEvent' => null, 'clientError' => null, 'disabledWhen' => null])
 @php
     $hasError = $name && $errors->has($name);
     $dynamicError = $clientError ?? ($hasError ? $errorActive : null);
@@ -22,6 +22,7 @@
             :aria-expanded="open" aria-controls="{{ $id }}-results" :aria-activedescendant="open && active >= 0 ? '{{ $id }}-option-' + active : null"
             x-model="query" value="{{ $selected['label'] ?? '' }}" @input="edit()" @focus="open = true" @click="open = true"
             @keydown.arrow-down.prevent="move(1)" @keydown.arrow-up.prevent="move(-1)" @keydown.enter="enter($event)" @keydown.escape.stop.prevent="open = false; active = -1" @keydown.tab="open = false"
+            @if($disabledWhen) :disabled="{{ $disabledWhen }}" @endif
             @required($required) @if($form) form="{{ $form }}" @endif autocomplete="off" spellcheck="false" placeholder="{{ $placeholder }}"
             @if($dynamicError)
                 :aria-invalid="String({{ $dynamicError }})" :aria-describedby="{{ $dynamicError }} ? @js($description) : @js($describedBy)"

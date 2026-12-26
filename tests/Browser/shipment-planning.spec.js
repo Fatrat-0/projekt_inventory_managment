@@ -15,9 +15,9 @@ const screenshots = process.env.SHIPMENT_PLANNING_SCREENSHOTS;
 
 async function login(page, email = admin) {
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill(email);
-    await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
-    await page.getByRole('button', { name: 'Log in', exact: true }).click();
+    await page.getByLabel('E-mail-cím', { exact: true }).fill(email);
+    await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
+    await page.getByRole('button', { name: 'Bejelentkezés', exact: true }).click();
     await expect(page).toHaveURL(/dashboard/);
     await setBrowserServerTime(page, '2026-11-23T14:23:37Z');
 }

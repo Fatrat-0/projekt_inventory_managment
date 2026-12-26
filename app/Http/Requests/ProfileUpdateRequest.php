@@ -8,6 +8,7 @@ use Illuminate\Validation\Rule;
 
 class ProfileUpdateRequest extends FormRequest
 {
+    protected $redirectRoute = 'profile.edit';
     /**
      * Get the validation rules that apply to the request.
      *
@@ -27,7 +28,7 @@ class ProfileUpdateRequest extends FormRequest
             ],
             'current_password' => [
                 Rule::excludeIf($this->input('email') === $this->user()->email),
-                'required', 'string', 'current_password:web',
+                ...\App\Support\PasswordPolicy::existingRules('current_password:web'),
             ],
         ];
     }

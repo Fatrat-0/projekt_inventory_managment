@@ -28,8 +28,8 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
-            'password' => ['required', 'string'],
+            'email' => ['bail', 'required', 'string', 'email', 'max:255'],
+            'password' => \App\Support\PasswordPolicy::existingRules(),
         ];
     }
 
@@ -42,17 +42,34 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        // Serialize remember-token issuance with account deactivation.
-        $authenticated = DB::transaction(fn () => Auth::attempt(
-            [...$this->only('email', 'password'), 'deactivated_at' => null, fn ($query) => $query->lockForUpdate()],
-            $this->boolean('remember'),
-        ));
+        // A new login attempt replaces its previous pending flow. Close its binding
+        // before locking the new account (which may belong to another user).
+        if ($this->session()->has(\App\Services\SessionRegistry::KEY)) {
+            app(\App\Services\SessionRegistry::class)->endCurrent($this);
+        }
+        $this->session()->forget([\App\Services\SessionRegistry::KEY, 'mfa']);
+
+        // Serialize credential verification with account deactivation.
+        $authenticated = DB::transaction(function () {
+            $credentials = [...$this->only('email', 'password'), 'deactivated_at' => null,
+                fn ($query) => $query->where('password_reset_required', false)->lockForUpdate()];
+            $provider = Auth::guard('web')->getProvider();
+            $user = $provider->retrieveByCredentials($credentials);
+            if ($user && \App\Support\MfaState::needed($user)
+                && (\App\Support\MfaState::active($user) || \App\Support\AccountState::baseUsable($user))) {
+                if (!$provider->validateCredentials($user, $credentials)) return false;
+                $provider->rehashPasswordIfRequired($user, $credentials);
+                app(\App\Services\Mfa::class)->begin($this, $user);
+                return true;
+            }
+            return Auth::attempt($credentials, false);
+        });
 
         if (!$authenticated) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                'email' => 'A bejelentkezés nem sikerült. Ellenőrizd az e-mail-címedet és a jelszavadat.',
             ]);
         }
 
@@ -73,12 +90,10 @@ class LoginRequest extends FormRequest
         event(new Lockout($this));
 
         $seconds = RateLimiter::availableIn($this->throttleKey());
+        $this->session()->flash('auth_error_type', 'warning');
 
         throw ValidationException::withMessages([
-            'email' => trans('auth.throttle', [
-                'seconds' => $seconds,
-                'minutes' => ceil($seconds / 60),
-            ]),
+            'email' => 'Túl sok bejelentkezési kísérlet. Próbáld újra '.$seconds.' másodperc múlva.',
         ]);
     }
 
@@ -87,6 +102,12 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+        return 'login-pair:'.hash_hmac('sha256', Str::lower((string) $this->string('email')).'|'.$this->ip(), config('app.key'));
+    }
+
+    public function messages(): array
+    {
+        return ['email.*' => 'Adj meg érvényes, legfeljebb 255 karakteres e-mail-címet.',
+            'password.*' => 'Adj meg érvényes szöveges jelszót.'];
     }
 }

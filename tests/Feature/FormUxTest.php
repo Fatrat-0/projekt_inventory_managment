@@ -77,10 +77,12 @@ class FormUxTest extends TestCase
             'current_password' => 'wrong-sensitive-value', 'password' => 'new-sensitive-value',
             'password_confirmation' => 'different-sensitive-value',
         ])->assertSessionHasErrorsIn('updatePassword', ['current_password', 'password']);
-        $this->get(route('profile.edit'))->assertOk()->assertSee('Profiladatok')->assertSee('Profil mentése')
+        $this->get(route('profile.password'))->assertOk()
             ->assertSee('aria-describedby="update-password-current_password-error"', false)
             ->assertSee('id="update-password-current_password-error"', false)
             ->assertDontSee('wrong-sensitive-value')->assertDontSee('new-sensitive-value')->assertDontSee('different-sensitive-value')
             ->assertDontSee('A jelszót módosítottuk.');
+        $this->get(route('profile.edit'))->assertOk()->assertSee('Profiladatok')->assertSee('Profil mentése')
+            ->assertDontSee('update_password_current_password');
     }
 }

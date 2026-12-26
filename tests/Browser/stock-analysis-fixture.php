@@ -11,8 +11,8 @@ if($app->configurationIsCached() || DB::getDriverName()!=='sqlite' || realpath(D
 
 $data=DB::transaction(function(){
     $token=bin2hex(random_bytes(5));
-    $admin=User::forceCreate(['name'=>'Elemzési admin','email'=>'analysis-'.$token.'@example.test','password'=>Hash::make('browser-test-password'),'role'=>'admin']);
-    $worker=User::forceCreate(['name'=>'Helyi átvevő','email'=>'analysis-worker-'.$token.'@example.test','password'=>Hash::make('browser-test-password'),'role'=>'worker']);
+    $admin=User::forceCreate(['email_verified_at' => now(), 'name'=>'Elemzési admin','email'=>'analysis-'.$token.'@example.test','password'=>Hash::make('browser-test-password'),'role'=>'admin']);
+    $worker=User::forceCreate(['email_verified_at' => now(), 'name'=>'Helyi átvevő','email'=>'analysis-worker-'.$token.'@example.test','password'=>Hash::make('browser-test-password'),'role'=>'worker']);
     $root=Category::forceCreate(['category_id'=>(int)Category::max('category_id')+1000,'category_name'=>'Elemzési ág '.$token,'default_item_min_stock'=>50]);
     $child=Category::forceCreate(['category_id'=>$root->getKey()+1000,'category_name'=>'Elemzési gyermek '.$token,'parent_id'=>$root->getKey(),'default_item_min_stock'=>20]);
     $source=Warehouse::create(['warehouse_name'=>'Elemzési forrás '.$token]); $target=Warehouse::create(['warehouse_name'=>'Elemzési cél '.$token]); $secret=Warehouse::create(['warehouse_name'=>'Rejtett elemzési raktár '.$token]);

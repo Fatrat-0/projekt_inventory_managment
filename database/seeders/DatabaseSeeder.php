@@ -34,23 +34,23 @@ class DatabaseSeeder extends Seeder
     {
         // 1. FELHASZNÁLÓK (6 fő)
         $admin = User::firstOrCreate(['email' => 'admin@raktar.hu'], [
-            'name' => 'Kovács János (Admin)', 'password' => Hash::make('admin123'), 'role' => 'admin',
+            'email_verified_at' => now(), 'name' => 'Kovács János (Admin)', 'password' => Hash::make('admin123'), 'role' => 'admin',
         ]);
         $manager = User::firstOrCreate(['email' => 'manager@raktar.hu'], [
-            'name' => 'Nagy Éva (Raktárvezető)', 'password' => Hash::make('manager123'), 'role' => 'manager',
+            'email_verified_at' => now(), 'name' => 'Nagy Éva (Raktárvezető)', 'password' => Hash::make('manager123'), 'role' => 'manager',
         ]);
         $workers = [
             User::firstOrCreate(['email' => 'worker@raktar.hu'], [
-                'name' => 'Tóth Péter (Raktáros)', 'password' => Hash::make('worker123'), 'role' => 'worker',
+                'email_verified_at' => now(), 'name' => 'Tóth Péter (Raktáros)', 'password' => Hash::make('worker123'), 'role' => 'worker',
             ]),
             User::firstOrCreate(['email' => 'szabo.gabor@raktar.hu'], [
-                'name' => 'Szabó Gábor (Raktáros)', 'password' => Hash::make('worker123'), 'role' => 'worker',
+                'email_verified_at' => now(), 'name' => 'Szabó Gábor (Raktáros)', 'password' => Hash::make('worker123'), 'role' => 'worker',
             ]),
             User::firstOrCreate(['email' => 'kiss.anna@raktar.hu'], [
-                'name' => 'Kiss Anna (Raktáros)', 'password' => Hash::make('worker123'), 'role' => 'worker',
+                'email_verified_at' => now(), 'name' => 'Kiss Anna (Raktáros)', 'password' => Hash::make('worker123'), 'role' => 'worker',
             ]),
             User::firstOrCreate(['email' => 'varga.balazs@raktar.hu'], [
-                'name' => 'Varga Balázs (Raktáros)', 'password' => Hash::make('worker123'), 'role' => 'worker',
+                'email_verified_at' => now(), 'name' => 'Varga Balázs (Raktáros)', 'password' => Hash::make('worker123'), 'role' => 'worker',
             ]),
         ];
 

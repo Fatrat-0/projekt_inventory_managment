@@ -43,7 +43,7 @@ class UserController extends Controller
         ], ['capability.*'=>'Válassz érvényes helyi képességet.','state.*'=>'Válassz érvényes fiókszűrőt.','local_role.*'=>'Válassz létező helyi szerepkört.','assign_warehouse.*'=>'Válassz létező hozzárendelési raktárat.']) + ['search' => null, 'role' => null, 'state' => null, 'capability'=>null, 'local_role'=>null, 'assign_warehouse'=>null, 'warehouse' => null, 'sort_by' => null, 'sort_dir' => null, 'per_page' => null];
         $filters = ListingSort::normalize($filters, self::SORTS, 'created_at');
         $filters['per_page'] = (int) ($filters['per_page'] ?? 10);
-        $query = User::query()->select(['id', 'name', 'email', 'role', 'deactivated_at', 'created_at', 'lock_version', 'password_change_required'])
+        $query = User::query()->select(['id', 'name', 'email', 'role', 'deactivated_at', 'created_at', 'lock_version', 'password_change_required', 'email_verified_at', 'email_verification_required', 'password_reset_required'])
             ->withCount('warehouseMemberships as memberships_count')
             ->with(['warehouseMemberships.warehouse:warehouse_id,warehouse_name', 'warehouseMemberships.roleAssignments']);
         foreach (preg_split('/\s+/u', trim((string) $filters['search']), -1, PREG_SPLIT_NO_EMPTY) as $word) {
@@ -126,7 +126,7 @@ class UserController extends Controller
         }
         if ($data['password_delivery'] === 'link') {
             try {
-                $access->sendPasswordLink($request->user(), $user, $user->lock_version);
+                $access->sendPasswordLink($request->user(), $user, $user->lock_version, newAccount: true);
             } catch (ValidationException) {
                 return redirect()->route('users.show', $user)
                     ->withErrors(['password_delivery' => 'A fiók létrejött. A link küldését az adatlapon ismét megpróbálhatod.']);
@@ -148,6 +148,8 @@ class UserController extends Controller
 
         return $this->page('users.show', [
             'user' => $user, 'history' => $history, 'warehouseNames' => $warehouseNames,
+            'securityDelivery' => data_get($user->accessEvents()->where('action', 'account_delivery')->latest('id')->first(), 'changes.status'),
+            'pendingEmail' => DB::table('account_actions')->where('user_id', $user->id)->where('purpose', 'email_change')->where('access_version', $user->access_version)->whereNull('consumed_at')->where('expires_at', '>', now())->latest('id')->value('email'),
             'context' => ListingReturnContext::token($request->query('context')),
             'mailAvailable' => UserAccess::mailAvailable(), 'onlyUsableAdmin' => UserAccess::usableAdmins()->count() === 1,
         ]);
@@ -178,7 +180,7 @@ class UserController extends Controller
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->with('status', 'A fiók módosításai elmentve. Jelentkezz be újra.');
+            return redirect()->route('login')->with('status_type','info')->with('status', 'A fiók módosításai elmentve. Jelentkezz be újra.');
         }
 
         return redirect()->route('users.show', ['user' => $user, 'context' => $context ?: null])->with('success', $updated->wasChanged('lock_version')
@@ -197,6 +199,18 @@ class UserController extends Controller
         }
 
         return back()->with('success', $active ? 'A fiók ismét aktív.' : 'A fiók inaktív. A korábbi műveletek megmaradtak.');
+    }
+
+    public function forcePassword(Request $request, User $user, UserAccess $access)
+    {
+        $data = $request->validate(['lock_version' => 'required|integer|min:0', 'reason' => 'required|in:compromised,administrator_request']);
+        try {
+            $access->forcePassword($request->user(), $user, (int) $data['lock_version'], $data['reason']);
+        } catch (ConflictHttpException $error) {
+            if ($request->expectsJson()) throw $error;
+            return redirect()->route('users.show', $user)->withErrors(['user' => $error->getMessage()]);
+        }
+        return redirect()->route('users.show', $user)->with('success', 'A korábbi hozzáférést visszavontuk. Az új jelszóhoz hivatkozás szükséges; ellenőrizd a levél átadási állapotát.');
     }
 
     public function passwordLink(Request $request, User $user, UserAccess $access)
@@ -240,14 +254,14 @@ class UserController extends Controller
         $operation = $user ? [
             'current_password' => [
                 Rule::excludeIf($request->input('email') === $user->email),
-                'required', 'string', 'current_password:web',
+                ...\App\Support\PasswordPolicy::existingRules('current_password:web'),
             ],
             'lock_version' => 'required|integer|min:1',
             'review_version' => 'sometimes|integer|min:1',
             'confirm_edit_conflict' => 'sometimes|accepted',
         ] : [
             'password_delivery' => 'required|in:link,temporary',
-            'password' => ['exclude_unless:password_delivery,temporary', 'required', 'confirmed', Rules\Password::defaults()],
+            'password' => ['exclude_unless:password_delivery,temporary', ...\App\Support\PasswordPolicy::rules()],
         ];
 
         $data = $request->validate($identity + $operation, [
@@ -265,7 +279,8 @@ class UserController extends Controller
             'memberships.*.roles.*.*' => 'Válassz érvényes helyi szerepkört.',
             'password_delivery.*' => 'Válassz elérhető jelszóbeállítási módot.',
             'password.required' => 'Adj meg ideiglenes jelszót.',
-            'password.min' => 'Az ideiglenes jelszó legalább :min karakterből álljon.',
+
+
             'password.confirmed' => 'A két jelszó nem egyezik.',
         ]) + ['role' => 'worker'];
         unset($data['current_password']);

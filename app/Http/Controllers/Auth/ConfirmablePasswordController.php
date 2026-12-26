@@ -24,17 +24,22 @@ class ConfirmablePasswordController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $request->validate(['password' => \App\Support\PasswordPolicy::existingRules()], [
+            'password.required' => 'Add meg a jelenlegi jelszavadat.',
+            'password.string' => 'A jelszót szövegként add meg.',
+
+        ]);
         if (! Auth::guard('web')->validate([
             'email' => $request->user()->email,
             'password' => $request->password,
         ])) {
             throw ValidationException::withMessages([
-                'password' => __('auth.password'),
+                'password' => 'A jelenlegi jelszó hibás.',
             ]);
         }
 
         $request->session()->put('auth.password_confirmed_at', time());
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        return \App\Support\AuthRedirect::intended($request);
     }
 }

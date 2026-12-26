@@ -1,3 +1,4 @@
+import { generateTemporaryPassword, copyPassword } from './password-field';
 export default ({ memberships, warehouses, roles, localRoles, capabilities, initial, ...values }) => ({
     ...values,
     memberships: memberships.map((membership, key) => ({ ...membership, key })),
@@ -5,6 +6,69 @@ export default ({ memberships, warehouses, roles, localRoles, capabilities, init
     warehouseSelection: '',
     submitting: false,
     confirmed: false,
+    passwordNotice: '',
+    membershipDetails: {},
+    membershipExpanded(id) { return Boolean(this.membershipDetails[String(id)]); },
+    toggleMembershipDetails(id) {
+        id = String(id);
+        this.membershipDetails[id] = !this.membershipDetails[id];
+    },
+    get emptyMembershipCount() { return this.memberships.filter(row => row.roles.length === 0).length; },
+    init() {
+        this.formElement = this.$el;
+        this.$watch('delivery', () => this.clearPasswords());
+        this.noticeRevision = 0;
+        this.disposed = false;
+        this.passwordChanged = event => {
+            if (!['password', 'password_confirmation'].includes(event.target.name)) return;
+            this.clearPasswordNotice();
+            this.formElement.querySelectorAll('[data-password-server-errors]').forEach(node => node.replaceChildren());
+        };
+        this.formElement.addEventListener('input', this.passwordChanged);
+    },
+    destroy() {
+        this.disposed = true;
+        this.clearPasswordNotice();
+        this.formElement.removeEventListener('input', this.passwordChanged);
+    },
+    clearPasswordNotice() {
+        clearTimeout(this.noticeTimer);
+        this.noticeRevision++;
+        this.passwordNotice = '';
+    },
+    showPasswordNotice(message) {
+        this.passwordNotice = message;
+        clearTimeout(this.noticeTimer);
+        this.noticeTimer = setTimeout(() => { this.passwordNotice = ''; }, 6000);
+    },
+    clearPasswords() {
+        for (const name of ['password', 'password_confirmation']) {
+            const input = this.formElement.elements.namedItem(name);
+            if (input) { input.value = ''; input.dispatchEvent(new Event('input', {bubbles:true})); }
+        }
+        this.clearPasswordNotice();
+        this.passwordEntered = false;
+        this.confirmationEntered = false;
+        this.formElement.querySelectorAll('[data-password-server-errors]').forEach(node => node.replaceChildren());
+        this.formElement.dispatchEvent(new Event('password-reset'));
+    },
+    generatePassword() {
+        try {
+            const value = generateTemporaryPassword();
+            for (const name of ['password', 'password_confirmation']) {
+                const input = this.formElement.elements.namedItem(name);
+                if (input) { input.value = value; input.dispatchEvent(new Event('input', {bubbles:true})); }
+            }
+            this.showPasswordNotice('A 24 karakteres ideiglenes jelszót generáltuk. Szükség esetén módosíthatod.');
+        } catch { this.showPasswordNotice('Biztonságos generálás nem érhető el. Használd a saját jelszókezelődet.'); }
+    },
+    async copyPassword() {
+        this.clearPasswordNotice();
+        const revision = this.noticeRevision;
+        const isCurrent = () => !this.disposed && revision === this.noticeRevision && this.delivery === 'temporary';
+        const message = await copyPassword(this.formElement.elements.namedItem('password'), isCurrent);
+        if (isCurrent() && message) this.showPasswordNotice(message);
+    },
     passwordEntered: false,
     confirmationEntered: false,
 
@@ -16,6 +80,7 @@ export default ({ memberships, warehouses, roles, localRoles, capabilities, init
             const input = form.elements.namedItem(name);
             if (input) input.value = '';
         }
+        this.clearPasswords();
         this.passwordEntered = false;
         this.confirmationEntered = false;
     },
@@ -28,6 +93,11 @@ export default ({ memberships, warehouses, roles, localRoles, capabilities, init
         return warehouses.map(warehouse => warehouse.value).filter(id => !this.memberships.some(row => row.warehouse_id === id));
     },
 
+    membershipRoleLabels(codes) { return codes.map(code => localRoles[code] ?? code).join(', ') || 'Nincs kiválasztott helyi szerepkör.'; },
+    get membershipSummary() {
+        if (this.role === 'admin') return 'Minden raktár elérhető az adminisztrátori szerepkörrel.';
+        return this.memberships.map(row => this.warehouseName(row.warehouse_id) + ' · ' + row.roles.map(role => localRoles[role]).join(', ')).join('; ') || 'Nincs raktári tagság.';
+    },
     get roleLabel() {
         return roles[this.role];
     },
@@ -46,7 +116,8 @@ export default ({ memberships, warehouses, roles, localRoles, capabilities, init
     },
 
     remove(index) {
-        this.memberships.splice(index, 1);
+        const removed = this.memberships.splice(index, 1)[0];
+        if (removed) delete this.membershipDetails[String(removed.warehouse_id)];
         this.$nextTick(() => document.getElementById(this.role === 'admin' ? 'account-role' : 'account-warehouse-picker')?.focus());
     },
 
@@ -120,6 +191,7 @@ export default ({ memberships, warehouses, roles, localRoles, capabilities, init
     },
 
     confirm(event) {
+        if (!event.currentTarget.reportValidity()) return event.preventDefault();
         if (this.submitting || this.hasEmptyMembership) return event.preventDefault();
         if (this.confirmed) {
             this.submitting = true;
@@ -130,6 +202,7 @@ export default ({ memberships, warehouses, roles, localRoles, capabilities, init
     },
 
     save(form) {
+        if (!form.checkValidity()) { this.$refs.review.close(); this.$nextTick(() => form.reportValidity()); return; }
         this.confirmed = true;
         this.$refs.review.close();
         form.requestSubmit();

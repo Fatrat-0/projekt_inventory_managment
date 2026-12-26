@@ -17,9 +17,9 @@ test('standalone transfer recommends locations and preserves manual selection', 
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
     await page.goto('/login');
-    await page.getByLabel('Email', { exact: true }).fill('warehouse-admin@example.test');
-    await page.getByLabel('Password', { exact: true }).fill('browser-test-password');
-    await page.getByLabel('Password', { exact: true }).press('Enter');
+    await page.getByLabel('E-mail-cím', { exact: true }).fill('warehouse-admin@example.test');
+    await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
+    await page.getByLabel('Jelszó', { exact: true }).press('Enter');
     await expect(page).toHaveURL(/dashboard/);
 
     const csrf = await page.locator('meta[name="csrf-token"]').getAttribute('content');

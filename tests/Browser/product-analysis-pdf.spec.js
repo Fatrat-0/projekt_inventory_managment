@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {randomUUID} from 'node:crypto';
 let f;
 test.beforeAll(()=>{f=JSON.parse(execFileSync('php',['tests/Browser/product-analysis-pdf-fixture.php'],{encoding:'utf8'}));});
-async function login(page,email=f.admin){await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Password',{exact:true}).fill('browser-test-password');await page.getByRole('button',{name:'Log in',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
+async function login(page,email=f.admin){await page.goto('/login');await page.getByLabel('E-mail-cím',{exact:true}).fill(email);await page.getByLabel('Jelszó',{exact:true}).fill('browser-test-password');await page.getByRole('button',{name:'Bejelentkezés',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
 async function pdfText(page,d){const url=await d.getByRole('link',{name:'PDF letöltése',exact:true}).getAttribute('href');const r=await page.request.get(url);expect(r.status()).toBe(200);expect(r.headers()['content-type']).toContain('application/pdf');const file=join(tmpdir(),'product-pdf-'+randomUUID()+'.pdf');try{writeFileSync(file,await r.body());return execFileSync('pdftotext',['-layout','-enc','UTF-8',file,'-'],{encoding:'utf8'});}finally{unlinkSync(file);}}
 for(const [kind,label,title] of [['statistics','Statisztika PDF','Termékstatisztika előnézete'],['abc','ABC-elemzés PDF','ABC-elemzés előnézete']])for(const width of [1440,320]){
  test(`${kind} PDF teljes előnézeti szerződés, ${width}px`,async({page})=>{

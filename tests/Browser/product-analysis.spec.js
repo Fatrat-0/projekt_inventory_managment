@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import {execFileSync} from 'node:child_process';
 let f;
 test.beforeAll(()=>{f=JSON.parse(execFileSync('php',['tests/Browser/stock-analysis-fixture.php'],{encoding:'utf8'}));});
-async function login(page,email){await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(email??f.admin);await page.getByLabel('Password',{exact:true}).fill('browser-test-password');await page.getByRole('button',{name:'Log in',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
+async function login(page,email){await page.goto('/login');await page.getByLabel('E-mail-cím',{exact:true}).fill(email??f.admin);await page.getByLabel('Jelszó',{exact:true}).fill('browser-test-password');await page.getByRole('button',{name:'Bejelentkezés',exact:true}).click();await expect(page).toHaveURL(/dashboard/);}
 test('a termékfülek valós aktuális értéket és változatlan besorolást mutatnak részletes keresés után',async({page})=>{
  await login(page);await page.goto('/products/statistics?product_id='+f.product);await expect(page.getByRole('heading',{name:'Termékstatisztika',exact:true})).toBeVisible();await expect(page.locator('[data-product-counter="0"]')).toHaveText('1');
  await page.getByRole('navigation',{name:'Termékmodul nézetei'}).getByRole('link',{name:'ABC-elemzés',exact:true}).click();

@@ -22,16 +22,25 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\EnsureActiveSession::class,
         );
         $middleware->alias([
+            'verified' => \App\Http\Middleware\EnsureAccountVerified::class,
             'role' => \App\Http\Middleware\RoleMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['token']);
+        $exceptions->dontFlash(['token', 'code', 'factor', 'mfa', 'recovery_code', 'setup_key', 'secret']);
         $exceptions->shouldRenderJsonWhen(fn (Request $request, Throwable $exception) =>
             $request->is('transfer-intents', 'transfer-intents/*', 'shipment-plans', 'shipment-plans/*', 'shipment-receipt-items/*')
                 || $request->expectsJson());
 
         $exceptions->render(function (AuthenticationException $exception, Request $request) {
+            if($reason=$request->attributes->get('session_ended_reason')){
+                $message=\App\Support\SessionTimeouts::message($reason);
+                $uncertain=(bool)$request->attributes->get('session_response_expired',false);
+                if($uncertain)$message.=' A művelet eredményét új bejelentkezés után ellenőrizd. A kérést nem küldtük újra.';
+                return $request->expectsJson()||$request->routeIs('export.*','reports.*')
+                    ?response()->json(['message'=>$message,'reason'=>$reason,'operation_may_have_completed'=>$uncertain,'login'=>route('login')],401)->header('Cache-Control','private, no-store')
+                    :($request->isMethod('GET')?redirect()->guest(route('login')):redirect()->route('login'))->with('status_type',\App\Support\AuthFeedback::terminationType($reason))->with('status',$message);
+            }
             if ($request->is('shipment-receipt-items/*')) {
                 return response()->json(['message' => 'A betárolás használatához jelentkezz be.'], 401);
             }
@@ -41,6 +50,7 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($request->is('transfer-intents', 'transfer-intents/*')) {
                 return response()->json(['message' => 'Az átmozgatási igények használatához jelentkezz be.'], 401);
             }
+            if($request->expectsJson())return response()->json(['message'=>'A munkameneted megszűnt. Kérjük, jelentkezz be újra.'],401)->header('Cache-Control','private, no-store');
         });
 
         $exceptions->render(function (ValidationException $exception, Request $request) {
@@ -54,6 +64,21 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $exceptions->render(function (HttpException $exception, Request $request) {
+            if ($exception->getStatusCode() === 429 && !$request->expectsJson()
+                && ($request->is('login') || $request->routeIs('password.*','mfa.*','account.action.*','verification.*','profile.sessions*'))) {
+                return response()->view('auth.rate-limited', [], 429, $exception->getHeaders())
+                    ->header('Cache-Control', 'private, no-store');
+            }
+            if ($exception->getPrevious() instanceof TokenMismatchException && $request->isMethod('POST') && $request->routeIs('mfa.*') && !$request->expectsJson()) {
+                $request->session()->forget(['mfa.pending', 'mfa.enrollment']);
+                return redirect()->route($request->user() ? 'profile.security' : 'login', [], 303)
+                    ->with('status_type','warning')->with('status', 'A hitelesítési űrlap lejárt. A kódot nem küldtük be újra; kezdd újra az ellenőrzést.');
+            }
+            if ($request->routeIs('verification.verify') && $exception->getStatusCode() === 403) {
+                return $request->expectsJson()
+                    ? response()->json(['message' => 'A hivatkozás lejárt vagy érvénytelen.'], 403)
+                    : response()->view('auth.invalid-link', [], 403)->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
+            }
             if ($request->is('shipment-receipt-items/*')) {
                 $status = $exception->getStatusCode();
                 $message = match ($status) {
@@ -101,6 +126,6 @@ return Application::configure(basePath: dirname(__DIR__))
             $email = $request->input('email');
             return redirect()->route('login', [], 303)
                 ->withInput(['email' => is_string($email) ? mb_substr($email, 0, 254) : ''])
-                ->with('status', 'A bejelentkezési űrlap lejárt. Az oldalt frissítettük; kérlek, add meg újra a jelszavad.');
+                ->with('status_type','warning')->with('status', 'A bejelentkezési űrlap lejárt. Az oldalt frissítettük; kérlek, add meg újra a jelszavad.');
         });
     })->create();

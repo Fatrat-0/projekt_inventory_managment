@@ -2,6 +2,8 @@
 
 **Aktuális állapot: felhasználóilag véglegesen lezárva, 2026.12.29., v1.13.** A felhasználó jóváhagyta a továbblépést és elfogadta a dokumentált böngészős korlátokat. Ez általános lezárási döntés, nem egyenként közölt új manuális teszteredmény. B-001/B-067/B-066 Lezárva, D-001 Elfogadva; az állandó UTC és a funkcióbefagyasztás megmarad. A Git-commit/push/main-merge még felhasználói művelet. A legfrissebb állapot a dokumentum végi felhasználói végleges lezárás; az A–C.1 fejezetek saját dátumuk szerinti történeti eredmények, nem új tesztfuttatások vagy most érvényes engedélykérések. A korábbi hibás/kihagyott böngészős eredmények változatlanok.
 
+**II. szakaszban igazolt Git-utókövetés (2026.12.29.):** az időzónaág commitja **2586adc**, main-merge **bda1100** (GitHub PR #64); a korábbi „Git-lezárás hátravan” bejegyzések az akkori állapotot őrzik. Az időzónaszakasz felhasználói és Git-lezárása kész. Aktuális munka feature/kiadas-elotti-velegesites, HEAD bda1100; legfrissebb projektállapot a központi terv **v1.14 / 18.20**. Az időzóna-implementáció nem változott, az elfogadott korlátok miatt nem indult új vizsgálat.
+
 2026.12.26. Kizárólag olvasási felmérés és dokumentáció. Implementáció, konfigurációváltás, migráció, cache-ürítés és regressziós futás nem történt.
 
 ## Git és bizonyítékhatár

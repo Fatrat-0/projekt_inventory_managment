@@ -14,7 +14,7 @@
         @foreach($returnHistory as $return)
             <article class="space-y-1 rounded-md border border-gray-200 p-3">
                 <a href="{{ route('movements.show', ['movement' => $return, 'context' => $context]) }}" class="font-medium text-indigo-600 underline">{{ $return->movement_number }} · {{ number_format($return->quantity, 0, ',', ' ') }} db</a>
-                <p class="text-xs text-gray-500">{{ $return->created_at->format('Y.m.d H:i') }} · {{ $return->user->name }}</p>
+                <p class="text-xs text-gray-500">{{ \App\Support\BusinessTime::format($return->created_at) }} · {{ $return->user->name }}</p>
                 <p class="break-words whitespace-pre-wrap">{{ $return->return_reason }}</p>
             </article>
         @endforeach

@@ -38,7 +38,7 @@
     @foreach($qualityHistory as $action)
         <article class="space-y-1 rounded-md border border-gray-200 p-3">
             <h4 class="font-semibold {{ $action->action === 'scrap' ? 'text-red-800' : 'text-green-800' }}">{{ $action->action_label }} · {{ number_format($action->quantity, 0, ',', ' ') }} db</h4>
-            <p class="text-xs text-gray-500">{{ $action->created_at->format('Y.m.d H:i') }} · {{ $action->user->name }}</p>
+            <p class="text-xs text-gray-500">{{ \App\Support\BusinessTime::format($action->created_at) }} · {{ $action->user->name }}</p>
             <p class="whitespace-pre-wrap break-words">{{ $action->reason }}</p>
             <p class="text-xs text-gray-600">Fizikai készlet: {{ $action->stock_before }} → {{ $action->stock_after }} db · Elkülönítve: {{ $action->quarantined_before }} → {{ $action->quarantined_after }} db</p>
             @if($action->movement_id)<a href="{{ route('movements.show', ['movement' => $action->movement_id, 'context' => $context]) }}" class="block text-indigo-600 underline">{{ $action->movement->movement_number }} · Selejtezési készletmozgás</a>@endif

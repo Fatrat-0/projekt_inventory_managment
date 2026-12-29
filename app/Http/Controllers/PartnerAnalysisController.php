@@ -23,15 +23,22 @@ class PartnerAnalysisController extends Controller
             $scope=new StockAnalysisScope($request,$request->user());
             $data=$request->validate([
                 'type'=>'nullable|in:customer,supplier,both','partner_id'=>'nullable|integer|exists:partners,id',
-                'date_from'=>'nullable|date_format:Y-m-d','date_to'=>array_merge(['nullable','date_format:Y-m-d'],$request->filled('date_from')?['after_or_equal:date_from']:[]),
+                ...\App\Support\ListingDates::rules($request),
                 'search'=>'nullable|string|max:200','lookup'=>'nullable|in:partners','list_type'=>'nullable|in:customer,supplier,both','activity'=>'nullable|in:all,with,without',
                 'per_page'=>'nullable|integer|in:10,25,50,100','page'=>'nullable|integer|min:1|max:2147483647',...ListingSort::rules(self::SORTS),
             ],[
                 'type.*'=>'Válassz érvényes partnertípust.','partner_id.*'=>'Válassz létező partnert.','date_from.*'=>'Adj meg érvényes kezdőnapot.','date_to.*'=>'Adj meg a kezdőnapnál nem korábbi érvényes zárónapot.',
                 'search.*'=>'Legfeljebb 200 karakterrel keress.','lookup.*'=>'Érvénytelen keresés.','list_type.*'=>'Válassz érvényes partnertípust.','activity.*'=>'Válassz érvényes forgalomszűrőt.','per_page.*'=>'Válassz érvényes lapméretet.','page.*'=>'Adj meg érvényes oldalszámot.',...ListingSort::messages(),
             ]);
-            $until=CarbonImmutable::parse($data['date_to']??now('Europe/Budapest')->toDateString(),'Europe/Budapest')->startOfDay()->addDay();
-            $from=CarbonImmutable::parse($data['date_from']??$until->subDays(30)->toDateString(),'Europe/Budapest')->startOfDay();
+            $lastDate=\App\Support\BusinessTime::date($data['date_to'] ?? \App\Support\BusinessTime::today());
+            $firstDate=$data['date_from'] ?? CarbonImmutable::parse($lastDate, config('time.business_timezone'))->subDays(29)->toDateString();
+            try {
+                $range=\App\Support\BusinessTime::range($firstDate,$lastDate);
+            } catch (\InvalidArgumentException $exception) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['date_from'=>$exception->getMessage()]);
+            }
+            $from=\App\Support\BusinessTime::local($range['start']);
+            $until=\App\Support\BusinessTime::local($range['end']);
             if($from->gte($until)||$from->diffInDays($until)>3660)throw \Illuminate\Validation\ValidationException::withMessages(['date_from'=>'Legfeljebb tízéves, érvényes időszak választható.']);
             $filters=ListingSort::normalize($scope->filters+['type'=>$data['type']??null,'partner_id'=>isset($data['partner_id'])?(int)$data['partner_id']:null,'date_from'=>$from->toDateString(),'date_to'=>$until->subDay()->toDateString(),
                 'search'=>trim($data['search']??''),'list_type'=>$data['list_type']??null,'activity'=>$data['activity']??'all','per_page'=>(int)($data['per_page']??25)]+array_intersect_key($data,array_flip(['sort_by','sort_dir','then_by','then_dir'])),self::SORTS,'external_out','desc');

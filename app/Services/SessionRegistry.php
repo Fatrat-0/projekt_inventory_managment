@@ -265,7 +265,7 @@ final class SessionRegistry
             'idle_warning'=>(int)config('session_security.idle_warning_seconds'),
             'absolute_warning'=>(int)config('session_security.absolute_warning_seconds'),
             'activity_interval'=>(int)config('session_security.activity_interval_seconds'),
-            'status_interval'=>(int)config('session_security.status_interval_seconds'),'timezone'=>config('app.timezone')];
+            'status_interval'=>(int)config('session_security.status_interval_seconds'),'timezone'=>config('time.display_timezone')];
     }
 
     /** State is read-only. Activity is serialized with all existing owner operations. */

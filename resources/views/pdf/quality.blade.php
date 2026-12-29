@@ -12,7 +12,7 @@
 @if($options['show_notes'])
 @foreach($returns as $return)
 @foreach($return->qualityActions as $action)
-<h2>{{ $return->movement_number }} · {{ $action->action_label }} · {{ \App\Support\StockQuantity::format($action->quantity) }}</h2><p class="muted">{{ $action->created_at->format('Y.m.d H:i') }}</p><p>{{ $action->reason }}</p>
+<h2>{{ $return->movement_number }} · {{ $action->action_label }} · {{ \App\Support\StockQuantity::format($action->quantity) }}</h2><p class="muted">{{ \App\Support\BusinessTime::format($action->created_at) }}</p><p>{{ $action->reason }}</p>
 @endforeach
 @endforeach
 @endif

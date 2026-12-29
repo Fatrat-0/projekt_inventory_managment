@@ -79,7 +79,7 @@
                     if ($movement->type === 'out') $totalOut += $movement->quantity;
                 @endphp
                 <tr>
-                    <td>{{ $movement->created_at ? $movement->created_at->format('Y.m.d H:i') : '-' }}<br>{{ $movement->movement_number }}</td>
+                    <td>{{ $movement->created_at ? \App\Support\BusinessTime::format($movement->created_at) : '-' }}<br>{{ $movement->movement_number }}</td>
                     <td class="text-center">
                         @if($movement->type === 'in')
                             <span class="badge-in">▲ BEVÉTEL</span>

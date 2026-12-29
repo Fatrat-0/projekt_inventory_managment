@@ -88,7 +88,7 @@
                             $row['receipt_id'] ? 'Átvétel #'.$row['receipt_id'].' · Tétel #'.$row['id'] : null])),
                         'warehouse_name' => $row['warehouse_name'], 'received_quantity' => $quantity($row['received_quantity']),
                         'placed_quantity' => $quantity($row['placed_quantity']), 'pending_putaway_quantity' => $quantity($row['pending_putaway_quantity']),
-                        'received_at' => \Illuminate\Support\Carbon::parse($row['received_at'])->timezone('Europe/Budapest')->format('Y. m. d. H:i'),
+                        'received_at' => \App\Support\BusinessTime::format(\Carbon\CarbonImmutable::parse($row['received_at'], 'UTC')),
                         'status' => $states[$row['status']],
                     ],
                 ]);

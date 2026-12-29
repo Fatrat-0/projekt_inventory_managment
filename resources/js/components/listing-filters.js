@@ -14,7 +14,10 @@ export default function listingFilters() {
                 field, initial: field.value, checked: field.checked,
             }));
             this.beforeSubmit = event => {
-                this.applying = Boolean(event.submitter?.matches('[data-listing-filter-apply]'));
+                // Implicit Enter activates the form's first (search) submit button.
+                // A submission originating inside the open panel must still apply its current values.
+                this.applying = Boolean(event.submitter?.matches('[data-listing-filter-apply]'))
+                    || (this.open && this.$el.contains(document.activeElement));
                 setTimeout(() => { this.applying = false; }, 0);
             };
             this.prepareData = ({ formData }) => {

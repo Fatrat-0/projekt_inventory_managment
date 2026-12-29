@@ -133,7 +133,7 @@
                         </div>
                         <div class="min-w-0">
                             <dt class="text-gray-500">Létrehozva</dt>
-                            <dd class="mt-0.5 font-medium text-gray-900">{{ $intent->created_at?->copy()->timezone('Europe/Budapest')->format('Y. m. d. H:i') ?? 'Nincs rögzítve' }}</dd>
+                            <dd class="mt-0.5 font-medium text-gray-900">{{ \App\Support\BusinessTime::format($intent->created_at, 'Nincs rögzítve') }}</dd>
                         </div>
                         @foreach(['reason' => 'Igénylés indoka', 'note' => 'Megjegyzés'] as $field => $label)
                             @if($intent->{$field} !== null && $intent->{$field} !== '')

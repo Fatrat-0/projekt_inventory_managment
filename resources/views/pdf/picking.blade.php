@@ -6,7 +6,7 @@
 <table><thead><tr><th>Kért</th><th>Kitárolt</th><th>Hátralévő kitárolás</th><th>Aktívan összekészítve</th></tr></thead><tbody><tr><td>{{ \App\Support\StockQuantity::format($snapshot['task']['expected_quantity']) }}</td><td>{{ \App\Support\StockQuantity::format($snapshot['task']['staged_quantity']) }}</td><td>{{ \App\Support\StockQuantity::format($snapshot['task']['expected_quantity'] - $snapshot['task']['staged_quantity']) }}</td><td>{{ \App\Support\StockQuantity::format($snapshot['task']['active_staged_quantity']) }}</td></tr></tbody></table>
 <h2>Ténylegesen végrehajtott forrásbontás</h2><p class="muted">A javasolt, még nem végrehajtott kitárolást nem tüntetjük fel kijelölt forrásként.</p>
 <table><thead><tr><th>Forrástárhely</th><th>Mennyiség</th><th>Végrehajtás</th></tr></thead><tbody>
-@forelse($snapshot['allocations'] as $row)<tr><td>{{ $row['location_code'] ?? 'Tárhely nélküli készlet' }}</td><td>{{ \App\Support\StockQuantity::format($row['quantity']) }}</td><td>{{ \Carbon\Carbon::parse($row['performed_at'])->timezone(config('app.timezone'))->format('Y.m.d H:i') }}</td></tr>
+@forelse($snapshot['allocations'] as $row)<tr><td>{{ $row['location_code'] ?? 'Tárhely nélküli készlet' }}</td><td>{{ \App\Support\StockQuantity::format($row['quantity']) }}</td><td>{{ \App\Support\BusinessTime::format(\Carbon\CarbonImmutable::parse($row['performed_at'], 'UTC')) }}</td></tr>
 @empty<tr><td colspan="3">Még nincs végrehajtott forrásbontás.</td></tr>
 @endforelse
 </tbody></table>

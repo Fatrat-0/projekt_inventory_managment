@@ -1,3 +1,4 @@
+import { formatBusinessTime } from './business-time';
 import intentSubmission from './transfer-intent-submission';
 import { budapestLocalMinute, planningFieldError, planningInstant } from './planning-time';
 import shipmentPlanCargo from './shipment-plan-cargo';
@@ -5,9 +6,6 @@ import shipmentPlanVehicle from './shipment-plan-vehicle';
 
 const quantity = new Intl.NumberFormat('hu-HU');
 const mass = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 3 });
-const date = new Intl.DateTimeFormat('hu-HU', {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Budapest',
-});
 const departureExpired = blocker => blocker.code === 'planned_departure_expired';
 const sameOrder = (left, right) => left.length === right.length && left.every((stop, index) => stop.id === right[index].id);
 
@@ -129,8 +127,7 @@ export default ({ shipmentId, originId, canManage, canOverrideDedicated, urls })
     },
     transitStop(row) { return this.dispatchStops.find(stop => stop.id === row.shipment_stop_id); },
     formatDate(value) {
-        const parsed = value ? new Date(value) : null;
-        return parsed && Number.isFinite(parsed.getTime()) ? date.format(parsed) : '—';
+        return formatBusinessTime(value);
     },
 
     formatRequestedArrival(intent) {
@@ -139,10 +136,7 @@ export default ({ shipmentId, originId, canManage, canOverrideDedicated, urls })
     },
 
     formatPlannedDeparture(value) {
-        const local = budapestLocalMinute(value);
-        if (!local) return 'Nincs megadva';
-        const [day, time] = local.split('T');
-        return day.split('-').join('. ') + '. ' + time;
+        return formatBusinessTime(value, 'Nincs megadva');
     },
 
     invalidateEligible() {

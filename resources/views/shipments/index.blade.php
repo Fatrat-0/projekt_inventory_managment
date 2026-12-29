@@ -63,12 +63,13 @@
 
         <section aria-label="Fuvarlista" class="min-w-0">
             @php
-                $date = fn ($value) => $value ? \Illuminate\Support\Carbon::parse($value)->timezone('Europe/Budapest')->format('Y. m. d. H:i') : null;
+                $date = fn ($value) => $value ? \App\Support\BusinessTime::format(\Carbon\CarbonImmutable::parse($value, 'UTC')) : null;
                 $records = $plans->map(function ($plan) use ($statuses, $date, $listContext) {
                     $url = route('shipments.show', ['shipment' => $plan['id'], 'list_context' => $listContext]);
                     return [
                         'id' => $plan['id'], 'attributes' => ['data-plan-id' => $plan['id']],
                         'links' => ['id' => $url, 'reference' => $url],
+                        'alerts' => ['dates' => [...$plan['arrival_warnings'], ...($plan['departure_delay'] ? [$plan['departure_delay']] : [])]],
                         'badges' => [
                             'stock_progress' => $plan['stock_ready'] ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900',
                             'transport_progress' => $plan['transport_ready'] ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900',

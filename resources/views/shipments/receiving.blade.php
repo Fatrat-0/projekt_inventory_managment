@@ -11,8 +11,8 @@
             </div>
             <dl class="mt-3 grid min-w-0 gap-3 text-sm sm:grid-cols-3">
                 <div><dt class="text-xs text-gray-600">Forrásraktár</dt><dd class="font-medium">{{ $shipment->origin->warehouse_name }}</dd></div>
-                <div><dt class="text-xs text-gray-600">Tervezett indulás</dt><dd class="font-medium">{{ $shipment->planned_departure_at?->timezone('Europe/Budapest')->format('Y. m. d. H:i') ?? 'Nincs megadva' }}</dd></div>
-                <div><dt class="text-xs text-gray-600">Tényleges feladás</dt><dd class="font-medium">{{ \Illuminate\Support\Carbon::parse($receivingStops[0]['dispatch']['dispatched_at'])->timezone('Europe/Budapest')->format('Y. m. d. H:i') }}</dd></div>
+                <div><dt class="text-xs text-gray-600">Tervezett indulás</dt><dd class="font-medium">{{ \App\Support\BusinessTime::format($shipment->planned_departure_at, 'Nincs megadva') }}</dd></div>
+                <div><dt class="text-xs text-gray-600">Tényleges feladás</dt><dd class="font-medium">{{ \App\Support\BusinessTime::format(\Carbon\CarbonImmutable::parse($receivingStops[0]['dispatch']['dispatched_at'], 'UTC')) }}</dd></div>
             </dl>
         </header>
 

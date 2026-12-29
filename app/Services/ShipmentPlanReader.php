@@ -101,11 +101,25 @@ class ShipmentPlanReader
             'stops as stop_count' => fn (Builder $stops) => $stops->whereHas('intentAssignments', fn (Builder $assignments) => $assignments->active()),
         ])->paginate($filters['per_page'] ?? 25, page: $filters['page'] ?? 1)->appends($filters);
         $summaries = $this->readiness->summaries($plans->getCollection());
+        $asOf = now();
+        // Only the bounded list page. Receipt aggregates avoid loading every partial receipt row.
+        $receiptScope = fn ($query) => $query->join('shipment_receipts', 'shipment_receipts.id', '=', 'shipment_receipt_items.shipment_receipt_id')
+            ->whereColumn('shipment_receipts.shipment_id', 'shipment_transit_items.shipment_id')
+            ->whereColumn('shipment_receipts.shipment_stop_id', 'shipment_transit_items.shipment_stop_id');
+        $plans->getCollection()->whereIn('status', ['in_transit', 'completed'])->load([
+            'transitItems' => fn ($query) => $query->whereHas('assignment', fn ($assignment) => $assignment->active())
+                ->with(['intent:id,status,requested_arrival_at,requested_arrival_date', 'stop:id,shipment_id,received_at'])
+                ->withMax(['receiptItems as latest_receipt_at' => $receiptScope], 'shipment_receipts.received_at')
+                ->withSum(['receiptItems as receipted_quantity' => $receiptScope], 'received_quantity'),
+        ]);
 
         return $plans->through(fn (Shipment $shipment) => $this->shipment($shipment) + [
             'vehicle_display' => $shipment->display_vehicle_name === null ? null
                 : $shipment->display_vehicle_name.($shipment->display_vehicle_plate ? ' · '.$shipment->display_vehicle_plate : ''),
             'dispatched_at' => $shipment->dispatch?->dispatched_at?->toISOString(),
+            'departure_delay' => \App\Support\ShipmentDepartureDelay::describe($shipment->status,
+                $shipment->planned_departure_at, $shipment->dispatch?->dispatched_at, $asOf),
+            'arrival_warnings' => \App\Support\ShipmentArrivalWarnings::describe($shipment, $asOf),
             'assignment_count' => $shipment->assignment_count,
             'stop_count' => $shipment->stop_count,
         ] + $summaries[$shipment->id]);

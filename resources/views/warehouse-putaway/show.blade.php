@@ -42,11 +42,11 @@
                 </dl>
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
                     @if($manual)
-                    <span class="text-xs text-gray-600">Átvette {{ $item['received_by_name'] }} · {{ \Illuminate\Support\Carbon::parse($item['received_at'])->timezone('Europe/Budapest')->format('Y. m. d. H:i') }}</span>
+                    <span class="text-xs text-gray-600">Átvette {{ $item['received_by_name'] }} · {{ \App\Support\BusinessTime::format(\Carbon\CarbonImmutable::parse($item['received_at'], 'UTC')) }}</span>
                     <a href="{{ $item['movement_url'] }}" class="{{ $link }}">{{ $item['movement_number'] }} bevételezés</a>
                     @else
                     <span class="text-xs text-gray-600">Feladva {{ number_format($item['dispatched_quantity'], 0, ',', ' ') }} db</span>
-                    <span class="text-xs text-gray-600">Átvette {{ $detail['receipt']['actor_name'] }} · {{ \Illuminate\Support\Carbon::parse($detail['receipt']['received_at'])->timezone('Europe/Budapest')->format('Y. m. d. H:i') }}</span>
+                    <span class="text-xs text-gray-600">Átvette {{ $detail['receipt']['actor_name'] }} · {{ \App\Support\BusinessTime::format(\Carbon\CarbonImmutable::parse($detail['receipt']['received_at'], 'UTC')) }}</span>
                     <a href="{{ $receivingUrl }}" class="{{ $link }}">Átvételi munkalap</a>
                     <a href="{{ $shipmentUrl }}" class="{{ $link }}">{{ $detail['shipment']['shipment_number'] }} fuvar</a>
                     @endif

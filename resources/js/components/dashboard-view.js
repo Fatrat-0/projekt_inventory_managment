@@ -21,9 +21,14 @@ export default (initial) => ({
             const target = new URL(link.href, window.location.href);
             if (target.origin !== url.origin || (target.pathname !== url.pathname && !link.hasAttribute('data-dashboard-customize'))) return;
             target.searchParams.set('chart', this.chartType);
-            target.searchParams.set('days', String(this.days));
+            target.searchParams.set('days', link.dataset.dashboardPeriod || String(this.days));
             link.href = target.href;
         });
+    },
+    selectPeriod(days) {
+        const field = this.$root.querySelector('#dashboard-days');
+        field.value = String(days);
+        field.form.requestSubmit();
     },
     async updatePeriod(form) {
         this.controller?.abort();
@@ -43,9 +48,12 @@ export default (initial) => ({
             if (!next) throw new Error('Dashboard activity missing');
             if (requestId !== this.requestId) return;
             const current = this.$root.querySelector('[data-activity-body]');
-            const detailsOpen = current.querySelector('[data-daily-details]').open;
-            next.querySelector('[data-daily-details]').open = detailsOpen;
+            const detailsOpen = current.querySelector('[data-daily-details]')?.open ?? false;
+            const details = next.querySelector('[data-daily-details]');
+            if (details) details.open = detailsOpen;
+            const restorePeriodFocus = current.contains(window.document.activeElement);
             current.replaceWith(next);
+            if (restorePeriodFocus) form.querySelector('[name="days"]').focus({ preventScroll: true });
             this.days = Number(url.searchParams.get('days'));
             this.syncUrl(url);
         } catch (error) {

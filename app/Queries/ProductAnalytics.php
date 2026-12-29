@@ -24,7 +24,7 @@ class ProductAnalytics
         $movements=DB::table('inventory_movements')->whereIn('warehouse_id',$scope->selectedWarehouseIds())->whereIn('product_id',$ids);
         $ever=(clone $movements)->select('product_id')->selectRaw('MAX(created_at) AS latest')->groupBy('product_id')->get()->keyBy('product_id');
         $flowSql=\App\Support\MovementFlow::sql();
-        $period=(clone $movements)->where('created_at','>=',$from->utc())->where('created_at','<',$until->utc());
+        $period=(clone $movements)->where('created_at','>=',\App\Support\BusinessTime::utc($from))->where('created_at','<',\App\Support\BusinessTime::utc($until));
         $totals=(clone $period)->select('product_id')->selectRaw('COUNT(*) AS movement_count');
         foreach(self::FLOW_LABELS as $key=>$label) $totals->selectRaw("SUM(CASE WHEN ({$flowSql}) = ? THEN quantity ELSE 0 END) AS {$key}",[$key]);
         $totals=$totals->groupBy('product_id')->get()->keyBy('product_id');
@@ -32,11 +32,11 @@ class ProductAnalytics
         $visibleTransfers=($scope->network()?InventoryTransfer::query():app(InventoryTransferPolicy::class)->visibleTo(InventoryTransfer::query(),$scope->actor))->select('inventory_transfers.id');
         $legacy=DB::table('inventory_transfers')->whereIn('id',clone $visibleTransfers)->whereIn('product_id',$ids)->whereIn('from_warehouse_id',$scope->selectedWarehouseIds());
         $legacyEver=DB::table('inventory_transfers')->whereIn('id',clone $visibleTransfers)->whereIn('product_id',$ids)->where(fn($q)=>$q->whereIn('from_warehouse_id',$scope->selectedWarehouseIds())->orWhere(fn($q)=>$q->where('status','completed')->whereIn('to_warehouse_id',$scope->selectedWarehouseIds())))->select('product_id')->selectRaw('MAX(created_at) AS latest')->groupBy('product_id')->get()->keyBy('product_id');
-        $legacyPeriod=(clone $legacy)->where('created_at','>=',$from->utc())->where('created_at','<',$until->utc())->select('product_id')->selectRaw('SUM(quantity) AS quantity, COUNT(*) AS movement_count')->groupBy('product_id')->get()->keyBy('product_id');
+        $legacyPeriod=(clone $legacy)->where('created_at','>=',\App\Support\BusinessTime::utc($from))->where('created_at','<',\App\Support\BusinessTime::utc($until))->select('product_id')->selectRaw('SUM(quantity) AS quantity, COUNT(*) AS movement_count')->groupBy('product_id')->get()->keyBy('product_id');
         $legacyReceipts=DB::table('inventory_transfers')->whereIn('id',clone $visibleTransfers)->whereIn('product_id',$ids)->where(fn($q)=>$q
             ->where(fn($q)=>$q->where('status','completed')->whereIn('to_warehouse_id',$scope->selectedWarehouseIds()))
             ->orWhere(fn($q)=>$q->where('status','cancelled')->whereIn('from_warehouse_id',$scope->selectedWarehouseIds())))
-            ->where('updated_at','>=',$from->utc())->where('updated_at','<',$until->utc());
+            ->where('updated_at','>=',\App\Support\BusinessTime::utc($from))->where('updated_at','<',\App\Support\BusinessTime::utc($until));
         $legacyReceived=(clone $legacyReceipts)->select('product_id')->selectRaw('SUM(quantity) AS quantity, COUNT(*) AS movement_count')->groupBy('product_id')->get()->keyBy('product_id');
         $global=$scope->global() && $scope->filters['warehouse_id']===null;
         $globalMinimum=$global ? InventoryMetrics::products($scope->products())->get()->keyBy('product_id') : collect();
@@ -61,15 +61,15 @@ class ProductAnalytics
         // Stream only the selected period, not a client-side dump. Budapest bucketing handles DST boundaries.
         if($includeTimeline) {
         foreach((clone $period)->select('created_at','quantity')->selectRaw($flowSql.' AS flow')->orderBy('id')->cursor() as $row){
-            $date=CarbonImmutable::parse($row->created_at,'UTC')->setTimezone('Europe/Budapest');
+            $date=\App\Support\BusinessTime::local(CarbonImmutable::parse($row->created_at,'UTC'));
             $bucket=match($grain){'week'=>$date->startOfWeek(),'month'=>$date->startOfMonth(),default=>$date->startOfDay()};
             $key=$bucket->toDateString(); $timeline[$key] ??= array_fill_keys(array_keys(self::FLOW_LABELS),0); $timeline[$key][$row->flow]+=(int)$row->quantity;
         }
-        foreach((clone $legacy)->where('created_at','>=',$from->utc())->where('created_at','<',$until->utc())->select('created_at','quantity')->orderBy('id')->cursor() as $row){
-            $date=CarbonImmutable::parse($row->created_at,'UTC')->setTimezone('Europe/Budapest'); $bucket=match($grain){'week'=>$date->startOfWeek(),'month'=>$date->startOfMonth(),default=>$date->startOfDay()}; $key=$bucket->toDateString(); $timeline[$key] ??=array_fill_keys(array_keys(self::FLOW_LABELS),0); $timeline[$key]['internal_out']+=(int)$row->quantity;
+        foreach((clone $legacy)->where('created_at','>=',\App\Support\BusinessTime::utc($from))->where('created_at','<',\App\Support\BusinessTime::utc($until))->select('created_at','quantity')->orderBy('id')->cursor() as $row){
+            $date=\App\Support\BusinessTime::local(CarbonImmutable::parse($row->created_at,'UTC')); $bucket=match($grain){'week'=>$date->startOfWeek(),'month'=>$date->startOfMonth(),default=>$date->startOfDay()}; $key=$bucket->toDateString(); $timeline[$key] ??=array_fill_keys(array_keys(self::FLOW_LABELS),0); $timeline[$key]['internal_out']+=(int)$row->quantity;
         }
         foreach((clone $legacyReceipts)->select('updated_at','quantity')->orderBy('id')->cursor() as $row){
-            $date=CarbonImmutable::parse($row->updated_at,'UTC')->setTimezone('Europe/Budapest'); $bucket=match($grain){'week'=>$date->startOfWeek(),'month'=>$date->startOfMonth(),default=>$date->startOfDay()}; $key=$bucket->toDateString(); $timeline[$key] ??=array_fill_keys(array_keys(self::FLOW_LABELS),0); $timeline[$key]['internal_in']+=(int)$row->quantity;
+            $date=\App\Support\BusinessTime::local(CarbonImmutable::parse($row->updated_at,'UTC')); $bucket=match($grain){'week'=>$date->startOfWeek(),'month'=>$date->startOfMonth(),default=>$date->startOfDay()}; $key=$bucket->toDateString(); $timeline[$key] ??=array_fill_keys(array_keys(self::FLOW_LABELS),0); $timeline[$key]['internal_in']+=(int)$row->quantity;
         }
         }
         ksort($timeline);

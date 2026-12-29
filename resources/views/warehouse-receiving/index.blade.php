@@ -6,7 +6,7 @@
 
         $current = $filters['status'] ?? 'open';
         $quantity = fn ($value) => number_format($value, 0, ',', ' ').' db';
-        $date = fn ($value) => $value ? \Illuminate\Support\Carbon::parse($value)->timezone('Europe/Budapest')->format('Y. m. d. H:i') : '—';
+        $date = fn ($value) => $value ? \App\Support\BusinessTime::format(\Carbon\CarbonImmutable::parse($value, 'UTC')) : '—';
         $field = 'mt-1 min-h-11 w-full min-w-0 rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500';
         $link = 'inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600';
         $columns = \App\Support\ListingColumns::forRoute('warehouse-receiving-pages');

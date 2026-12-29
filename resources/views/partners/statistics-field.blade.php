@@ -14,7 +14,7 @@
 @case('movement_count')
 @case('product_count'){{ number_format($item[$field],0,',',' ') }}
 @break
-@case('latest'){{ $item['latest']?\Carbon\CarbonImmutable::parse($item['latest'],'UTC')->setTimezone('Europe/Budapest')->format('Y.m.d. H:i'):'Nincs mozgás az időszakban' }}
+@case('latest'){{ $item['latest']?\App\Support\BusinessTime::format(\Carbon\CarbonImmutable::parse($item['latest'], 'UTC')):'Nincs mozgás az időszakban' }}
 @break
 @case('actions')<a href="{{ route('movements.index',array_filter(\Illuminate\Support\Arr::only($filters,['warehouse_id','category_id','product_id','date_from','date_to'])+['partner_id'=>$item['id'],'partner_analysis'=>'1'])) }}" class="inline-flex min-h-11 items-center text-xs text-indigo-700 underline">Mozgásnapló</a>
 @break

@@ -59,7 +59,7 @@ class ShipmentDispatchTest extends TestCase
             ->assertJsonPath('message', 'A tervezett indulási időpont már elmúlt. A feladás előtt frissítsd az indulási tervet.');
         $this->assertSame($before, $this->rows($tables));
         $this->assertSame($version, $plan->refresh()->version);
-        $this->get(route('shipments.show', $plan))->assertOk()->assertSee('2026. 11. 23. 15:23');
+        $this->get(route('shipments.show', $plan))->assertOk()->assertSee('2026.11.23. 15:23');
         $this->patchJson($editUrl, $this->command($version, ['planned_departure_at' => '2026-11-23T15:23:00+01:00']))
             ->assertUnprocessable()->assertJsonValidationErrors('planned_departure_at');
         $this->patchJson($editUrl, $this->command($version, ['planned_departure_at' => null]))
@@ -88,7 +88,7 @@ class ShipmentDispatchTest extends TestCase
         $this->actingAs($this->admin->fresh());
         $this->postJson($this->dispatchUrl($plan), $validDispatch)->assertOk()->assertExactJson($result->json());
         $this->getJson($this->dispatchUrl($plan))->assertOk()->assertJsonPath('dispatch.dispatched_at', $actual);
-        $this->get(route('shipments.show', $plan))->assertOk()->assertSee('2026. 11. 23. 15:24');
+        $this->get(route('shipments.show', $plan))->assertOk()->assertSee('2026.11.23. 15:24');
         $this->readiness($plan)->assertJsonPath('dispatch_blockers.0.code', 'already_dispatched');
         $this->patchJson($editUrl, $this->command($version + 2, ['planned_departure_at' => now()->addDay()->toIso8601String()]))->assertConflict();
         $this->assertDatabaseCount('shipment_dispatches', 1);

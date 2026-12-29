@@ -26,7 +26,7 @@ class PartnerAnalytics
         $source=DB::table('inventory_movements as m')->whereIn('m.warehouse_id',$scope->selectedWarehouseIds())
             ->when($scope->categoryIds!==null,fn($q)=>$q->whereIn('m.product_id',DB::table('products')->whereIn('category_id',$scope->categoryIds)->select('product_id')))
             ->when($scope->filters['product_id']!==null,fn($q)=>$q->where('m.product_id',$scope->filters['product_id']))
-            ->where('m.created_at','>=',$from->utc())->where('m.created_at','<',$until->utc())
+            ->where('m.created_at','>=',\App\Support\BusinessTime::utc($from))->where('m.created_at','<',\App\Support\BusinessTime::utc($until))
             ->select('m.id','m.product_id','m.created_at','m.quantity')
             ->selectRaw(MovementFlow::sql('m').' AS flow')->selectRaw(MovementFlow::partnerSql('m').' AS partner_id');
         $base=DB::query()->fromSub($source,'booked')->whereIn('flow',array_keys(self::FLOWS));
@@ -51,7 +51,7 @@ class PartnerAnalytics
         }
         $days=$from->diffInDays($until);$grain=$days<=62?'day':($days<=366?'week':'month');$timeline=[];
         if($includeTimeline) foreach((clone $linked)->orderBy('id')->select('created_at','quantity','flow')->cursor() as $row){
-            $date=CarbonImmutable::parse($row->created_at,'UTC')->setTimezone('Europe/Budapest');
+            $date=\App\Support\BusinessTime::local(CarbonImmutable::parse($row->created_at,'UTC'));
             $bucket=match($grain){'week'=>$date->startOfWeek(),'month'=>$date->startOfMonth(),default=>$date->startOfDay()};$key=$bucket->toDateString();
             $timeline[$key]??=array_fill_keys(array_keys(self::FLOWS),0);$timeline[$key][$row->flow]+=(int)$row->quantity;
         }

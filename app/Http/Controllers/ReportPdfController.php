@@ -16,7 +16,7 @@ class ReportPdfController extends Controller
     {
         $data=InventoryReadSnapshot::run(function()use($request,$reader){
             $options=ReportPdfOptions::fromRequest($request,'partner-statistics');
-            return $reader->analysisData($request,false,(bool)$options['show_flow'])+['options'=>$options,'exportedAt'=>now('Europe/Budapest')];
+            return $reader->analysisData($request,false,(bool)$options['show_flow'])+['options'=>$options,'exportedAt'=>\App\Support\BusinessTime::local(now())];
         });
         return PdfDocument::response($request,'pdf.partner-statistics',$data,'partnerstatisztika.pdf');
     }
@@ -28,7 +28,7 @@ class ReportPdfController extends Controller
         $data=InventoryReadSnapshot::run(function()use($request,$reader,$abc){
             $options=ReportPdfOptions::fromRequest($request,$abc?'product-abc':'product-statistics');
             $data=$reader->analysisData($request,$abc,false,(bool)$options['show_flow']);
-            return $data+['options'=>$options,'exportedAt'=>now('Europe/Budapest')];
+            return $data+['options'=>$options,'exportedAt'=>\App\Support\BusinessTime::local(now())];
         });
         return PdfDocument::response($request,'pdf.product-analysis',$data,$abc?'abc-elemzes.pdf':'termekstatisztika.pdf');
     }
@@ -42,7 +42,7 @@ class ReportPdfController extends Controller
                 ->join('warehouses as report_warehouses','report_warehouses.warehouse_id','=','stock_balances.warehouse_id')
                 ->addSelect('report_products.product_name','report_products.sku','report_warehouses.warehouse_name')
                 ->orderBy('report_warehouses.warehouse_name')->orderBy('report_products.product_name')->orderBy('stock_balances.id')->get() : collect();
-            return $data+compact('options','rows')+['exportedAt'=>now('Europe/Budapest')];
+            return $data+compact('options','rows')+['exportedAt'=>\App\Support\BusinessTime::local(now())];
         });
         return PdfDocument::response($request,'pdf.stock-statistics',$data,'keszletstatisztika.pdf');
     }
@@ -54,7 +54,7 @@ class ReportPdfController extends Controller
             $listing=new \App\Queries\StockShortages($scope);
             $options=ReportPdfOptions::fromRequest($request,'stock-shortages');
             return ['scope'=>$scope,'filters'=>$listing->filters,'summary'=>$listing->summary(),
-                'rows'=>$options['show_details'] ? $listing->query()->get() : collect(),'options'=>$options,'exportedAt'=>now('Europe/Budapest')];
+                'rows'=>$options['show_details'] ? $listing->query()->get() : collect(),'options'=>$options,'exportedAt'=>\App\Support\BusinessTime::local(now())];
         });
         return PdfDocument::response($request,'pdf.stock-shortages',$data,'keszlethianyok.pdf');
     }
@@ -62,7 +62,7 @@ class ReportPdfController extends Controller
     public function replenishment(Request $request, \App\Models\Stock $stock, StockAnalysisController $reader)
     {
         $data=InventoryReadSnapshot::run(function () use ($request,$stock,$reader) {
-            return $reader->replenishmentData($request,$stock)+['options'=>ReportPdfOptions::fromRequest($request,'replenishment'),'exportedAt'=>now('Europe/Budapest')];
+            return $reader->replenishmentData($request,$stock)+['options'=>ReportPdfOptions::fromRequest($request,'replenishment'),'exportedAt'=>\App\Support\BusinessTime::local(now())];
         });
         return PdfDocument::response($request,'pdf.replenishment',$data,'utanpotlasi-javaslatok.pdf');
     }
@@ -75,7 +75,7 @@ class ReportPdfController extends Controller
             $id = $data['filters']['warehouse_id'] ?? null;
             // Only name a warehouse that occurs in the authorized result, never resolve arbitrary identifiers.
             $warehouseName = $id ? $data['intents']->flatMap(fn ($intent)=>[$intent->fromWarehouse, $intent->toWarehouse])->firstWhere('warehouse_id',(int)$id)?->warehouse_name : 'Összes jogosult raktár';
-            return $data + ['warehouseName'=>$warehouseName ?? 'A szűrt jogosult találatok között nem szereplő raktár', 'options'=>$options, 'exportedAt'=>now()];
+            return $data + ['warehouseName'=>$warehouseName ?? 'A szűrt jogosult találatok között nem szereplő raktár', 'options'=>$options, 'exportedAt'=>\App\Support\BusinessTime::local(now())];
         });
         return PdfDocument::response($request, 'pdf.intents', $data, 'atmozgatasi-igenykimutatas.pdf');
     }
@@ -85,7 +85,7 @@ class ReportPdfController extends Controller
         $options = ReportPdfOptions::fromRequest($request, 'stock');
         $data = InventoryReadSnapshot::run(function () use ($request, $options) {
             $listing = new StockListing($request);
-            return ['stocks' => $listing->query()->get(), 'filterInfo' => $listing->labels(), 'options' => $options, 'exportedAt' => now()];
+            return ['stocks' => $listing->query()->get(), 'filterInfo' => $listing->labels(), 'options' => $options, 'exportedAt' =>\App\Support\BusinessTime::local(now())];
         });
         return PdfDocument::response($request, 'pdf.stock', $data, 'keszletkimutatas.pdf');
     }
@@ -99,7 +99,7 @@ class ReportPdfController extends Controller
             $f = $listing->filters;
             $scopeMode = $listing->readScope?->mode ?? 'network';
             return $data + ['options' => $options, 'filters' => $f, 'analytics' => CategoryAnalytics::data($data['categories'], $f['category_id'], $f['warehouse_id']),
-                'scopeMode'=>$scopeMode, 'warehouseName' => $f['warehouse_id'] ? \App\Models\Warehouse::findOrFail($f['warehouse_id'])->warehouse_name : 'Összes raktár', 'exportedAt' => now()];
+                'scopeMode'=>$scopeMode, 'warehouseName' => $f['warehouse_id'] ? \App\Models\Warehouse::findOrFail($f['warehouse_id'])->warehouse_name : 'Összes raktár', 'exportedAt' =>\App\Support\BusinessTime::local(now())];
         });
         return PdfDocument::response($request, 'pdf.category-statistics', $data, 'kategoriastatisztika.pdf');
     }
@@ -109,7 +109,7 @@ class ReportPdfController extends Controller
         $options = ReportPdfOptions::fromRequest($request, 'quality');
         $data = InventoryReadSnapshot::run(function () use ($request, $options) {
             $listing = new ReturnQualityListing($request);
-            return ['returns' => $listing->query()->with('qualityActions')->get(), 'filterInfo' => [...$listing->labels(), 'Állapot: '.ReturnQualityListing::STATUSES[$listing->filters['status']]], 'options' => $options, 'exportedAt' => now()];
+            return ['returns' => $listing->query()->with('qualityActions')->get(), 'filterInfo' => [...$listing->labels(), 'Állapot: '.ReturnQualityListing::STATUSES[$listing->filters['status']]], 'options' => $options, 'exportedAt' =>\App\Support\BusinessTime::local(now())];
         });
         return PdfDocument::response($request, 'pdf.quality', $data, 'minositesi-kimutatas.pdf');
     }
@@ -121,7 +121,7 @@ class ReportPdfController extends Controller
             $snapshot = $reader->status($request->user(), $transferIntent, WarehouseTransferTaskController::selectedTaskId($request));
             abort_if($snapshot['task'] === null, 404);
             $intent = $transferIntent->fresh(['product', 'fromWarehouse', 'toWarehouse']);
-            return compact('snapshot', 'intent', 'options') + ['exportedAt' => now()];
+            return compact('snapshot', 'intent', 'options') + ['exportedAt' =>\App\Support\BusinessTime::local(now())];
         });
         return PdfDocument::response($request, 'pdf.picking', $data, 'kitarolasi-munkalap-'.$transferIntent->id.'.pdf');
     }
@@ -129,7 +129,7 @@ class ReportPdfController extends Controller
     public function receiving(Request $request, Shipment $shipment, ShipmentStop $stop, ShipmentReceivingReader $reader)
     {
         $options = ReportPdfOptions::fromRequest($request, 'worksheet');
-        $data = InventoryReadSnapshot::run(fn () => ['snapshot' => $reader->show($request->user(), $shipment, $stop, false), 'options' => $options, 'exportedAt' => now()]);
+        $data = InventoryReadSnapshot::run(fn () => ['snapshot' => $reader->show($request->user(), $shipment, $stop, false), 'options' => $options, 'exportedAt' =>\App\Support\BusinessTime::local(now())]);
         return PdfDocument::response($request, 'pdf.receiving', $data, 'atveteli-munkalap-'.$shipment->id.'-'.$stop->id.'.pdf');
     }
 
@@ -140,7 +140,7 @@ class ReportPdfController extends Controller
             $detail = $reader->show($request->user(), $item); // includes current warehouse-role and stop authorization
             $placed = $item->putaways()->orderBy('id')->get(['location_code', 'location_name', 'quantity', 'placed_at']);
             return ['item' => $detail['item'], 'reference' => $detail['shipment']['shipment_number'].' · Átvétel #'.$detail['item']['receipt_id'],
-                'placed' => $placed, 'options' => $options, 'exportedAt' => now()];
+                'placed' => $placed, 'options' => $options, 'exportedAt' =>\App\Support\BusinessTime::local(now())];
         });
         return PdfDocument::response($request, 'pdf.putaway', $data, 'betarolasi-munkalap-'.$item->id.'.pdf');
     }
@@ -153,7 +153,7 @@ class ReportPdfController extends Controller
             $service->authorize($request->user(), $batch);
             return ['item' => $batch->state() + ['product_name' => $batch->product->product_name, 'sku' => $batch->product->sku, 'warehouse_name' => $batch->warehouse->warehouse_name, 'note' => null],
                 'reference' => 'Kézi bevételezés · MOZ-'.str_pad((string) $batch->movement_id, 6, '0', STR_PAD_LEFT),
-                'placed' => $batch->putaways()->orderBy('id')->get(['location_code', 'location_name', 'quantity', 'placed_at']), 'options' => $options, 'exportedAt' => now()];
+                'placed' => $batch->putaways()->orderBy('id')->get(['location_code', 'location_name', 'quantity', 'placed_at']), 'options' => $options, 'exportedAt' =>\App\Support\BusinessTime::local(now())];
         });
         return PdfDocument::response($request, 'pdf.putaway', $data, 'kezi-betarolasi-munkalap-'.$batch->id.'.pdf');
     }
@@ -177,7 +177,7 @@ class ReportPdfController extends Controller
             }
             $readiness = app(\App\Services\ShipmentPlanReadiness::class)->assess($shipment, $shipment->intentAssignments()->active()->with('intent')->get());
             $cargo = $shipment->status === 'draft' ? app(\App\Services\ShipmentCargoPreparation::class)->details($shipment, $shipment->intentAssignments()->active()->with('intent')->get()) : [];
-            return compact('shipment', 'plan', 'readiness', 'cargo', 'options') + ['exportedAt' => now()];
+            return compact('shipment', 'plan', 'readiness', 'cargo', 'options') + ['exportedAt' =>\App\Support\BusinessTime::local(now())];
         });
         return PdfDocument::response($request, 'pdf.manifest', $data, 'szallitmanyjegyzek-'.$shipment->id.'.pdf');
     }

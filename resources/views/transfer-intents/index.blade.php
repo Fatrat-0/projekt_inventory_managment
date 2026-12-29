@@ -85,7 +85,7 @@
                         'reference' => $intent->reference, 'product_name' => $intent->product->product_name, 'sku' => $intent->product->sku,
                         'from_warehouse' => $intent->fromWarehouse->warehouse_name, 'to_warehouse' => $intent->toWarehouse->warehouse_name,
                         'quantity' => $quantity($intent->quantity), 'status' => $statuses[$intent->status], 'priority' => $priorities[$intent->priority].' prioritás',
-                        'created_at' => $intent->created_at->timezone('Europe/Budapest')->format('Y. m. d. H:i'),
+                        'created_at' => \App\Support\BusinessTime::format($intent->created_at),
                         'requested_arrival_at' => $intent->requested_arrival_at ? \App\Support\TransferIntentDisplay::requestedArrival($intent, compact: true) : null,
                     ],
                 ];

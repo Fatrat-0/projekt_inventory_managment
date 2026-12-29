@@ -7,7 +7,7 @@
     $confirmation = $transport['confirmation'] ?? null;
     $recordedCargoVerified = ($confirmation['status'] ?? '') === 'confirmed' && isset($confirmation['gross_weight_grams'], $confirmation['pallet_slots']);
     $vehicle = $dispatched ? ($shipment->dispatch->snapshot['vehicle'] ?? null) : ($cargo['vehicle'] ?? $shipment->vehicle?->capacitySnapshot());
-    $date = fn($value) => $value ? \Carbon\Carbon::parse($value)->timezone(config('app.timezone'))->format('Y.m.d H:i') : 'Nincs megadva';
+    $date = fn($value) => $value ? \App\Support\BusinessTime::format(\Carbon\CarbonImmutable::parse($value, 'UTC')) : 'Nincs megadva';
 @endphp
 <p class="warning"><strong>{{ $status }}</strong><br>Belső munkadokumentum. Nem hivatalos fuvarlevél és nem jogszabály szerinti bizonylat.</p>
 <p>Induló raktár: {{ $shipment->dispatch?->snapshot['shipment']['origin_warehouse_name'] ?? $shipment->origin->warehouse_name }}<br>Jármű: {{ $vehicle['name'] ?? 'Nincs megadva' }} {{ $vehicle['registration_number'] ?? '' }}<br>Tervezett indulás: {{ $date($shipment->dispatch?->snapshot['shipment']['planned_departure_at'] ?? $shipment->planned_departure_at) }}<br>Tényleges indulás: {{ $date($shipment->dispatch?->dispatched_at) }}</p>

@@ -26,11 +26,11 @@
     body { font-size: 9px; } h1 { font-size: 17px; } th, td { padding: 5px; }
     @endif
 </style>@include('pdf.shared-style')</head><body>
-    <div class="footer">Raktár #{{ $warehouse->warehouse_id }} · {{ $exportedAt->format('Y.m.d H:i') }}<span class="page">. oldal</span></div>
+    <div class="footer">Raktár #{{ $warehouse->warehouse_id }} · {{ \App\Support\BusinessTime::format($exportedAt) }}<span class="page">. oldal</span></div>
     <h1>Raktári leltárív</h1>
     <p class="warehouse">{{ $warehouse->warehouse_name }}</p>
     @if($warehouse->location)<p class="address">{{ $warehouse->location }}</p>@endif
-    <p>Kiállítva: {{ $exportedAt->format('Y.m.d H:i') }} · Tételek száma: {{ $stocks->count() }}</p>
+    <p>Kiállítva: {{ \App\Support\BusinessTime::format($exportedAt) }} · Tételek száma: {{ $stocks->count() }}</p>
     <div class="scope"><strong>Leltár köre:</strong> {{ $partial ? 'Szűrt raktári készletsor-lista (részleges leltár).' : 'Teljes raktári készletsor-lista.' }}<br>A nyomtatvány kizárólag ennek a raktárnak a készletsorait tartalmazza.</div>
     @if($options['blind_mode'])<p><strong>VAKLELTÁR: a rendszer szerinti mennyiségek rejtve vannak.</strong></p>@endif
     @if($options['show_filters'])<div class="filters">{{ implode(' | ', $filterInfo) }}</div>@endif

@@ -49,7 +49,7 @@ test('minimum drafts survive switching both views and mobile resizing and Cancel
     const errors = []; page.on('pageerror', error => errors.push(error.message));
     await page.setViewportSize({ width: 1440, height: 1000 });
     await login(page, true); await page.goto('/stock?product_id=1&warehouse_id=1');
-    let writes = 0; page.on('request', request => { if (request.method() === 'POST') writes++; });
+    const writes = []; page.on('request', request => { if (request.method() !== 'GET') writes.push({ method: request.method(), path: new URL(request.url()).pathname, body: request.postDataJSON() }); });
     await editMinimum(page); await rows(page).getByRole('spinbutton').fill('13');
     await cards(page).click(); await expect(rows(page).getByRole('spinbutton')).toHaveValue('13');
     await rows(page).getByRole('spinbutton').fill('17'); await table(page).click();
@@ -66,7 +66,11 @@ test('minimum drafts survive switching both views and mobile resizing and Cancel
     await rows(page).getByRole('link', { name: 'Mégse', exact: true }).click();
     await cards(page).click(); await expect(rows(page).getByRole('spinbutton')).toBeHidden();
     await editMinimum(page); await expect(rows(page).getByRole('spinbutton')).toHaveValue('5');
-    expect(writes).toBe(0); expect(errors).toEqual([]);
+    for (const request of writes.filter(request => request.path === '/munkamenet/aktivitas')) {
+        expect(request).toEqual({ method: 'POST', path: '/munkamenet/aktivitas', body: { continue: false } });
+    }
+    expect(writes.filter(request => request.path !== '/munkamenet/aktivitas')).toEqual([]);
+    expect(errors).toEqual([]);
 });
 
 test('invalid and unavailable storage do not break either view', async ({ browser, page }) => {

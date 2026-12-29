@@ -1,9 +1,7 @@
+import { formatBusinessTime } from './business-time';
 import intentSubmission from './transfer-intent-submission';
 
 const number = new Intl.NumberFormat('hu-HU');
-const date = new Intl.DateTimeFormat('hu-HU', {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Budapest',
-});
 const sourceKey = source => String(source.location_id ?? 'unassigned');
 const positiveInteger = value => /^\d+$/.test(String(value)) && Number.isSafeInteger(Number(value)) && Number(value) > 0;
 const searchText = value => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('hu');
@@ -100,7 +98,7 @@ export default ({ snapshot, urls, product, statuses }) => ({
     historicalSource(row) {
         return this.sourceName({ ...row, code: row.location_code, name: row.location_name });
     },
-    eventDate(value) { return value ? date.format(new Date(value)) : '—'; },
+    eventDate(value) { return formatBusinessTime(value); },
     async readResponse(url, signal) {
         const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store', signal, headers: { Accept: 'application/json' } })
             .catch(() => { throw new Error('A kapcsolat megszakadt. Próbáld újra a frissítést.'); });

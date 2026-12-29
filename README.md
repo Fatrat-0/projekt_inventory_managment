@@ -34,6 +34,8 @@ A rendszer több raktár készleteinek egységes kezelését, hierarchikus kateg
    ```
    *Állítsd be az adatbázis-kapcsolatot a `.env` fájlban (`DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`).*
 
+   **Időzónák:** a Laravel/PHP UTC-t használ, a MySQL/MariaDB alkalmazáskapcsolat mindig `+00:00`. Az üzleti és megjelenítési időzóna `Europe/Budapest`; a `DATE` mezők önálló naptári dátumok. Külön UTC-aktiválási kapcsoló nem szükséges. A régi `DB_UTC_READY` változó értékét az alkalmazás figyelmen kívül hagyja; meglévő `.env` fájlból kézzel eltávolítható. A `DB_URL` és beágyazott read/write opciói nem állíthatnak eltérő kapcsolati időzónát. A MySQL globális időzónáját nem kell átállítani. Részletek: [időzóna-kezelés, C.1](docs/9-e-4-3-2-magyarorszagi-idozona-kezelese.md).
+
 4. **Adatbázis migráció és kezdőadatok (Seeder) betöltése:**
    ```bash
    php artisan migrate --seed

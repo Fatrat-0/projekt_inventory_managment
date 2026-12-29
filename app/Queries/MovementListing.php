@@ -7,7 +7,6 @@ use App\Support\ListingSort;
 use App\Models\{InventoryMovement, Partner, Product, Warehouse, User};
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 class MovementListing
@@ -39,8 +38,7 @@ class MovementListing
             'warehouse_id' => ['nullable', 'integer', 'exists:warehouses,warehouse_id'],
             'user_id' => ['nullable', 'integer', 'exists:users,id'],
             'partner_id' => ['nullable', 'integer', 'exists:partners,id'],
-            'date_from' => ['nullable', 'date_format:Y-m-d'],
-            'date_to' => array_merge(['nullable', 'date_format:Y-m-d'], $request->filled('date_from') ? ['after_or_equal:date_from'] : []),
+            ...\App\Support\ListingDates::rules($request),
             ...ListingSort::rules(self::SORTS),
             'per_page' => ['nullable', 'integer', Rule::in([10, 25, 50, 100])],
             'page' => ['nullable', 'integer', 'min:1'],
@@ -110,8 +108,7 @@ class MovementListing
                 if ($movementId !== null) $q->orWhere('inventory_movements.id', $movementId);
             });
         }
-        if ($f['date_from']) $query->where('inventory_movements.created_at', '>=', Carbon::createFromFormat('!Y-m-d', $f['date_from'], ($f['partner_analysis']??null)==='1'?'Europe/Budapest':'UTC')->utc());
-        if ($f['date_to']) $query->where('inventory_movements.created_at', '<', Carbon::createFromFormat('!Y-m-d', $f['date_to'], ($f['partner_analysis']??null)==='1'?'Europe/Budapest':'UTC')->addDay()->utc());
+        \App\Support\ListingDates::apply($query, $f, 'inventory_movements.created_at');
         foreach (ListingSort::levels($this->filters, self::SORTS, 'created_at', 'desc') as ['field' => $field, 'direction' => $direction]) {
             $related = match ($field) {
                 'product_name' => Product::select('product_name')->whereColumn('products.product_id', 'inventory_movements.product_id'),
@@ -127,25 +124,7 @@ class MovementListing
 
     public function datePresets(): array
     {
-        $today = Carbon::today();
-        $ranges = [
-            'today' => ['Ma', $today, $today],
-            'last7' => ['Elmúlt 7 nap', $today->copy()->subDays(6), $today],
-            'last30' => ['Elmúlt 30 nap', $today->copy()->subDays(29), $today],
-            'month' => ['Ez a hónap', $today->copy()->startOfMonth(), $today->copy()->endOfMonth()],
-        ];
-        $presets = [];
-        foreach ($ranges as $key => [$label, $from, $to]) {
-            $from = $from->toDateString();
-            $to = $to->toDateString();
-            $presets[$key] = [
-                'label' => $label,
-                'from' => $from, 'to' => $to,
-                'url' => route('movements.index', array_replace($this->filters, ['date_from' => $from, 'date_to' => $to])),
-                'active' => $this->filters['date_from'] === $from && $this->filters['date_to'] === $to,
-            ];
-        }
-        return $presets;
+        return \App\Support\ListingDates::presets('movements.index', $this->filters);
     }
 
     public function labels(): array

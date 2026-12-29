@@ -5,6 +5,7 @@
         <meta charset="utf-8">
         <x-favicon />
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="display-timezone" content="{{ config('time.display_timezone') }}">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <title>{{ config('account_security.mail_brand', 'Készletkezelő') }}</title>

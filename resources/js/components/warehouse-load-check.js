@@ -1,7 +1,7 @@
+import { formatBusinessTime } from './business-time';
 import { operationKey } from './transfer-intent-submission';
 
 const number = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 3 });
-const dateTime = new Intl.DateTimeFormat('hu-HU', { dateStyle: 'medium', timeStyle: 'short' });
 const labels = {
     location_weight: 'Rekesz teherbírása', level_weight: 'Polcszint teherbírása', system_weight: 'Állvány teherbírása',
     pallet_space: 'Raklapférőhely', pallet_kind: 'Raklapos tárolás feltétele', category: 'Termékkategória', active: 'Rekesz elérhetősége',
@@ -86,7 +86,7 @@ export default (initial, api) => ({
     difference(value, slots = false) {
         return value == null ? '—' : (value > 0 ? '+' : '') + (slots ? this.pallet(value) : this.mass(value));
     },
-    measuredAt(value) { return value ? dateTime.format(new Date(value)) : ''; },
+    measuredAt(value) { return formatBusinessTime(value, ''); },
     ruleList(rules) { return (rules ?? []).map(key => labels[key]).filter(Boolean).join(' · '); },
     capacityValue(value, unit) { return unit === 'pallet_slots' ? this.pallet(value) : this.mass(value); },
 

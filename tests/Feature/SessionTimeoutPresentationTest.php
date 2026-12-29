@@ -26,16 +26,16 @@ final class SessionTimeoutPresentationTest extends TestCase
     public static function dates(): array
     {
         return [
-            ['2026-01-05T08:03:00Z', 'UTC', '2026.01.05. 08:03'],
-            ['2026-07-15T16:42:00Z', 'UTC', '2026.07.15. 16:42'],
-            ['2026-01-05T00:00:00Z', 'UTC', '2026.01.05. 00:00'],
-            ['2026-01-05T08:03:00Z', 'America/New_York', '2026.01.05. 03:03'],
-            ['2026-07-15T16:42:00Z', 'America/New_York', '2026.07.15. 12:42'],
+            ['2026-01-05T08:03:00Z', 'UTC', '2026.01.05. 09:03'],
+            ['2026-07-15T16:42:00Z', 'UTC', '2026.07.15. 18:42'],
+            ['2026-01-05T00:00:00Z', 'UTC', '2026.01.05. 01:00'],
+            ['2026-01-05T08:03:00Z', 'America/New_York', '2026.01.05. 09:03'],
+            ['2026-07-15T16:42:00Z', 'America/New_York', '2026.07.15. 18:42'],
         ];
     }
 
     #[DataProvider('dates')]
-    public function test_one_exact_date_contract_uses_the_existing_configured_timezone(string $date, string $zone, string $text): void
+    public function test_exact_hungarian_display_is_independent_of_the_app_timezone(string $date, string $zone, string $text): void
     {
         config(['app.timezone' => $zone]);
         $value = \Illuminate\Support\Carbon::parse($date);
@@ -47,9 +47,9 @@ final class SessionTimeoutPresentationTest extends TestCase
     {
         $this->login();
         $html = $this->get('/profile/munkamenetek')->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/data-security-idle[^>]*>2026\.01\.05\. 08:18</', $html);
-        $this->assertMatchesRegularExpression('/data-security-absolute[^>]*>2026\.01\.05\. 16:03</', $html);
-        $this->assertMatchesRegularExpression('/data-security-effective[^>]*>2026\.01\.05\. 08:18</', $html);
+        $this->assertMatchesRegularExpression('/data-security-idle[^>]*>2026\.01\.05\. 09:18</', $html);
+        $this->assertMatchesRegularExpression('/data-security-absolute[^>]*>2026\.01\.05\. 17:03</', $html);
+        $this->assertMatchesRegularExpression('/data-security-effective[^>]*>2026\.01\.05\. 09:18</', $html);
         $this->assertStringContainsString('Inaktivitás miatt.', $html);
     }
 

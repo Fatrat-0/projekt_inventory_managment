@@ -3,27 +3,34 @@
 namespace App\Support;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
+use Carbon\CarbonImmutable;
 
 class ListingDates
 {
     public static function rules(Request $request): array
     {
+        $date = ['nullable', 'date_format:Y-m-d', static function ($attribute, $value, $fail): void {
+            try {
+                BusinessTime::date($value);
+            } catch (\InvalidArgumentException|\TypeError) {
+                $fail('Adj meg érvényes dátumot 1000 és 9999 közötti évszámmal.');
+            }
+        }];
         return [
-            'date_from' => ['nullable', 'date_format:Y-m-d'],
-            'date_to' => array_merge(['nullable', 'date_format:Y-m-d'], $request->filled('date_from') ? ['after_or_equal:date_from'] : []),
+            'date_from' => $date,
+            'date_to' => array_merge($date, $request->filled('date_from') ? ['after_or_equal:date_from'] : []),
         ];
     }
 
     public static function apply($query, array $filters, string $column): void
     {
-        if ($filters['date_from'] ?? null) $query->where($column, '>=', Carbon::createFromFormat('!Y-m-d', $filters['date_from']));
-        if ($filters['date_to'] ?? null) $query->where($column, '<', Carbon::createFromFormat('!Y-m-d', $filters['date_to'])->addDay());
+        if ($filters['date_from'] ?? null) $query->where($column, '>=', BusinessTime::range($filters['date_from'], $filters['date_from'])['start']);
+        if ($filters['date_to'] ?? null) $query->where($column, '<', BusinessTime::range($filters['date_to'], $filters['date_to'])['end']);
     }
 
     public static function presets(string $route, array $filters): array
     {
-        $today = Carbon::today();
+        $today = CarbonImmutable::parse(BusinessTime::today(), config('time.business_timezone'));
         $ranges = [
             'today' => ['Ma', $today, $today],
             'last7' => ['Elmúlt 7 nap', $today->copy()->subDays(6), $today],

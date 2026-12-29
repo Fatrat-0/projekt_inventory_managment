@@ -32,12 +32,19 @@ class ProductAnalysisController extends Controller
                 $sorts=array_diff_key($sorts,array_flip(['price','value','class']));
             }
             $defaultSort=$scope->values()?'value':'name';
-            $data=$request->validate(['date_from'=>'nullable|date_format:Y-m-d','date_to'=>array_merge(['nullable','date_format:Y-m-d'],$request->filled('date_from')?['after_or_equal:date_from']:[]),
+            $data=$request->validate([...\App\Support\ListingDates::rules($request),
                 'activity'=>'nullable|in:all,none','basis'=>'nullable|in:stock,issue','a'=>'nullable|numeric|min:0|max:100|decimal:0,2','b'=>'nullable|numeric|min:0|max:100|decimal:0,2',
                 'search'=>'nullable|string|max:200','class'=>'nullable|in:A,B,C,zero,unknown','per_page'=>'nullable|integer|in:10,25,50,100','page'=>'nullable|integer|min:1|max:2147483647',...ListingSort::rules($sorts)],
                 ['date_from.*'=>'Adj meg érvényes kezdőnapot.','date_to.*'=>'A zárónap nem előzheti meg a kezdőnapot.','activity.*'=>'Válassz érvényes aktivitásszűrőt.','basis.*'=>'Válassz érvényes elemzési alapot.','a.*'=>'Az A határ 0 és 100 közötti, legfeljebb két tizedesjegyű szám legyen.','b.*'=>'A B határ 0 és 100 közötti, legfeljebb két tizedesjegyű szám legyen.','search.*'=>'Legfeljebb 200 karakterrel keress.','class.*'=>'Válassz érvényes ABC-osztályt.','per_page.*'=>'Válassz érvényes lapméretet.','page.*'=>'Adj meg érvényes oldalszámot.',...ListingSort::messages()]);
-            $to=CarbonImmutable::parse($data['date_to'] ?? now('Europe/Budapest')->toDateString(),'Europe/Budapest')->startOfDay()->addDay();
-            $from=CarbonImmutable::parse($data['date_from'] ?? $to->subDays(30)->toDateString(),'Europe/Budapest')->startOfDay();
+            $lastDate=\App\Support\BusinessTime::date($data['date_to'] ?? \App\Support\BusinessTime::today());
+            $firstDate=$data['date_from'] ?? CarbonImmutable::parse($lastDate, config('time.business_timezone'))->subDays(29)->toDateString();
+            try {
+                $range=\App\Support\BusinessTime::range($firstDate,$lastDate);
+            } catch (\InvalidArgumentException $exception) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['date_from'=>$exception->getMessage()]);
+            }
+            $from=\App\Support\BusinessTime::local($range['start']);
+            $to=\App\Support\BusinessTime::local($range['end']);
             if($from->gte($to)||$from->diffInDays($to)>3660) throw \Illuminate\Validation\ValidationException::withMessages(['date_from'=>'Legfeljebb tízéves, érvényes időszak választható.']);
             $filters=ListingSort::normalize($scope->filters+['date_from'=>$from->toDateString(),'date_to'=>$to->subDay()->toDateString(),'basis'=>$abc?($data['basis'] ?? 'stock'):'stock','a'=>(string)($data['a'] ?? '80'),'b'=>(string)($data['b'] ?? '95'),'search'=>trim($data['search'] ?? ''),'activity'=>$data['activity'] ?? 'all','class'=>$abc?($data['class'] ?? null):null,'per_page'=>(int)($data['per_page'] ?? 25)]+array_intersect_key($data,array_flip(['sort_by','sort_dir','then_by','then_dir'])),$sorts,$defaultSort);
             if(!$scope->values()) unset($filters['a'],$filters['b']);

@@ -113,8 +113,8 @@ class DashboardOverviewTest extends TestCase
     public function test_activity_includes_the_start_boundary_and_zero_days_but_excludes_future_entries(): void
     {
         $product = $this->product();
-        $this->movement($product, 'in', 99, '2026-10-28 23:59:59');
-        $this->movement($product, 'in', 4, '2026-10-29 00:00:00');
+        $this->movement($product, 'in', 99, '2026-10-28 22:59:59');
+        $this->movement($product, 'in', 4, '2026-10-28 23:00:00');
         $today = $this->movement($product, 'out', 2, '2026-11-04 12:00:00');
         $this->movement($product, 'in', 88, '2026-11-04 12:00:01');
         $this->movement($product, 'out', 77, '2026-11-05 00:00:00');
@@ -142,6 +142,11 @@ class DashboardOverviewTest extends TestCase
         $this->assertSame(1, $short->viewData('lowStockProductCount'));
         $this->assertSame(1, $long->viewData('lowStockProductCount'));
         $this->assertSame(array_reverse($ids), $long->viewData('recentMovements')->pluck('id')->all());
+        $extended = $this->get('/dashboard?days=90')->assertOk();
+        $this->assertCount(90, $extended->viewData('dailyActivity'));
+        $this->assertSame(8, $extended->viewData('activitySummary')['count']);
+        $this->assertSame($short->viewData('stockSummary'), $extended->viewData('stockSummary'));
+        $this->assertSame(array_reverse($ids), $extended->viewData('recentMovements')->pluck('id')->all());
     }
 
     public function test_transit_counts_stock_once_and_shipment_items_open_the_shipment_workflow(): void
@@ -212,7 +217,7 @@ class DashboardOverviewTest extends TestCase
         $return = $this->movement($product, 'in', 5, '2026-11-04 09:30:00', ['return_of_id' => $original->id, 'quarantined_quantity' => 5]);
 
         $this->get('/dashboard')->assertOk()->assertSee('3 napja úton')->assertSee('2 órája minősítésre vár')
-            ->assertSee('2026.11.01. 12:00')->assertSee('2026.11.04. 09:30')->assertDontSee('késés');
+            ->assertSee('2026.11.01. 13:00')->assertSee('2026.11.04. 10:30')->assertDontSee('késés');
 
         $transfer->forceFill(['created_at' => '2026-11-05 12:00:00'])->save();
         $return->forceFill(['created_at' => '2026-11-05 12:00:00'])->save();
@@ -284,13 +289,11 @@ class DashboardOverviewTest extends TestCase
         $this->assertSame(2, $line->viewData('activitySummary')['count']);
     }
 
-    public function test_empty_line_chart_has_valid_zero_baselines_and_no_business_side_effects(): void
+    public function test_empty_line_period_is_compact_and_has_no_business_side_effects(): void
     {
-        $response = $this->get('/dashboard?chart=line')->assertOk()->assertSee('Ebben az időszakban nem történt készletmozgás.');
-        preg_match_all('/data-series="(?:in|out)" points="([^"]+)"/', $response->getContent(), $series);
-        $this->assertCount(2, $series[1]);
-        $this->assertSame($series[1][0], $series[1][1]);
-        foreach (explode(' ', $series[1][0]) as $point) $this->assertSame(155.0, (float)explode(',', $point)[1]);
+        $this->get('/dashboard?chart=line')->assertOk()->assertSee('Ebben az időszakban nem történt készletmozgás.')
+            ->assertSee('data-activity-empty', false)->assertDontSee('data-activity-chart', false)
+            ->assertDontSee('data-daily-details', false)->assertSee('Utolsó 90 nap megtekintése');
         $this->assertDatabaseCount('inventory_movements', 0);
         $this->assertDatabaseCount('stocks', 0);
     }

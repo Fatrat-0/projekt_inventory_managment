@@ -13,8 +13,9 @@ function fixture() {
     return JSON.parse(execFileSync('php', ['tests/Browser/prepare-shipment-receiving.php', '--open-picking'], { encoding: 'utf8' }));
 }
 
-async function login(page) {
+async function login(page, utc = null) {
     await page.goto('/login');
+    if (utc) await setBrowserServerTime(page, utc);
     await page.getByLabel('E-mail-cím', { exact: true }).fill('warehouse-admin@example.test');
     await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
     await page.getByRole('button', { name: 'Bejelentkezés', exact: true }).click();
@@ -310,8 +311,7 @@ async function intentRowIds(page) {
 test('az elsődleges és másodlagos rendezés teljes találati halmazon dönt, és stabilan lapozható', async ({ page }) => {
     test.setTimeout(90000);
     const shipment = fixture();
-    await login(page);
-    await setBrowserServerTime(page, '2026-11-23T14:23:37Z');
+    await login(page, '2026-11-23T14:23:37Z');
     const rows = [];
     for (const [priority, requested_arrival_at, quantity] of [
         ['normal', '2027-01-03T10:00:00+01:00', 100],
@@ -652,6 +652,10 @@ test('valódi BFCache kontrollált válasszal megtartja a rendezési szinteket �
             await route.fulfill({ response, headers: { ...response.headers(), 'cache-control': 'private, max-age=0, must-revalidate' } });
         });
         await context.addInitScript(() => {
+            // Exercise a genuinely cacheable page through the supported storage fallback.
+            // A message sent by the new document otherwise evicts the previous document
+            // with Chrome's BroadcastChannelOnMessage reason, before it can be restored.
+            Object.defineProperty(window, 'BroadcastChannel', { value: undefined, configurable: true });
             window.sortPageShows = [];
             window.sortDepartures = [];
             window.addEventListener('pageshow', event => window.sortPageShows.push(event.persisted));
@@ -665,6 +669,12 @@ test('valódi BFCache kontrollált válasszal megtartja a rendezési szinteket �
         });
         const page = await context.newPage();
         const health = watchBrowserHealth(page);
+        const cacheReasons = [];
+        const pageProtocol = await context.newCDPSession(page);
+        await pageProtocol.send('Page.enable');
+        pageProtocol.on('Page.backForwardCacheNotUsed', event => {
+            cacheReasons.push(...event.notRestoredExplanations.map(item => item.reason));
+        });
         const protocol = await cacheBrowser.newBrowserCDPSession();
         const commandLine = await protocol.send('Browser.getBrowserCommandLine');
         expect(commandLine.arguments).not.toContain('--disable-back-forward-cache');
@@ -678,7 +688,11 @@ test('valódi BFCache kontrollált válasszal megtartja a rendezési szinteket �
         const capture = async sort => ({ sort, url: page.url(), summary: await sortLabel(page).textContent(), rows: await intentRowIds(page) });
         const restored = async (view, visit) => {
             await expect(page).toHaveURL(view.url);
-            await expect.poll(() => page.evaluate(() => window.sortPageShows.filter(Boolean).length)).toBe(visit);
+            await expect.poll(() => page.evaluate(() => window.sortPageShows.filter(Boolean).length)).toBe(visit)
+                .catch(error => { error.message += '\nBFCache indokok: ' + JSON.stringify(cacheReasons); throw error; });
+            // A restored protected document must finish its existing server-side
+            // session verification before the test attempts a protected action.
+            await page.waitForFunction(() => !Alpine.$data(document.querySelector('[data-session-timeout]')).checking);
             await expect(sortLabel(page)).toHaveText(view.summary);
             expect(await intentRowIds(page)).toEqual(view.rows);
             await expect(page.locator('#intent-search')).toHaveValue(filters.search);

@@ -31,7 +31,7 @@
             </td>
             <td class="doc-number">
                 <strong>Bizonylatszám:</strong> #TR-{{ str_pad($transfer->getKey(), 5, '0', STR_PAD_LEFT) }}<br>
-                <strong>Indítás dátuma:</strong> {{ $transfer->created_at ? $transfer->created_at->format('Y. m. d. H:i') : 'Nem állapítható meg' }}
+                <strong>Indítás dátuma:</strong> {{ $transfer->created_at ? \App\Support\BusinessTime::format($transfer->created_at) : 'Nem állapítható meg' }}
             </td>
         </tr>
     </table>

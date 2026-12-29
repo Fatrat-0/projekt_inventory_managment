@@ -150,7 +150,9 @@ test('linked partner deletion gives an explanation and archival preserves moveme
     await choosePartner(page, name);
     await receive(page);
     await expect(page.getByRole('link', { name: 'Később tárolom be', exact: true })).toBeVisible();
-    await page.goto('/partners?partner_id='+id+'&status=all');
+    // Archival clears the exact ID filter by design. Keep the fixture's name filter
+    // so unrelated partners created earlier in the full suite cannot push it off page one.
+    await page.goto('/partners?partner_id='+id+'&status=all&search='+encodeURIComponent(name));
     await page.getByRole('button', { name: 'Műveletek: '+name, exact: true }).click();
     page.once('dialog', dialog => dialog.accept());
     await page.getByRole('menuitem', { name: 'Törlés', exact: true }).click();
@@ -159,6 +161,7 @@ test('linked partner deletion gives an explanation and archival preserves moveme
     await page.getByRole('button', { name: 'Műveletek: '+name, exact: true }).click();
     page.once('dialog', dialog => dialog.accept());
     await page.getByRole('menuitem', { name: 'Archiválás', exact: true }).click();
+    await expect(page).toHaveURL(url => url.searchParams.get('search') === name && !url.searchParams.has('partner_id'));
     await expect(page.locator('tr[data-partner-id="'+id+'"]')).toContainText('Archivált');
     await page.getByRole('link', { name, exact: true }).filter({ visible: true }).click();
     await page.getByRole('link', { name: 'Készletmozgások (1)', exact: true }).click();

@@ -1,10 +1,6 @@
+import { formatBusinessTime } from './business-time';
 import intentSubmission from './transfer-intent-submission';
 
-const decisionDate = new Intl.DateTimeFormat('hu-HU', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'Europe/Budapest',
-});
 const quantityFormat = new Intl.NumberFormat('hu-HU');
 
 export default ({ workflow, workflowUrl, actionUrls, statusLabels, statusColors, nextSteps, eventLabels, decisions, preparationLabels }) => ({
@@ -162,7 +158,6 @@ export default ({ workflow, workflowUrl, actionUrls, statusLabels, statusColors,
     },
 
     eventDate(value) {
-        const date = value ? new Date(value) : null;
-        return date && Number.isFinite(date.getTime()) ? decisionDate.format(date) : '';
+        return formatBusinessTime(value, '');
     },
 });

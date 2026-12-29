@@ -45,7 +45,8 @@ class DashboardOverview
             $ids = !$read || $read->admin() || $network ? null : $read->warehouseIds();
             $detailIds = $read?->warehouseIds();
             $asOf = now();
-            $start = $asOf->copy()->startOfDay()->subDays($days - 1);
+            $localStart = \App\Support\BusinessTime::local($asOf)->startOfDay()->subDays($days - 1);
+            $start = \App\Support\BusinessTime::utc($localStart);
             $productAlerts = self::productAlerts($ids);
             $categoryAlerts = self::categoryAlerts();
             $productCount = (clone $productAlerts)->count();
@@ -71,12 +72,24 @@ class DashboardOverview
             }
             $shipments = $shipmentQuery
                 ->selectRaw("COALESCE(SUM(CASE WHEN status = 'in_transit' THEN 1 ELSE 0 END), 0) AS in_transit, COALESCE(SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END), 0) AS drafts")->first();
+            // At most 90 calendar buckets. SQL aggregates rows; PHP receives only bounded totals.
+            // UTC bounds come from IANA rules, so DST does not require MySQL timezone tables.
+            $cases = []; $bindings = [];
+            for ($offset = 0; $offset < $days; $offset++) {
+                $day = $localStart->addDays($offset)->toDateString();
+                $range = \App\Support\BusinessTime::range($day, $day);
+                $cases[] = 'WHEN created_at >= ? AND created_at < ? THEN ?';
+                array_push($bindings, $range['start'], $range['end'], $day);
+            }
+            $daySql = 'CASE '.implode(' ', $cases).' END';
             $activity = InventoryMovement::query()->when($ids!==null,fn($q)=>$q->whereIntegerInRaw('warehouse_id',$ids))->where('created_at', '>=', $start)->where('created_at', '<=', $asOf)
-                ->selectRaw("DATE(created_at) AS day, SUM(CASE WHEN type = 'in' THEN 1 ELSE 0 END) AS in_count, SUM(CASE WHEN type = 'out' THEN 1 ELSE 0 END) AS out_count")
+                ->selectRaw($daySql.' AS day', $bindings)
+                ->selectRaw("SUM(CASE WHEN type = 'in' THEN 1 ELSE 0 END) AS in_count, SUM(CASE WHEN type = 'out' THEN 1 ELSE 0 END) AS out_count")
                 ->selectRaw("SUM(CASE WHEN type = 'in' THEN quantity ELSE 0 END) AS in_quantity, SUM(CASE WHEN type = 'out' THEN quantity ELSE 0 END) AS out_quantity")
-                ->groupByRaw('DATE(created_at)')->orderBy('day')->get()->keyBy('day');
+                ->groupBy('day')->orderBy('day')->get()->keyBy('day');
             $dailyActivity = collect();
-            for ($date = $start->copy(); $date->lte($asOf); $date->addDay()) {
+            for ($offset = 0; $offset < $days; $offset++) {
+                $date = $localStart->addDays($offset);
                 $row = $activity->get($date->toDateString());
                 $dailyActivity->push(['date' => $date->toDateString(), 'label' => $date->format('m.d.'),
                     'in_count' => (int)($row?->in_count ?? 0), 'out_count' => (int)($row?->out_count ?? 0),

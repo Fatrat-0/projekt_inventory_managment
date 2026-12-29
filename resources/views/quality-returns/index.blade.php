@@ -15,7 +15,7 @@
                 </a>
             @endforeach
         </section>
-        @if($summary['oldest_at'])<p class="text-xs text-gray-500">Legrégebbi nyitott beérkezés: {{ $summary['oldest_at']->format('Y.m.d H:i') }}. Az összesítők a kereséssel és a többi szűrővel egyező tételekre vonatkoznak.</p>@endif
+        @if($summary['oldest_at'])<p class="text-xs text-gray-500">Legrégebbi nyitott beérkezés: {{ \App\Support\BusinessTime::format($summary['oldest_at']) }}. Az összesítők a kereséssel és a többi szűrővel egyező tételekre vonatkoznak.</p>@endif
         <form id="quality-filters" x-ref="filtersForm" method="GET" action="{{ route('quality-returns.index') }}">
             <input type="hidden" name="product_id" value="{{ $filters['product_id'] }}">
             <x-listing-toolbar form="quality-filters" :sorts="\App\Queries\ReturnQualityListing::SORTS" :$filters :labels="$filterLabels">
@@ -44,11 +44,11 @@
                 @forelse($returns as $return)
                     @php
                         $status = \App\Queries\ReturnQualityListing::status($return);
-                        $days = max(0, (int)$return->created_at->copy()->startOfDay()->diffInDays(now()->startOfDay(), false));
+                        $days = max(0, (int)\App\Support\BusinessTime::local($return->created_at)->startOfDay()->diffInDays(\App\Support\BusinessTime::local(now())->startOfDay(), false));
                         $detailUrl = route('movements.show', ['movement' => $return, 'context' => $listContext]);
                     @endphp
                     <tr data-quality-return-id="{{ $return->id }}" class="hover:bg-indigo-50/30">
-                        <td data-listing-column="created_at" x-show="columnVisible('created_at')" class="whitespace-nowrap px-4 py-3">{{ $return->created_at->format('Y.m.d H:i') }}@if($status !== 'closed')<span class="mt-1 block text-xs text-gray-500">{{ $days === 0 ? 'Ma érkezett' : $days.' napja vár' }}</span>@endif</td>
+                        <td data-listing-column="created_at" x-show="columnVisible('created_at')" class="whitespace-nowrap px-4 py-3">{{ \App\Support\BusinessTime::format($return->created_at) }}@if($status !== 'closed')<span class="mt-1 block text-xs text-gray-500">{{ $days === 0 ? 'Ma érkezett' : $days.' napja vár' }}</span>@endif</td>
                         <td data-listing-column="product_name" x-show="columnVisible('product_name')" class="min-w-[180px] max-w-xs px-4 py-3 break-all"><a href="{{ $detailUrl }}" class="block font-medium text-gray-900 hover:text-indigo-600">{{ $return->product->product_name }}</a><span class="mt-1 block font-mono text-xs text-gray-500">{{ $return->product->sku }}</span><a href="{{ $detailUrl }}" class="mt-1 block font-mono text-xs text-indigo-600 hover:underline">{{ $return->movement_number }}</a>@if($return->partner_name !== null)<span class="mt-1 block max-w-xs break-words text-xs text-gray-500">{{ $return->partner_name }}</span>@endif</td>
                         <td data-listing-column="warehouse_name" x-show="columnVisible('warehouse_name')" class="px-4 py-3 break-words">{{ $return->warehouse->warehouse_name }}</td>
                         @foreach(['original' => $return->quarantined_quantity, 'released' => $return->released_quantity, 'scrapped' => $return->scrapped_quantity, 'remaining' => $return->remaining_quantity] as $kind => $quantity)
@@ -65,14 +65,14 @@
             @forelse($returns as $return)
                 @php
                     $status = \App\Queries\ReturnQualityListing::status($return);
-                    $days = max(0, (int)$return->created_at->copy()->startOfDay()->diffInDays(now()->startOfDay(), false));
+                    $days = max(0, (int)\App\Support\BusinessTime::local($return->created_at)->startOfDay()->diffInDays(\App\Support\BusinessTime::local(now())->startOfDay(), false));
                     $detailUrl = route('movements.show', ['movement' => $return, 'context' => $listContext]);
                 @endphp
                 <article data-quality-return-id="{{ $return->id }}" class="space-y-3 rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
                     <div class="flex flex-wrap items-start justify-between gap-2"><a href="{{ $detailUrl }}" class="font-mono text-xs text-indigo-600">{{ $return->movement_number }}</a>@include('quality-returns.status')</div>
                     <div><h3 class="break-words font-semibold text-gray-900">{{ $return->product->product_name }}</h3><p class="mt-1 break-all font-mono text-xs text-gray-500">{{ $return->product->sku }}</p></div>
                     <p data-listing-column="warehouse_name" x-show="columnVisible('warehouse_name')" class="break-words text-sm text-gray-600">{{ $return->warehouse->warehouse_name }}@if($return->partner_name !== null)<span class="mt-1 block">{{ $return->partner_name }}</span>@endif</p>
-                    <p data-listing-column="created_at" x-show="columnVisible('created_at')" class="text-xs text-gray-500">{{ $return->created_at->format('Y.m.d H:i') }} · {{ $status === 'closed' ? 'Lezárt' : ($days === 0 ? 'Ma érkezett' : $days.' napja vár') }}</p>
+                    <p data-listing-column="created_at" x-show="columnVisible('created_at')" class="text-xs text-gray-500">{{ \App\Support\BusinessTime::format($return->created_at) }} · {{ $status === 'closed' ? 'Lezárt' : ($days === 0 ? 'Ma érkezett' : $days.' napja vár') }}</p>
                     <dl class="grid grid-cols-2 gap-3 rounded-md bg-gray-50 p-3 text-sm">
                         @foreach(['original' => ['Eredeti', $return->quarantined_quantity], 'released' => ['Felszabadítva', $return->released_quantity], 'scrapped' => ['Selejtezve', $return->scrapped_quantity], 'remaining' => ['Hátralévő', $return->remaining_quantity]] as $kind => [$label, $quantity])
                             <div data-listing-column="{{ $kind }}_quantity" x-show="columnVisible('{{ $kind }}_quantity')"><dt class="text-xs text-gray-500">{{ $label }}</dt><dd data-quality-quantity="{{ $kind }}" class="mt-1 font-semibold tabular-nums {{ $kind === 'remaining' ? 'text-amber-800' : 'text-gray-900' }}">{{ number_format((int)$quantity, 0, ',', ' ') }} db</dd></div>

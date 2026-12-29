@@ -38,7 +38,7 @@
         </section>
         @endif
         <section aria-label="Útvonal és átvételi előzmények" class="space-y-3"><h3 class="font-semibold text-gray-900">Útvonal és átvételi előzmények</h3>
-            @foreach($shipment->stops as $stop)<div data-legacy-stop-id="{{ $stop->id }}" class="rounded-lg border border-gray-200 bg-white p-4 flex flex-wrap items-center gap-3"><div class="flex-1 min-w-0"><p class="font-medium text-gray-900">{{ $stop->position }}. {{ $stop->warehouse->warehouse_name }}</p><p class="text-xs text-gray-500">{{ $stop->warehouse->location }}</p>@if($stop->received_at)<p class="mt-1 text-xs text-green-700">Átvéve: {{ $stop->received_at->format('Y.m.d H:i') }} · {{ $stop->receiver->name }}</p>@endif</div>
+            @foreach($shipment->stops as $stop)<div data-legacy-stop-id="{{ $stop->id }}" class="rounded-lg border border-gray-200 bg-white p-4 flex flex-wrap items-center gap-3"><div class="flex-1 min-w-0"><p class="font-medium text-gray-900">{{ $stop->position }}. {{ $stop->warehouse->warehouse_name }}</p><p class="text-xs text-gray-500">{{ $stop->warehouse->location }}</p>@if($stop->received_at)<p class="mt-1 text-xs text-green-700">Átvéve: {{ \App\Support\BusinessTime::format($stop->received_at) }} · {{ $stop->receiver->name }}</p>@endif</div>
                 @if(!$sourceAccess)
                     <ul class="basis-full space-y-1 text-sm text-gray-600">
                         @foreach($stop->items as $item)

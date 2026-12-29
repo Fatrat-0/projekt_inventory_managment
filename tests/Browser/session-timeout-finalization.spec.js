@@ -147,9 +147,9 @@ test('initial HTML and focus-driven status refresh use exactly the same date tex
     await login(page);
     const response = await page.goto('/profile/munkamenetek');
     const html = await response.text();
-    expect(html).toMatch(/data-security-idle[^>]*>2026\.01\.05\. 08:18</);
-    await expect(page.locator('[data-security-idle]')).toHaveText('2026.01.05. 08:18');
+    expect(html).toMatch(/data-security-idle[^>]*>2026\.01\.05\. 09:18</);
+    await expect(page.locator('[data-security-idle]')).toHaveText('2026.01.05. 09:18');
     await page.evaluate(() => Alpine.$data(document.querySelector('[data-session-timeout]')).lastStatus = performance.now() - 6001);
     await sync(page, 'focus');
-    await expect(page.locator('[data-security-idle]')).toHaveText('2026.01.05. 08:18');
+    await expect(page.locator('[data-security-idle]')).toHaveText('2026.01.05. 09:18');
 });

@@ -13,8 +13,9 @@ const source = 'Teszt raktár';
 const destination = 'Északi tesztraktár';
 const screenshotDirectory = process.env.INTENT_SCREENSHOT_DIR || 'tests/Browser/.runtime/transfer-intents';
 
-async function login(page, email = adminEmail) {
+async function login(page, email = adminEmail, utc = null) {
     await page.goto('/login');
+    if (utc) await setBrowserServerTime(page, utc);
     await page.getByLabel('E-mail-cím', { exact: true }).fill(email);
     await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
     await page.getByRole('button', { name: 'Bejelentkezés', exact: true }).click();
@@ -133,8 +134,7 @@ test('warehouse members on either side can submit a request even above current s
 });
 
 test('the deadline shows the Budapest minimum and preserves mobile form data after a rejected date', async ({ page }) => {
-    await login(page, requesterEmail);
-    await setBrowserServerTime(page, '2026-11-22T23:00:37Z');
+    await login(page, requesterEmail, '2026-11-22T23:00:37Z');
     await page.setViewportSize({ width: 360, height: 780 });
     await page.goto(createPath);
     await fillRoute(page);
@@ -167,8 +167,7 @@ test('the deadline shows the Budapest minimum and preserves mobile form data aft
 });
 
 test('boxed submission preserves pieces, disables duplicate clicks, and reuses the operation key after a lost response', async ({ page }) => {
-    await login(page);
-    await setBrowserServerTime(page, '2026-11-23T14:23:37Z');
+    await login(page, adminEmail, '2026-11-23T14:23:37Z');
     const product = await packagedProduct(page);
     await page.goto(createPath);
     await fillRoute(page, product);
@@ -231,8 +230,7 @@ test('boxed submission preserves pieces, disables duplicate clicks, and reuses t
 });
 
 test('lost intent response replays the frozen payload after editing, reload and history navigation', async ({ page }) => {
-    await login(page);
-    await setBrowserServerTime(page, '2026-11-23T14:23:37Z');
+    await login(page, adminEmail, '2026-11-23T14:23:37Z');
     await page.goto(createPath);
     await fillRoute(page);
     await page.locator('#intent-quantity').fill('42');
@@ -282,8 +280,7 @@ test('lost intent response replays the frozen payload after editing, reload and 
 });
 
 test('a confirmed rejection frees the retained draft for an explicit new attempt', async ({ page }) => {
-    await login(page);
-    await setBrowserServerTime(page, '2026-11-23T14:23:37Z');
+    await login(page, adminEmail, '2026-11-23T14:23:37Z');
     await page.goto(createPath);
     await fillRoute(page);
     await page.locator('#intent-quantity').fill('7');
@@ -315,8 +312,7 @@ test('a confirmed rejection frees the retained draft for an explicit new attempt
 });
 
 test('the date-only deadline in the form and on the intent page uses the whole Budapest day', async ({ page }) => {
-    await login(page);
-    await setBrowserServerTime(page, '2026-07-02T15:30:00Z');
+    await login(page, adminEmail, '2026-07-02T15:30:00Z');
     await page.goto(createPath);
     await fillRoute(page);
     await page.locator('#intent-quantity').fill('2');
@@ -393,8 +389,7 @@ test('the list, form and workflow states fit desktop through 320 px', async ({ p
     test.setTimeout(120000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await login(page);
-    await setBrowserServerTime(page, '2026-11-23T14:23:37Z');
+    await login(page, adminEmail, '2026-11-23T14:23:37Z');
     const longProduct = 'Rozsdamentes ipari kötőelem biztonsági rögzítéssel és megerősített csomagolással – bemutató';
     const longSource = 'Központi áruelosztó és készlet-előkészítő bemutató raktár';
     const longDestination = 'Dél-dunántúli szerelőipari és logisztikai fogadó bemutató raktár';

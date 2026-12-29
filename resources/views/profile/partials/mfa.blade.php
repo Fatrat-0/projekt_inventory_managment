@@ -12,7 +12,7 @@
         </div></div>
         @if($activeMfa)
             <p class="profile-state-summary text-sm text-gray-600">A fiókod további hitelesítési védelemmel rendelkezik. Bejelentkezéskor a jelszavad mellett a hitelesítő alkalmazásod kódját is meg kell adnod.</p>
-            <dl class="profile-state-meta"><div><dt>Hitelesítési mód</dt><dd>Hitelesítő alkalmazás</dd></div><div><dt>Beállítva</dt><dd>{{ $user->mfa_confirmed_at->format('Y.m.d. H:i') }}</dd></div></dl>
+            <dl class="profile-state-meta"><div><dt>Hitelesítési mód</dt><dd>Hitelesítő alkalmazás</dd></div><div><dt>Beállítva</dt><dd>{{ \App\Support\BusinessTime::format($user->mfa_confirmed_at) }}</dd></div></dl>
         @else
             <p class="profile-state-summary text-sm text-gray-600">A kétlépcsős hitelesítés további védelmet biztosít a fiókod számára. A jelszavad mellett egy hitelesítő alkalmazás egyszer használatos kódját is kérjük majd.</p>
             <p class="profile-state-summary text-sm text-gray-600">Szabványos hitelesítő alkalmazás szükséges, például Google Authenticator, Microsoft Authenticator vagy Aegis.</p>

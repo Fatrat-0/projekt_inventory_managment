@@ -8,10 +8,8 @@ final class SessionPresentation
     public static function dateTime(\DateTimeInterface|int|string|null $value): string
     {
         if ($value === null || $value === '') return 'Nem ismert';
-        $time = is_int($value)
-            ? \Illuminate\Support\Carbon::createFromTimestamp($value)
-            : \Illuminate\Support\Carbon::parse($value);
-        return $time->timezone(config('app.timezone'))->format('Y.m.d. H:i');
+        $instant = is_string($value) ? \Carbon\CarbonImmutable::parse($value, 'UTC') : $value;
+        return BusinessTime::format($instant);
     }
 
     /** Presentation only: use the effective deadline already decided by SessionTimeouts. */

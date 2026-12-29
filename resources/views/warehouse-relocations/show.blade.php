@@ -17,7 +17,7 @@
                     <div><dt class="text-gray-600">Termék</dt><dd class="font-semibold">{{ $relocation->product_name }}</dd><dd class="text-xs text-gray-600">{{ $relocation->sku }}</dd></div>
                     <div><dt class="text-gray-600">Raktár</dt><dd>{{ $relocation->warehouse_name }}</dd></div>
                     <div><dt class="text-gray-600">Végrehajtó</dt><dd>{{ $relocation->actor_name }}</dd></div>
-                    <div><dt class="text-gray-600">Időpont</dt><dd><time datetime="{{ $relocation->relocated_at->toISOString() }}">{{ $relocation->relocated_at->timezone('Europe/Budapest')->format('Y. m. d. H:i') }}</time></dd></div>
+                    <div><dt class="text-gray-600">Időpont</dt><dd><time datetime="{{ $relocation->relocated_at->toISOString() }}">{{ \App\Support\BusinessTime::format($relocation->relocated_at) }}</time></dd></div>
                     <div><dt class="text-gray-600">Áthelyezve</dt><dd class="font-semibold">{{ $pieces($relocation->quantity) }}</dd></div>
                     <div><dt class="text-gray-600">Raktári készletváltozás</dt><dd class="font-semibold text-emerald-800">0 db</dd></div>
                 </dl>

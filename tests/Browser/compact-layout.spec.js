@@ -90,5 +90,5 @@ test('legacy header forms gain usable Back links and each detail keeps one main 
         const link = page.locator('main').getByRole('link', { name: back, exact: true }); await expect(link).toHaveCount(1);
         await link.click(); await expect(page).toHaveURL(url => url.pathname === target);
     }
-    await page.goto('/profile'); await expect(page.getByRole('heading', { name: 'Profil', exact: true, level: 1 })).toBeVisible();
+    await page.goto('/profile'); await expect(page.getByRole('heading', { name: 'Személyes adatok', exact: true, level: 1 })).toBeVisible();
 });

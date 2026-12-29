@@ -13,7 +13,7 @@
                 <div><dt class="text-xs text-gray-500">Állapot</dt><dd>@include('users.status')</dd></div>
                 <div class="col-span-2" data-listing-column="email" x-show="columnVisible('email')"><dt class="text-xs text-gray-500">E-mail-cím</dt><dd class="break-all text-sm">{{ $user->email }}</dd></div>
                 <div class="col-span-2" data-listing-column="memberships_count" x-show="columnVisible('memberships_count')"><dt class="text-xs text-gray-500">Raktári hozzáférés</dt><dd class="[overflow-wrap:anywhere]">@include('users.warehouse-summary')</dd></div>
-                <div class="col-span-2" data-listing-column="created_at" x-show="columnVisible('created_at')"><dt class="text-xs text-gray-500">Fiók létrehozása</dt><dd>{{ $user->created_at?->format('Y.m.d. H:i') ?? '–' }}</dd></div>
+                <div class="col-span-2" data-listing-column="created_at" x-show="columnVisible('created_at')"><dt class="text-xs text-gray-500">Fiók létrehozása</dt><dd>{{ ($user->created_at ? \App\Support\BusinessTime::format($user->created_at) : null) ?? '–' }}</dd></div>
             </dl>
             @if($onlyUsableAdmin && $user->isUsableAdministrator())
                 <p class="border-t border-gray-100 pt-3 text-xs text-gray-600">Az utolsó használható adminisztrátori fiók.</p>

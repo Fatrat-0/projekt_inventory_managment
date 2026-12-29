@@ -24,6 +24,11 @@
     @endif
     @if($group)</div>@endif
 @endforeach
+@foreach($record['alerts'][$column['key']] ?? [] as $alert)
+    <div data-listing-alert class="mt-1 rounded-md px-2 py-1 text-xs {{ $alert['tone'] === 'danger' ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900' }}">
+        <strong class="flex items-center gap-1"><x-icon name="warning" class="h-3.5 w-3.5" />{{ $alert['label'] }}</strong><span>{{ $alert['detail'] }}</span>
+    </div>
+@endforeach
 @if(!empty($record['notes'][$column['key']]))
     <ul class="mt-1 space-y-1 text-xs text-gray-700">
         @foreach($record['notes'][$column['key']] as $note)

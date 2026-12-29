@@ -5,7 +5,7 @@
     $slots = static fn (?int $value) => $value === null ? 'Nincs adat' : $value.' raklaphely';
     $ruleNames = ['location_weight' => 'Rekesz teherbírása', 'level_weight' => 'Polcszint teherbírása',
         'system_weight' => 'Állvány teherbírása', 'pallet_space' => 'Raklapférőhely', 'pallet_kind' => 'Raklapos tárolás feltétele'];
-    $date = static fn ($value) => \Illuminate\Support\Carbon::parse($value)->timezone(config('app.timezone'))->format('Y. m. d. H:i');
+    $date = static fn ($value) => \App\Support\BusinessTime::format(\Carbon\CarbonImmutable::parse($value, 'UTC'));
     $context = array_diff_key($params, ['warehouse' => true]);
     $sorts = \App\Http\Controllers\WarehouseLoadVerificationPageController::SORTS;
     $columns = \App\Support\ListingColumns::forRoute('warehouses.load-checks.index');

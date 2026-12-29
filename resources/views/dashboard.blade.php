@@ -4,7 +4,7 @@
         <header data-page-toolbar class="flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0">
                 <h1 class="text-xl font-bold text-gray-900">Vezérlőpult</h1>
-                <p class="mt-1 text-xs text-gray-500">{{ number_format($totalProducts, 0, ',', ' ') }} termék · @if($readAccess?->hasLocal() || $scopeMode==='network'){{ number_format($totalWarehouses, 0, ',', ' ') }} raktár @else nincs raktári olvasási jogosultság @endif · Frissítve: <time datetime="{{ $asOf->toIso8601String() }}">{{ $asOf->format('Y.m.d. H:i') }}</time></p>
+                <p class="mt-1 text-xs text-gray-500">{{ number_format($totalProducts, 0, ',', ' ') }} termék · @if($readAccess?->hasLocal() || $scopeMode==='network'){{ number_format($totalWarehouses, 0, ',', ' ') }} raktár @else nincs raktári olvasási jogosultság @endif · Frissítve: <time datetime="{{ $asOf->toIso8601String() }}">{{ \App\Support\BusinessTime::format($asOf) }}</time></p>
             </div>
             <div class="flex flex-wrap gap-2">
                 <a data-dashboard-customize href="{{ route('dashboard.customize', ['days' => $days, 'chart' => $chartType, 'scope'=>$scopeMode] + $listPageParams) }}" class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Testreszabás</a>

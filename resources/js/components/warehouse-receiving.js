@@ -1,7 +1,7 @@
+import { formatBusinessTime } from './business-time';
 import transferIntentSubmission from './transfer-intent-submission';
 
 const number = new Intl.NumberFormat('hu-HU');
-const date = new Intl.DateTimeFormat('hu-HU', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Budapest' });
 const blankLine = () => ({ quantity: '', note: '' });
 
 export default ({ snapshot, history, statuses, urls }) => ({
@@ -84,7 +84,7 @@ export default ({ snapshot, history, statuses, urls }) => ({
     },
 
     formatDate(value) {
-        return value ? date.format(new Date(value)) : '—';
+        return formatBusinessTime(value);
     },
 
     putawayUrl(itemId) {

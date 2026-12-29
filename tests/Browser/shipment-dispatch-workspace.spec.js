@@ -31,8 +31,9 @@ async function useRegistryAction(page, row, name) {
     await registryMenu(page).getByRole('menuitem', { name, exact: true }).click();
 }
 
-async function login(page, email = admin) {
+async function login(page, email = admin, utc = null) {
     await page.goto('/login');
+    if (utc) await setBrowserServerTime(page, utc);
     await page.getByLabel('E-mail-cím', { exact: true }).fill(email);
     await page.getByLabel('Jelszó', { exact: true }).fill('browser-test-password');
     await action(page, 'Bejelentkezés').click();
@@ -192,8 +193,7 @@ function readDatabase(shipment, origin, firstStop, secondStop, firstProduct, sec
 }
 
 async function timedDispatchPlan(page, { twoStops = false } = {}) {
-    await login(page);
-    await setBrowserServerTime(page, '2026-11-23T14:23:37Z');
+    await login(page, admin, '2026-11-23T14:23:37Z');
     const origin = { id: 1 };
     const destination = { id: 2 };
     const token = randomUUID().slice(0, 8);
@@ -249,7 +249,7 @@ test('a changed departure and changed stop order block dispatch until saved or d
     await expect(launch).toBeDisabled();
     await action(page.locator('form').filter({ has: field }), 'Mégse').click();
     await launch.click();
-    await expect(handoff).toContainText('2026. 11. 23. 15:24');
+    await expect(handoff).toContainText('2026.11.23. 15:24');
     await action(handoff, 'Mégse').click();
 
     await edit.click();
@@ -284,7 +284,7 @@ test('a changed departure and changed stop order block dispatch until saved or d
     }
     await expect(launch).toBeEnabled();
     await launch.click();
-    await expect(handoff).toContainText('2026. 11. 23. 16:30');
+    await expect(handoff).toContainText('2026.11.23. 16:30');
     await handoff.getByRole('checkbox', { name: confirmText }).check();
     await action(handoff, 'Feladás véglegesítése').click();
     await expect(handoff).toBeHidden();
@@ -331,7 +331,7 @@ test('lost departure save blocks dispatch until the original edit is recovered, 
     await expect(launch).toBeDisabled();
     await action(page.locator('form').filter({ has: field }), 'Mégse').click();
     await launch.click();
-    await expect(handoff).toContainText('2026. 11. 23. 16:30');
+    await expect(handoff).toContainText('2026.11.23. 16:30');
     await handoff.getByRole('checkbox', { name: confirmText }).check();
     await action(handoff, 'Feladás véglegesítése').click();
     await expect(handoff).toBeHidden();

@@ -1,3 +1,4 @@
+import { formatBusinessTime } from './business-time';
 import intentSubmission from './transfer-intent-submission';
 import readJson from './warehouse-json';
 import stockCaption from './putaway-stock-caption';
@@ -5,9 +6,6 @@ import queueAdvice from './putaway-advice';
 import putawayResultRows, { hasHiddenPutawayRows } from './putaway-result-rows';
 
 const number = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 3 });
-const date = new Intl.DateTimeFormat('hu-HU', {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Budapest',
-});
 const axes = ['width', 'depth', 'height'];
 const geometryChecks = ['cargo_dimensions', 'location_dimensions', 'remaining_physical_space'];
 const labels = { pending: 'Betárolásra vár', partial: 'Részben betárolva', completed: 'Teljesen betárolva' };
@@ -186,7 +184,7 @@ export default ({ detail, history, urls }) => ({
     pieces(value) { return value == null ? '—' : `${number.format(value)} db`; },
     mass(value) { return value == null ? 'Ismeretlen' : `${number.format(value / 1000)} kg`; },
     slots(value) { return value == null ? 'Ismeretlen' : (value === 0 ? '0 · Nem raklapos' : `${number.format(value)} raklaphely`); },
-    timestamp(value) { return value ? date.format(new Date(value)) : '—'; },
+    timestamp(value) { return formatBusinessTime(value); },
     itemStatus(status) { return labels[status] ?? 'Betárolás'; },
     locationStatus(status) { return statuses[status] ?? 'Elérhetetlen'; },
     position(location) {

@@ -31,7 +31,7 @@
                 </dd></div>
                 <div><dt class="text-gray-500">Termék</dt><dd class="mt-1 font-semibold text-gray-900">{{ $movement->product->product_name }}</dd><dd class="mt-1 font-mono text-xs text-gray-500">{{ $movement->product->sku }}</dd></div>
                 <div><dt class="text-gray-500">Raktár</dt><dd class="mt-1 font-medium text-gray-900">{{ $movement->warehouse->warehouse_name }}</dd></div>
-                <div><dt class="text-gray-500">Rögzítve</dt><dd class="mt-1 text-gray-900">{{ $movement->created_at->format('Y.m.d H:i:s') }}</dd></div>
+                <div><dt class="text-gray-500">Rögzítve</dt><dd class="mt-1 text-gray-900">{{ \App\Support\BusinessTime::local($movement->created_at)->format('Y.m.d H:i:s') }}</dd></div>
                 <div><dt class="text-gray-500">Rögzítette</dt><dd class="mt-1 text-gray-900">{{ $movement->user->name }}</dd></div>
                 <div><dt class="text-gray-500">Mennyiség</dt><dd class="mt-1 font-semibold {{ $movement->type === 'in' ? 'text-green-700' : 'text-red-700' }}">{{ $movement->type === 'in' ? '+' : '−' }}{{ number_format($movement->quantity, 0, ',', ' ') }} db</dd></div>
                 <div><dt class="text-gray-500">Bizonylatszám vagy megjegyzés</dt><dd class="mt-1 text-gray-900 break-words whitespace-pre-wrap">{{ $movement->reference ?? '—' }}</dd></div>
@@ -69,7 +69,7 @@
                                 @foreach($recentPutaways as $placement)
                                     <li class="flex flex-wrap items-baseline justify-between gap-x-3 py-2">
                                         <span><strong>{{ $placement->location_code }}</strong> · {{ number_format($placement->quantity, 0, ',', ' ') }} db</span>
-                                        <time datetime="{{ $placement->placed_at->toISOString() }}" class="text-gray-600">{{ $placement->placed_at->timezone('Europe/Budapest')->format('Y. m. d. H:i') }}</time>
+                                        <time datetime="{{ $placement->placed_at->toISOString() }}" class="text-gray-600">{{ \App\Support\BusinessTime::format($placement->placed_at) }}</time>
                                     </li>
                                 @endforeach
                             </ul>

@@ -56,10 +56,10 @@ class MovementListingTest extends TestCase
 
     public function test_date_range_includes_entire_last_day_but_not_the_next_day(): void
     {
-        $this->movement([], '2026-04-09 23:59:59');
-        $first = $this->movement([], '2026-04-10 00:00:00');
-        $last = $this->movement([], '2026-04-10 23:59:59');
-        $this->movement([], '2026-04-11 00:00:00');
+        $this->movement([], '2026-04-09 21:59:59');
+        $first = $this->movement([], '2026-04-09 22:00:00');
+        $last = $this->movement([], '2026-04-10 21:59:59');
+        $this->movement([], '2026-04-10 22:00:00');
         $response = $this->get(route('movements.index', ['date_from' => '2026-04-10', 'date_to' => '2026-04-10', 'sort_dir' => 'asc']))->assertOk();
         $this->assertSame([$first->id, $last->id], $response->viewData('movements')->pluck('id')->all());
     }
@@ -266,10 +266,10 @@ class MovementListingTest extends TestCase
         foreach (array_diff_key($params, array_flip(['date_from', 'date_to', 'page'])) as $field => $value) {
             $this->assertEquals($value, $query[$field]);
         }
-        $this->movement([], \Illuminate\Support\Carbon::parse($from)->subSecond()->toDateTimeString());
-        $first = $this->movement([], $from.' 00:00:00');
-        $last = $this->movement([], $to.' 23:59:59');
-        $this->movement([], \Illuminate\Support\Carbon::parse($to)->addDay()->toDateTimeString());
+        $this->movement([], \Illuminate\Support\Carbon::parse($from, 'Europe/Budapest')->subSecond()->utc()->toDateTimeString());
+        $first = $this->movement([], \Illuminate\Support\Carbon::parse($from, 'Europe/Budapest')->utc()->toDateTimeString());
+        $last = $this->movement([], \Illuminate\Support\Carbon::parse($to.' 23:59:59', 'Europe/Budapest')->utc()->toDateTimeString());
+        $this->movement([], \Illuminate\Support\Carbon::parse($to, 'Europe/Budapest')->addDay()->utc()->toDateTimeString());
         $selected = $this->get($preset['url'])->assertOk();
         $expected = [$first->id, $last->id];
         $this->assertSame($expected, $selected->viewData('movements')->pluck('id')->all());
@@ -323,7 +323,7 @@ class MovementListingTest extends TestCase
     #[DataProvider('calendarBoundaries')]
     public function test_quick_date_ranges_handle_calendar_boundaries_and_remain_fixed_in_return_context(string $now, string $key, string $from, string $to): void
     {
-        $this->travelTo(\Illuminate\Support\Carbon::parse($now));
+        $this->travelTo(\Illuminate\Support\Carbon::parse($now, 'Europe/Budapest')->utc());
         $this->actingAs($this->user);
         $presets = $this->get(route('movements.index'))->assertOk()->viewData('datePresets');
         parse_str(parse_url($presets[$key]['url'], PHP_URL_QUERY), $query);

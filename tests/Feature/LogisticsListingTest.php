@@ -83,7 +83,7 @@ class LogisticsListingTest extends TestCase
         $this->travelTo(Carbon::parse('2026-03-01 00:30:00'));
         $this->actingAs($this->actor); // A real login at the simulated calendar date.
         $make = fn($date) => $this->transfer($date);
-        $make('2026-02-28 23:59:59'); $first=$make('2026-03-01 00:00:00'); $last=$make('2026-03-01 23:59:59'); $make('2026-03-02 00:00:00');
+        $make('2026-02-28 22:59:59'); $first=$make('2026-02-28 23:00:00'); $last=$make('2026-03-01 22:59:59'); $make('2026-03-01 23:00:00');
         $filters=['date_from'=>'2026-03-01','date_to'=>'2026-03-01','sort_by'=>'created_at','sort_dir'=>'asc'];
         $response=$this->get(route($route,$filters))->assertOk();
         $key=$route === 'shipments.index' ? 'shipments' : 'transfers';

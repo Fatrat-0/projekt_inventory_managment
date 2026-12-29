@@ -52,7 +52,7 @@
                 'values' => [
                     'reference' => $row->reference, 'product_name' => $row->product_name, 'sku' => $row->sku, 'warehouse_name' => $row->warehouse_name,
                     'from_location_code' => $row->from_location_code, 'to_location_code' => $row->to_location_code, 'quantity' => $quantity($row->quantity),
-                    'actor_name' => $row->actor_name, 'relocated_at' => $row->relocated_at->timezone('Europe/Budapest')->format('Y. m. d. H:i'),
+                    'actor_name' => $row->actor_name, 'relocated_at' => \App\Support\BusinessTime::format($row->relocated_at),
                 ],
             ]);
         @endphp

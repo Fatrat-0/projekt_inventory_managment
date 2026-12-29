@@ -64,7 +64,7 @@
                                     <p class="mt-1 text-xs text-gray-600">Saját jelszó beállítására vár.</p>
                                 @endif
                             </td>
-                            <td data-listing-column="created_at" x-show="columnVisible('created_at')" class="px-3 py-3">{{ $user->created_at?->format('Y.m.d. H:i') ?? '–' }}</td>
+                            <td data-listing-column="created_at" x-show="columnVisible('created_at')" class="px-3 py-3">{{ ($user->created_at ? \App\Support\BusinessTime::format($user->created_at) : null) ?? '–' }}</td>
                             <td data-listing-column="actions" class="px-1 py-2">@include('users.actions', ['variant' => 'table'])</td>
                         </tr>
                     @empty

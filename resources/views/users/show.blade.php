@@ -18,8 +18,8 @@
             <dl class="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
                 <div class="min-w-0"><dt class="text-gray-600">E-mail-cím</dt><dd class="mt-1 break-all">{{ $user->email }}</dd></div>
                 <div><dt class="text-gray-600">Globális szerepkör</dt><dd class="mt-1">@include('users.role-badge')</dd></div>
-                <div><dt class="text-gray-600">Állapot</dt><dd class="mt-1">@include('users.status')@if($user->deactivated_at)<p class="mt-1">Inaktiválva {{ $user->deactivated_at->format('Y.m.d. H:i') }}</p>@endif @if($user->password_change_required)<p class="mt-1">Saját jelszó beállítására vár.</p>@endif</dd></div>
-                <div><dt class="text-gray-600">Fiók létrehozása</dt><dd class="mt-1">{{ $user->created_at?->format('Y.m.d. H:i') ?? '–' }}</dd></div>
+                <div><dt class="text-gray-600">Állapot</dt><dd class="mt-1">@include('users.status')@if($user->deactivated_at)<p class="mt-1">Inaktiválva {{ \App\Support\BusinessTime::format($user->deactivated_at) }}</p>@endif @if($user->password_change_required)<p class="mt-1">Saját jelszó beállítására vár.</p>@endif</dd></div>
+                <div><dt class="text-gray-600">Fiók létrehozása</dt><dd class="mt-1">{{ ($user->created_at ? \App\Support\BusinessTime::format($user->created_at) : null) ?? '–' }}</dd></div>
             </dl>
         </section>
         <section class="rounded-lg border border-gray-200 bg-white p-4 space-y-3" aria-label="Fiókbiztonság">
@@ -67,7 +67,7 @@
         <section aria-labelledby="account-mfa" class="space-y-3 rounded-lg border border-gray-200 bg-white p-4 sm:p-5">
             <h2 id="account-mfa" class="font-semibold">Kétlépcsős hitelesítés</h2>
             <p>Állapot: <strong>{{ \App\Support\MfaState::label($user) }}</strong></p>
-            @if($user->mfa_confirmed_at)<p class="text-sm text-gray-600">Beállítva: {{ $user->mfa_confirmed_at->format('Y.m.d. H:i') }}.</p>@endif
+            @if($user->mfa_confirmed_at)<p class="text-sm text-gray-600">Beállítva: {{ \App\Support\BusinessTime::format($user->mfa_confirmed_at) }}.</p>@endif
             @if(auth()->id() !== $user->id && (\App\Support\MfaState::configured($user) || $user->mfa_recovery_required))
                 <x-modal name="admin-mfa" native danger title="Ellenőrzött hitelesítő-helyreállítás" trigger="Ellenőrzött hitelesítő-helyreállítás" :show="$errors->mfaAdmin->any()">
                     <p class="my-3 text-sm">Csak külön személyazonosság-ellenőrzés után használd. Minden korábbi hozzáférés megszűnik; új jelszó és új hitelesítő beállítása szükséges.</p>
@@ -107,7 +107,7 @@
             <ol class="divide-y divide-gray-100">
                 @forelse($history as $event)
                     <li class="space-y-1 py-3 text-sm">
-                        <div class="flex flex-wrap justify-between gap-1"><strong>{{ \App\Models\UserAccessEvent::LABELS[$event->action] ?? 'Fiókbiztonsági esemény' }}</strong><time datetime="{{ $event->occurred_at->toIso8601String() }}" class="text-gray-600">{{ $event->occurred_at->format('Y.m.d. H:i') }}</time></div>
+                        <div class="flex flex-wrap justify-between gap-1"><strong>{{ \App\Models\UserAccessEvent::LABELS[$event->action] ?? 'Fiókbiztonsági esemény' }}</strong><time datetime="{{ $event->occurred_at->toIso8601String() }}" class="text-gray-600">{{ \App\Support\BusinessTime::format($event->occurred_at) }}</time></div>
                         <p class="break-words text-gray-700">{{ $event->actorLabel() }}</p>
                         @if($event->action === 'account_delivery')
                             <p>{{ ['accepted' => 'A levelező átvette (nem kézbesítési igazolás)', 'failed' => 'A levél átadása sikertelen, újraküldés szükséges'][$event->changes['status'] ?? ''] ?? 'Ismeretlen átadási állapot' }}</p>

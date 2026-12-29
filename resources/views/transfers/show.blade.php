@@ -9,7 +9,7 @@
                 <div><dt class="text-gray-500">Forrásraktár</dt><dd class="mt-1 font-medium">{{ $transfer->fromWarehouse->warehouse_name }}</dd></div>
                 <div><dt class="text-gray-500">Célraktár</dt><dd class="mt-1 font-medium">{{ $transfer->toWarehouse->warehouse_name }}</dd></div>
                 <div><dt class="text-gray-500">Mennyiség</dt><dd class="mt-1 font-semibold">{{ number_format($transfer->quantity, 0, ',', ' ') }} db</dd></div>
-                <div><dt class="text-gray-500">Elindította</dt><dd class="mt-1">{{ $transfer->user->name }} · {{ $transfer->created_at->format('Y.m.d H:i') }}</dd></div>
+                <div><dt class="text-gray-500">Elindította</dt><dd class="mt-1">{{ $transfer->user->name }} · {{ \App\Support\BusinessTime::format($transfer->created_at) }}</dd></div>
                 @if($transfer->destinationLocation)
                     <div><dt class="text-gray-500">Cél tárhely</dt><dd class="mt-1 font-medium"><a class="text-indigo-700 hover:underline" href="{{ route('warehouses.locations.show', ['warehouse' => $transfer->to_warehouse_id, 'warehouseLocation' => $transfer->to_location_id]) }}">{{ $transfer->destinationLocation->code }} · {{ $transfer->destinationLocation->name }}</a></dd></div>
                     <div><dt class="text-gray-500">Terhelés</dt><dd class="mt-1 font-medium">{{ \App\Models\WarehouseLocation::formatWeight($transfer->cargo_weight_grams) }} kg @if($transfer->pallet_slots) · {{ $transfer->pallet_slots }} raklap @endif</dd></div>

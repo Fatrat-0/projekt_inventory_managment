@@ -53,7 +53,7 @@
                 <div class="min-w-0"><dt class="text-xs text-gray-600">Induló raktár</dt><dd class="mt-0.5 font-medium text-gray-900">{{ $shipment->origin->warehouse_name }}</dd></div>
                 <div class="min-w-0">
                     <dt class="text-xs text-gray-600">Tervezett indulás</dt>
-                    <dd class="mt-0.5 font-medium text-gray-900" x-text="detail ? formatPlannedDeparture(detail.shipment.planned_departure_at) : $el.textContent.trim()">{{ $shipment->planned_departure_at?->timezone(\App\Support\PlanningTime::ZONE)->format('Y. m. d. H:i') ?? 'Nincs megadva' }}</dd>
+                    <dd class="mt-0.5 font-medium text-gray-900" x-text="detail ? formatPlannedDeparture(detail.shipment.planned_departure_at) : $el.textContent.trim()">{{ \App\Support\BusinessTime::format($shipment->planned_departure_at, 'Nincs megadva') }}</dd>
                     @if ($canManage)
                         <dd x-cloak x-show="canEdit && !departureEditing">
                             <button type="button" x-ref="departureEditButton" @click="openDepartureEditor()" :disabled="!mayChange"

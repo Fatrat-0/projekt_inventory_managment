@@ -16,7 +16,7 @@ class DashboardController extends Controller
         try {
             $data = $request->validate([
                 'scope' => ['nullable','in:local,network'],
-                'days' => ['nullable', 'integer', Rule::in([7, 30])],
+                'days' => ['nullable', 'integer', Rule::in([7, 30, 90])],
                 'chart' => ['nullable', Rule::in(['bar', 'line'])],
             ] + array_fill_keys(array_keys(DashboardOverview::PANEL_PAGES), 'nullable|integer|min:1|max:2147483647'));
         } catch (ValidationException $exception) {
@@ -28,7 +28,7 @@ class DashboardController extends Controller
                 if (isset($exception->errors()[$key])) $messages[$key] = 'A lista oldalszáma nem érvényes. Az első oldalra állítottuk vissza.';
             }
             $params = [];
-            if (in_array($request->input('days'), [30, '30'], true)) $params['days'] = 30;
+            if (in_array($request->input('days'), [30, '30', 90, '90'], true)) $params['days'] = (int) $request->input('days');
             if ($request->input('chart') === 'line') $params['chart'] = 'line';
             foreach (array_keys(DashboardOverview::PANEL_PAGES) as $key) {
                 $page = filter_var($request->input($key), FILTER_VALIDATE_INT);

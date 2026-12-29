@@ -2,6 +2,26 @@
 
 use Illuminate\Support\Str;
 
+// Laravel's DB_URL query options override connection keys. Fail rather than silently losing UTC.
+if (is_string($url = env('DB_URL')) && $url !== '') {
+    $connectionName = env('DB_CONNECTION', 'sqlite');
+    $resolved = (new \Illuminate\Support\ConfigurationUrlParser)->parseConfiguration(['driver' => $connectionName, 'url' => $url]);
+    if (in_array($resolved['driver'], ['mysql', 'mariadb'], true)
+        && !in_array($connectionName, ['mysql', 'mariadb'], true)) {
+        throw new LogicException('A MySQL-adatbázishoz DB_CONNECTION=mysql vagy mariadb beállítás szükséges.');
+    }
+    parse_str((string) parse_url($url, PHP_URL_QUERY), $urlOptions);
+    $assertUtcOptions = static function (array $options) use (&$assertUtcOptions): void {
+        foreach ($options as $key => $value) {
+            if ($key === 'timezone' && $value !== '+00:00') {
+                throw new LogicException('Az UTC-kapcsolat időzónáját a DB_URL nem írhatja felül.');
+            }
+            if (is_array($value)) $assertUtcOptions($value);
+        }
+    };
+    $assertUtcOptions($urlOptions);
+}
+
 return [
 
     /*
@@ -45,6 +65,8 @@ return [
 
         'mysql' => [
             'driver' => 'mysql',
+            // Application timestamps use UTC on every MySQL/MariaDB connection.
+            'timezone' => '+00:00',
             'url' => env('DB_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '3306'),
@@ -65,6 +87,7 @@ return [
 
         'mariadb' => [
             'driver' => 'mariadb',
+            'timezone' => '+00:00',
             'url' => env('DB_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '3306'),

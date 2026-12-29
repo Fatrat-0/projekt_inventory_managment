@@ -35,7 +35,7 @@ class ExportController extends Controller
 
             $report = new WarehouseStatisticsReport($rows, $warehouseId !== null);
             $scope = $scopeAccess->label();
-            $exportedAt = now();
+            $exportedAt = \App\Support\BusinessTime::local(now());
             $distribution = StockDistribution::warehouses(null, $warehouseId);
             $inventorySummary = StockDistribution::summary($distribution);
             $warehouseBars = StockStatisticsCharts::bars($distribution->map(fn ($row) => ['id'=>$row->warehouse_id, 'name'=>$row->warehouse_name,
@@ -58,7 +58,7 @@ class ExportController extends Controller
             $stocks = $listing->query()->with('product.category')->get();
             $filterInfo = $listing->filterInfo(!$options['blind_mode'], $options['show_sku']);
             $partial = $listing->filters['search'] !== '' || $listing->filters['product_id'] !== '' || $listing->filters['stock'] !== 'all';
-            $exportedAt = now();
+            $exportedAt = \App\Support\BusinessTime::local(now());
             return compact('warehouse', 'stocks', 'options', 'filterInfo', 'partial', 'exportedAt');
         });
         $exportedAt = $data['exportedAt'];
@@ -96,7 +96,7 @@ class ExportController extends Controller
                     !str_starts_with($label, 'Kiadható készlet állapota:') && !str_starts_with($label, 'Termék:')));
             }
             $partial = collect($listing->filters)->only(['search','product_id','category_id','warehouse_id','stock_status'])->filter()->isNotEmpty();
-            return compact('products', 'filterInfo', 'options', 'partial') + ['exportedAt'=>now()];
+            return compact('products', 'filterInfo', 'options', 'partial') + ['exportedAt'=>\App\Support\BusinessTime::local(now())];
         });
         $pdf = Pdf::loadView('pdf.inventory', $data)->setPaper('a4', $data['options']['orientation']);
 
@@ -138,7 +138,7 @@ class ExportController extends Controller
                 $filterInfo[] = 'Egyes szűrőértékek elrejtve a megjelenítési beállítások szerint.';
             }
 
-            return compact('movements', 'options', 'filterInfo') + ['exportedAt'=>now()];
+            return compact('movements', 'options', 'filterInfo') + ['exportedAt'=>\App\Support\BusinessTime::local(now())];
         });
         $pdf = Pdf::loadView('pdf.movements', $data)->setPaper('a4', $data['options']['orientation']);
 
@@ -153,7 +153,7 @@ class ExportController extends Controller
     public function transferPdf(Request $request, InventoryTransfer $transfer)
     {
         Gate::authorize('view', $transfer);
-        $data = InventoryReadSnapshot::run(fn () => ['transfer'=>$transfer->fresh(['product.category', 'fromWarehouse', 'toWarehouse']), 'exportedAt'=>now()]);
+        $data = InventoryReadSnapshot::run(fn () => ['transfer'=>$transfer->fresh(['product.category', 'fromWarehouse', 'toWarehouse']), 'exportedAt'=>\App\Support\BusinessTime::local(now())]);
 
         $pdf = Pdf::loadView('pdf.transfer', $data)
                   ->setPaper('a4', 'portrait');

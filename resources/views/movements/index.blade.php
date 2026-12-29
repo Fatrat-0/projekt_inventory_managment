@@ -86,7 +86,7 @@
                     <tbody class="divide-y divide-gray-100">
                         @forelse($movements as $movement)
                             <tr data-movement-id="{{ $movement->id }}" class="hover:bg-indigo-50/30">
-                                <td data-listing-column="created_at" x-show="columnVisible('created_at')" class="px-4 py-3 whitespace-nowrap">{{ $movement->created_at->format('Y.m.d H:i') }}</td>
+                                <td data-listing-column="created_at" x-show="columnVisible('created_at')" class="px-4 py-3 whitespace-nowrap">{{ \App\Support\BusinessTime::format($movement->created_at) }}</td>
                                 <td data-listing-column="type" x-show="columnVisible('type')" class="px-4 py-3">@include('movements.origin')</td>
                                 <td data-listing-column="product_name" x-show="columnVisible('product_name')" class="px-4 py-3 min-w-[180px]"><a href="{{ route('movements.show', ['movement' => $movement, 'context' => $listContext]) }}" class="block font-semibold text-gray-900 hover:text-indigo-600 hover:underline">{{ $movement->product->product_name }}</a>
                                     <a href="{{ route('movements.show', ['movement' => $movement, 'context' => $listContext]) }}" class="text-xs font-mono text-indigo-600 hover:underline">{{ $movement->movement_number }}</a><div class="text-xs font-mono text-gray-500">{{ $movement->product->sku }}</div></td>

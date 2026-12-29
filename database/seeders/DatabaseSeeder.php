@@ -227,7 +227,7 @@ class DatabaseSeeder extends Seeder
 
             // Időbélyeg eltolása az elmúlt 25 napra, hogy életszerű dátumok legyenek a PDF-ben
             if ($movement->wasRecentlyCreated) {
-                $movement->created_at = now()->subDays(25 - intdiv($i, 2))->subHours($i % 12);
+                $movement->created_at = \App\Support\BusinessTime::utc(\App\Support\BusinessTime::local(now())->subDays(25 - intdiv($i, 2))->subHours($i % 12));
                 $movement->saveQuietly();
             }
         }

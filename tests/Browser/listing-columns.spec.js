@@ -54,7 +54,10 @@ for (const path of pages) {
         for (const row of await body.all()) expect(await row.locator(dataCells).evaluateAll(cells => cells.map(cell => cell.dataset.listingColumn))).toEqual(keys);
         const optional = choices.filter(choice => !choice.required); const required = choices.filter(choice => choice.required);
         await expect(panel(page).locator('input[data-column-key="'+optional[0].key+'"]')).toBeFocused();
-        const url = page.url(); let requests = 0; page.on('request', request => { if (request.method() !== 'GET') requests++; });
+        const url = page.url(); const requests = [];
+        page.on('request', request => {
+            if (request.method() !== 'GET') requests.push({ method: request.method(), path: new URL(request.url()).pathname, body: request.postDataJSON() });
+        });
         for (const { key } of optional) {
             await panel(page).locator('input[data-column-key="'+key+'"]').uncheck();
             await expect(cells(page, key)).toHaveCount(0);
@@ -95,7 +98,13 @@ for (const path of pages) {
             await expect(picker(page)).toBeInViewport();
             await picker(page).click(); await expect(panel(page)).toBeVisible();
         }
-        expect(requests).toBe(0); expect(errors).toEqual([]);
+        // Column choices stay local. Normal sampled activity is a separate, existing
+        // session request; it must never become an explicit continuation or a business write.
+        for (const request of requests.filter(request => request.path === '/munkamenet/aktivitas')) {
+            expect(request).toEqual({ method: 'POST', path: '/munkamenet/aktivitas', body: { continue: false } });
+        }
+        expect(requests.filter(request => request.path !== '/munkamenet/aktivitas')).toEqual([]);
+        expect(errors).toEqual([]);
     });
 }
 

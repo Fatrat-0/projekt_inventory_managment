@@ -1,7 +1,7 @@
 # Inventory App – fejlesztési terv és kontextusátadás
 ## A 9/E. szakasztól a szakdolgozati kiadásig
 
-**Belső verzió:** v1.13 – az időzóna-kezelés felhasználói lezárása és a dokumentált böngészős korlátok elfogadása, 2026. december 29.
+**Belső verzió:** v1.16 – II. szakasz felhasználóilag lezárva, III. v1.0.0 kiadási dokumentáció előkészítve; következő aktív munka a szakdolgozat és a bemutató, 2026. december 29. A végső Git-műveletek még felhasználói feladatok.
 **Eredeti rekonstrukció:** 2026. december 26. Az állandó elérési út a felhasználó átnevezése után: `docs/fejlesztesi-terv-es-kontextusatadas.md`.
 **Cél:** a projekt központi, folyamatosan karbantartott fejlesztési terve és kontextusátadása. A részletes követelmények és a szakdolgozati kiadásig vezető koncepció megmaradnak.
 
@@ -21,19 +21,19 @@ Az aktív funkciófejlesztés **befejeződött**. A meglévő funkcionalitás el
 
 Ez a C.1 döntés felülírja a korábbi terv még meg nem valósított funkcionális bővítéseinek kiadás előtti prioritását. A korábbi követelményeket, 67 B-tételt, 12 döntést és bizonyítékot megőrizzük: az elhalasztás nem megvalósítás és nem lezárt implementáció. Igazolt kritikus biztonsági/jogosultsági/adatintegritási hibát a funkcióbefagyasztás nem tesz halaszthatóvá.
 
-**Aktuális állapot:** az időzóna-kezelési szakasz **felhasználóilag lezárva, 2026.12.29.** A felhasználó jóváhagyta a továbblépést és elfogadta a dokumentált böngészős korlátokat. Ez általános lezárási/korlátelfogadási döntés, nem egyenként közölt új manuális teszteredmény. B-001/B-067/B-066 Lezárva, D-001 Elfogadva; az állandó UTC-konvenció és a funkcióbefagyasztás megmarad. A 67 B és 12 D megőrzött. **Legfrissebb átadás: 18.19 és S65 felhasználói végleges lezárás, v1.13.** A korábbi C/C.1 eredmények és bizonytalanságok változatlan történeti bizonyítékok.
+**Aktuális állapot:** a felhasználó **2026.12.29-én elfogadta a II. szakasz lezárását és az alkalmazás szakdolgozati kiadásra történő véglegesítését**. Az aktív szoftverfejlesztés befejeződött, a funkcióbefagyasztás érvényes. A III. szakasz dokumentációja elkészült; a commit, main-merge, push és annotált v1.0.0 tag létrehozása még nem történt meg. A következő aktív munkaszakasz a szakdolgozati dokumentáció és bemutató. Ez általános felhasználói elfogadás, nem külön nem közölt kézi próbák sikerességének igazolása. B-007 Lezárva; az időzónaszakasz B-001/B-067/B-066 Lezárva és D-001 Elfogadva állapota változatlan. Mind a 67 B-tétel, 12 döntés és a korábbi eredmények megmaradtak. **Legfrissebb átadás: 18.22, v1.16**; a 18.19–18.21 és S65 saját dátumuk szerinti történeti bizonyítékok.
 
-**Git-lezárás még nincs végrehajtva:** feature/idozona-kezeles, HEAD ac999f41c3875a2c7e574c31733e24cfe4501ac9, üres staging; 87 módosított és 24 új fájl. A commit/push/main-merge a felhasználó művelete. Az ág Git-lezárása után a következő egyetlen aktív feladat **II. Kiadás előtti véglegesítés**, amelyet ez a dokumentációs feladat nem kezdett el. A nem reprodukálható geometriai/fókuszeltérés, a két további WebKit-speceltérés és a négy natív date-kihagyás miatt nem indul újabb hibakeresés.
+**Aktuális Git-állapot és kiadási határ:** az időzónaág commitja **2586adc**, main-merge **bda1100**, GitHub PR #64; ez korábban ténylegesen megtörtént. A jelen kiadási előkészítés ága **feature/kiadas-elotti-velegesites**, HEAD **bda1100d4921cfda6de502c9d06f6d570e466f34**; a helyi main és origin/main követőref is bda1100. A távoli állapotot most nem frissítettük. A korábbi öt munkafamódosítás megmaradt, egy új kiadási megjegyzéssel együtt hat fájl vár commitra; staging üres. A helyi v1.0.0 tag nem létezik, távoli tagellenőrzés nem történt. **A II. szakasz lezárt, a v1.0.0 szakdolgozati kiadás felhasználóilag elfogadott és előkészített; Gitben még nem publikált.** A 26+1 PHP-frissítés és az npm-javítás eredményei a 18.21-ben, a még végrehajtandó Git-lépések a 18.22-ben szerepelnek. Új audit, regresszió vagy alkalmazásmódosítás most nem történt.
 
 ### Elsődleges véglegesítési útiterv
 
-**I. Időzóna-kezelési ág lezárása – szakmailag és felhasználóilag lezárva.** Implementáció, célzott vizsgálatok, dokumentáció és a dokumentált korlátok elfogadása kész. A felhasználói Git-commit/push/merge végrehajtása maradt hátra; nem új fejlesztési vagy hibakeresési szakasz.
+**I. Időzóna-kezelési ág lezárása – szakmai/felhasználói és Git-lezárás kész.** A main-merge bda1100 (PR #64), az időzóna-commit 2586adc. Nem indult újabb böngészős hibakeresés.
 
-**II. Kiadás előtti véglegesítés – az ág Git-lezárása utáni egyetlen következő aktív feladat, még nem kezdődött el.** Meglévő funkciók/ismert kritikus hibák arányos áttekintése, aktuális függőségjelzések minősítése, telepíthetőség, új izolált adatbázis és seeder ellenőrzése, README/telepítési útmutató, tesztbizonyítékok összesítése, minimális bemutató-előkészület. Nincs normál adatbázistörlés vagy szükségtelen új infrastruktúra.
+**II. Kiadás előtti véglegesítés – felhasználóilag lezárva, 2026.12.29.** Az elkészült biztonsági frissítések, telepítési/demópróbák, tesztbizonyítékok és dokumentáció elfogadva. A 18.20–18.21 történeti eredményei és azok határai megmaradnak; nincs további ismétlődő audit- vagy regressziós ciklus.
 
-**III. v1.0.0 szakdolgozati kiadás – most nem indult el.** Végső felhasználói elfogadás, kiadási megjegyzések, Git-állapot véglegesítése, verziótag és kiadás a felhasználó által.
+**III. v1.0.0 szakdolgozati kiadás – dokumentáció előkészítve, felhasználói elfogadás rögzítve.** A [kiadási megjegyzés](kiadasi-megjegyzesek-v1.0.0.md) elkészült. A végső commit, main-merge, push és a végleges main commitra mutató annotált tag még felhasználói művelet; parancsai a 18.22-ben. Ezek végrehajtását a dokumentáció nem állítja megtörténtnek.
 
-**IV. Szakdolgozati dokumentáció és bemutató – most nem indult el.** A meglévő műszaki dokumentumok, architekturális döntések, adatmodell-, workflow- és tesztleírások felhasználása. A hivatalos intézményi előírást a szerző/témavezető adja, nem rekonstruált oldalszám alapján tervezzük.
+**IV. Szakdolgozati dokumentáció és bemutató – a következő aktív munkaszakasz.** A meglévő műszaki dokumentumok, architekturális döntések, adatmodell-, workflow- és tesztleírások felhasználása a dolgozathoz és a bemutatóhoz. A hivatalos intézményi előírást a szerző/témavezető adja, nem rekonstruált oldalszám alapján tervezzük. Ez a feladat még nem készít dolgozatfejezetet és nem állít megtartott bemutatót; új szoftverfunkció nem része a folytatásnak.
 
 ### Az elkészült rendszer és a hátralévő munka elhatárolása
 
@@ -43,7 +43,7 @@ Ez a C.1 döntés felülírja a korábbi terv még meg nem valósított funkcion
 4. **Szakdolgozat utáni továbbfejlesztések:** adminisztrátori munkamenet-kezelő, biztonsági központ, új feladatkiosztás/Feladataim, vonalkód/szkennelés, témák és mértékegység-/pénznempreferenciák, passkey, automatikus outbox/retention, fejlett backup-/állapot-UI és egyéb új üzleti/üzemeltetési funkció. A részletes régi fejezetek későbbi dolgozatfejezet forrásai, nem aktív fejlesztési megbízások.
 5. **Dokumentált korlátok:** natív WebKit-dátumbevitel, valós eszköz/nyomtató/a11y nem teljesen igazolt mátrixa, nagyméretű PDF/tartós terhelés méréshiánya és a C.1-ben minősített nem reprodukálható böngészős eltérések. Ezek nem minősülnek utólag sikeres tesztnek.
 
-**Kiadási akadály elve:** konkrét, igazolt és a kiadási célkörnyezetben fennálló kritikus biztonsági/adatvédelmi/jogosultsági/adatkonzisztencia-hiba nem halasztható el. A C-ben nem igazolódott ilyen új hiba. A B-007 korábbi súlyos függőségjelzéseit a II. szakasz minimális felülvizsgálata minősíti; nem állítjuk vizsgálat nélkül javítottnak vagy veszélytelennek. Ha ott aktuális kritikus érintettség igazolódik, az tényleges kiadási akadály. Nem a hiányzó opcionális vállalati funkciók automatikus implementációja a megoldás.
+**Kiadási akadály elve:** konkrét, igazolt és a kiadási célkörnyezetben fennálló kritikus biztonsági/adatvédelmi/jogosultsági/adatkonzisztencia-hiba nem halasztható el. A C-ben nem igazolódott ilyen új hiba. A B-007 korábbi súlyos függőségjelzéseit a II/II.1 felülvizsgálat és célzott javítás rendezte, a tétel Lezárva; a korábbi jelzések és az utóellenőrzés a 18.20–18.21-ben megmaradtak. Az elfogadott kiadási állapot nem indít automatikusan újabb általános auditot vagy opcionális fejlesztést. Az elhalasztott vállalati funkciók nem válnak megvalósítottá az elfogadással.
 
 > **Az értelmezés sorrendje:** aktuális kód és legfrissebb, az adott tárgyra vonatkozó dokumentált eredmény → a 18. fejezet bizonyítékjegyzéke → korábbi részjelentések → rekonstruált tervezési szöveg. A „Lezárva” egy megjelölt fejlesztési hatókör lezárását jelenti, nem automatikusan éles telepítést, teljes kézi elfogadást vagy Git-merge-et. Az 1–17. fejezet követelményei között vannak korábbi javaslatok is; az el nem fogadott bővítések nem válnak kötelezővé ettől a konszolidációtól. A 18. fejezet rögzíti az eltéréseket, döntéseket és bizonyítékokat. A korábbi dokumentációs felmérést és a jelen B.1-ben ténylegesen futtatott teszteket a legfrissebb átadás különíti el; nem teljes alkalmazásminősítés.
 
@@ -800,9 +800,9 @@ Nem szükséges minden döntést most egyszerre lezárni. Az aktuális részfela
 
 ## 17. Aktuális átadási instrukció új munkamenethez
 
-Aktuális verzió **v1.13**, legfrissebb bizonyíték **18.19 és S65 felhasználói végleges lezárás**. A felhasználó elfogadta az időzónaszakasz lezárását és a dokumentált böngészős korlátokat. Ez nem igazol külön nem közölt konkrét kézi próbát, nem teszi sikeressé a korábbi hibás/kihagyott teszteket, és nem végrehajtott Git-merge.
+Aktuális verzió **v1.14**, legfrissebb bizonyíték **18.20**. Az időzónaág merge-je igazolt, a II. szakasz feature/kiadas-elotti-velegesites ágon fut. npm-javítás és telepítési próba kész; a szélesebb PHP-javítófrissítés alkalmazásához és megfelelő regressziójához felhasználói döntés kell. A korábbi teljes tesztek nem a még nem alkalmazott PHP-verziók bizonyítékai.
 
-A funkcióbefagyasztás kötelező. Az időzónaág commit/push/merge lépéseit a felhasználó végzi; addig az aktuális ág feature/idozona-kezeles, HEAD ac999f4, staging üres. A következő egyetlen aktív feladat az ág Git-lezárása után a **II. kiadás előtti véglegesítés**; jelen feladat ezt nem kezdte el. Új funkció, .4.4 admin sessionkezelés, III–IV vagy újabb böngészős hibakeresési ciklus nem indul automatikusan. A 67 B és 12 D azonosító, egyedi besorolás és korábbi eredmény megőrzendő.
+Funkcióbefagyasztás érvényes. Új funkció, normál .env-/DB-/MFA-változás, automatikus Git-írás, tag vagy III. kiadás nem megengedett. A korábban elfogadott böngészős korlátok nem nyitnak új auditciklust. Mind a 67 B és 12 D megőrzendő; a PHP-advisorykat nem szabad a böngészős korlátokkal összemosni.
 
 ### 17.1 Korábbi v1.3 átadás – történeti, a C.1 döntése felülírja
 
@@ -902,7 +902,7 @@ Közös metaadatok: **N = nincs rögzített tételszintű üzleti prioritás**, 
 | B-004 – Valódi alvás/ébredés és helyi izolált kézi tesztmód. | Ellenőrizendő | Javasolt E4.5 / N | S14 kézi ellenőrzés; S17 „Telepítés… és kézi próba”, utóaudit. | Valós OS/hardver, biztonságos tesztfiók. | F: tényleges határ, több fül, offline visszatérés; nincs automatikus hosszabbítás/POST. Szimulált időugrás nem valós alvás.  Elfogadható dokumentált korlát – Valódi OS-alváspróba hiányzik; a szimulált idő- és offline-regresszió bizonyítéka megmarad. |
 | B-005 – Admin idegenmunkamenet-kezelés és érzékeny intézkedés. | Elhalasztva | E4.4 / N | S13 „Átadás…”; S03 §8; központi 5.4.4. | B-001 ajánlott előfeltétel; D-003; registry/MFA/audit. | F: admin-only scope, célzott/összes revoke, friss hitelesítés, konkurencia. Teljes eseményközpont B-028, nem automatikusan .4.4 scope.  Későbbi opcionális fejlesztés – szakdolgozat után, külön kifejezett jóváhagyással; nem megvalósított. |
 | B-006 – Teljes munkamenet-integráció zárása. | Tervezett | E4.5 / N | S17 utóaudit; központi 5.4.5. | .3.2/.4.4; B-003/004/013/062 eredménye. | F: saját/admin revoke, MFA/auth, késői kérés, cache/több fül, HTML/JSON/PDF, MySQL-verseny; friss teljes/érintett eredmények külön.  Minimális dokumentációs vagy konfigurációs feladat – A meglévő session-funkciók bizonyítékainak összesítése II-ben; az új admin-workflow elhalasztva. |
-| B-007 – Composer/npm sérülékenységi felülvizsgálat és célzott rendezés. | Ellenőrizendő | Élesítés előtt E9/K; külön karbantartás / N | S03 E02/E16; S07 üzemeltetési korlátok; S10 „Függőségek és audit”; S06 zárás. | Aktuális lock, jóváhagyott auditfolyamat/javítási terv. | F: friss teljes audit, érintettség/javítás/rollback. Történeti 135 Composer / 17 csomag; npm 1 moderate + 1 high + 2 critical. B-046 nem teljes tisztaság.  Minimális dokumentációs vagy konfigurációs feladat – II-ben aktuális lock/érintettség minősítése kötelező; igazolt aktuális kritikus sérülékenység kiadási akadály. |
+| B-007 – Composer/npm sérülékenységi felülvizsgálat és célzott rendezés. | Lezárva | Élesítés előtt E9/K; külön karbantartás / N | S03 E02/E16; S07 üzemeltetési korlátok; S10 „Függőségek és audit”; S06 zárás. | Aktuális lock, jóváhagyott auditfolyamat/javítási terv. | F: friss teljes audit, érintettség/javítás/rollback. A korábbi 135/17, majd II/18.20 szerinti 152/20 (no-dev 146/18) Composer-jelzések történetiek. II.1/18.21: felhasználó által jóváhagyott 26 frissítés + 1 új tranzitív csomag, Pint 1.30.7-tel megőrzött PHP 8.2-kompatibilitás. A normál lock és mind a 123 vendor-csomag egyezik; aktuális Composer teljes/no-dev és npm audit 0/0/0, platform sikeres, teljes Laravel és célzott MySQL/Chromium regresszió sikeres. A strict validálás két korábbi MFA-verziórögzítési figyelmeztetése nem advisory vagy új regresszió. Nincs fennmaradó igazolt függőségi kiadási akadály. |
 | B-008 – Telefonos MFA és bevezetési/helyreállítási gyakorlat gyűjtője. | Ellenőrizendő | E3 telepítés → E8/K / N | S10 bevezető és „Helyi telepítés…”; S08 kézi próba. | Telefonos siker már igazolt B-063; recovery B-014, rollout B-015. | F: teljes gyakorlat és második használható admin bizonyítéka hiányzik. Telefonos alapot nem kell a régi jelölés miatt újrakezdeni.  Minimális dokumentációs vagy konfigurációs feladat – Meglévő MFA és helyreállítási lehetőség rövid leírása; nincs új bevezetési funkció. |
 | B-009 – Tényleges séma, auth/MFA-readiness és telepített policy. | Ellenőrizendő | E8/K, minden rollout / N | S07 „Kézi Laragon-átállás”; S10/S13 telepítés. | Környezeti hozzáférés, felhasználói telepítési lépés. | F: migrate:status, meglévő auth/password/MFA-readiness, helyes kulcs/cache/policy; nincs automatikus migráció. Régi hiányzó séma nem aktuális finding.  Minimális dokumentációs vagy konfigurációs feladat – II-ben friss izolált séma és meglévő readiness/parancsok ellenőrzése. |
 | B-010 – HTTPS, pontos óra, mentés/restore előfeltételeinek gyűjtője. | Tervezett | E8/I/K / N | S10 telepítés; S08 korlátok; S03 §10; S21 lista. | D-006–008; B-032/034/035. | F: valódi célkörnyezeti bizonyíték/felelős; helyi HTTP-s siker nem éles minősítés.  Minimális dokumentációs vagy konfigurációs feladat – A választott demó/telepítési környezet alapfeltételeinek leírása; vállalati SLA/HA nem cél. |
@@ -935,7 +935,7 @@ Közös metaadatok: **N = nincs rögzített tételszintű üzleti prioritás**, 
 | B-032 – Konzisztens mentés és bizonyított izolált restore. | Tervezett | I, E8/K minimum / eredeti nagy prioritás | S03 E15/§10; S21 mentés/restore; központi 9. fejezet. | D-008, kulcsletét, backupfiók/retention. | F: titkosított elkülönített másolat/hibajelzés, mért restore, készlet/FK/audit/MFA-kulcs és revoke/korlátozás újraalkalmazása. 15perc/4óra RPO/RTO csak régi javaslat.  Minimális dokumentációs vagy konfigurációs feladat – II-ben egyszerű meglévő DB-mentési/visszaállítási eljárás leírása; vállalati RPO/RTO és új backupmotor nincs. |
 | B-033 – Scheduler, queue, failed job és biztonságos karbantartás. | Tervezett | I + E7/E8 / eredeti nagy prioritás | S03 §10; központi 9.2–9.4. | D-006, B-002/B-030 retention; B-016/B-032. | F: idempotens köteg/overlap-lock/retry/backoff/timeout/restart/heartbeat/lemezhely/hibajelzés. J: olvasó invariánsellenőrzés csak jelent, nem könyvel.  Minimális dokumentációs vagy konfigurációs feladat – II-ben a választott sync/queue és szükséges meglévő folyamatok indításának leírása; új scheduler/monitoring nincs. |
 | B-034 – Production infrastruktúra, HTTPS/origin/óra és minimumjogok. | Tervezett | E8/K / eredeti nagy prioritás | S03 E03/E10/§10–11; S21; S10 HTTPS/óra. | D-006/D-007, B-025/B-027/B-032. | F: debug off/public webroot/privát DB-cache-storage-devport/Secure cookie/trusted host-proxy/SMTP/óra, külön runtime-migráció-backup identitás és titkok. Helyi grant nem éles grant.  Minimális dokumentációs vagy konfigurációs feladat – II-ben a választott telepítés public webroot/debug/titok/hozzáférés beállítása; helyi demó nem éles minősítés. |
-| B-035 – Telepítés, readiness és rollback egyeztetése. | Tervezett | K → L / N | README élesítés; S03 §10; S07/S10/S13 bevezetés/rollback; deploy.sh. | B-009/B-032/B-034, eszközlánc. | F: staging/mentés/ablak/adatmegőrző migráció/cache-worker/smoke/rollback; régi kód nem kerülheti meg a session/MFA-védelmet. J: Node-minimum és vak key:generate félreérthetőségének külön docs-javítása.  Minimális dokumentációs vagy konfigurációs feladat – II-ben telepítési útmutató és meglévő rendszer biztonságos frissítése; új infrastruktúra nem indul. |
+| B-035 – Telepítés, readiness és rollback egyeztetése. | Folyamatban | K → L / N | README élesítés; S03 §10; S07/S10/S13 bevezetés/rollback; deploy.sh. | B-009/B-032/B-034, eszközlánc. | F: staging/mentés/ablak/adatmegőrző migráció/cache-worker/smoke/rollback; régi kód nem kerülheti meg a session/MFA-védelmet. J: Node-minimum és vak key:generate félreérthetőségének külön docs-javítása.  Minimális dokumentációs vagy konfigurációs feladat – II-ben telepítési útmutató és meglévő rendszer biztonságos frissítése; új infrastruktúra nem indul.  II/18.20: új izolált MySQL-telepítés és README/bemutatási útmutató elkészült; PHP-függőségi döntés és végső elfogadás nyitott. |
 
 | ID / feladat és leírás | Státusz | Fázis / prioritás | Eredet, forrás / fejezet | Függőség / halasztás | Elfogadás / nyitott kérdés |
 |---|---|---|---|---|---|
@@ -967,7 +967,7 @@ Közös metaadatok: **N = nincs rögzített tételszintű üzleti prioritás**, 
 | B-056 – Százalékos kódlefedettség mérése. | Elhalasztva | Javasolt E9/L/M / N | S37 még vizsgálandó területek. | Xdebug/PCOV külön telepítési döntés; tesztszám nem százalék. | J: mért módszer/hatókör, nincs kitalált minimumszázalék vagy tükörteszt.  Későbbi opcionális fejlesztés – szakdolgozat után, külön kifejezett jóváhagyással; nem megvalósított. |
 | B-057 – Valódi jelszókezelő, clipboard és interaktív terminál kompatibilitás. | Ellenőrizendő | Javasolt E8/K/L / N | S06 Unicode/helyi teendők; S10 clipboard; S08 kézi próba. | Használt OS/böngésző/eszköz, teszttitok. | F: rejtett nem trimelő CLI, jelszókezelő/paste/mobilmásolás/alternatíva; OS-vágólaptörténetet az app nem garantálja.  Elfogadható dokumentált korlát – Valódi eszköz-/jelszókezelő-/clipboard-mátrix nem teljes; meglévő biztonságos beviteli módok megmaradnak. |
 | B-058 – Megosztott terminál és böngészős tároló adatvédelme. | Ellenőrizendő | Javasolt E7/E9/K / N | S03 §9/§14; S20 leltár; S18 korlátok; S33/S41/S44 preferenciák. | B-030/D-007, meglévő fiókhoz kötött preferenciák. | F: userváltás/logout/storage-hiba, érzékeny draft-élettartam/cookie leltár; nincs bearer token localStorage-ban. Letöltött/megismert adat nem vonható vissza.  Elfogadható dokumentált korlát – Megosztott gép és letöltött PDF korlátai dokumentálandók; logout nem vonja vissza a már letöltött adatot. |
-| B-059 – README, demó, kezelési útmutató és szakdolgozati forma. | Tervezett | L / eredeti bemutatási cél | README; központi 1./12.; S21/S26; S60/S61/S62 demoeljárások. | B-035, stabil folyamatok, D-011. | F: elkülönített demó, nem éles tesztjelszavak. J: teljes workflow, ER/auth/folyamatábrák, aktuális telepítés/szerepkörök. Intézmény/terjedelem/határidő hiányos; képeket a felhasználó irányítja.  Minimális dokumentációs vagy konfigurációs feladat – II–IV dokumentáció/bemutató; nem további szoftverfunkció. |
+| B-059 – README, demó, kezelési útmutató és szakdolgozati forma. | Folyamatban | L / eredeti bemutatási cél | README; központi 1./12.; S21/S26; S60/S61/S62 demoeljárások. | B-035, stabil folyamatok, D-011. | F: elkülönített demó, nem éles tesztjelszavak. J: teljes workflow, ER/auth/folyamatábrák, aktuális telepítés/szerepkörök. Intézmény/terjedelem/határidő hiányos; képeket a felhasználó irányítja.  Minimális dokumentációs vagy konfigurációs feladat – II–IV dokumentáció/bemutató; nem további szoftverfunkció.  II/18.20: új izolált MySQL-telepítés és README/bemutatási útmutató elkészült; PHP-függőségi döntés és végső elfogadás nyitott. |
 | B-060 – Végső szakdolgozati kiadás és reprodukálható átadás. | Tervezett | M / eredeti kötelező zárópont | Központi 13–14.; S01/S02/S18 zárási szabvány. | E9, vállalt I/K/J/L minimumok, opcionális scope-döntés. | F: tesztelt commit, migráció/restore/deploy bizonyíték, teljes friss csomagok/korlátlista. Commit/merge/tag külön utasításra/felhasználói művelettel.  Minimális dokumentációs vagy konfigurációs feladat – III. felhasználói elfogadás és kiadás; most nem hajtjuk végre. |
 | B-061 – Idempotenciakulcsok archiválási/ismétlési időtartama. | Döntésre vár | Javasolt E7/I / N | S34 „Korlátok”; S20 történeti rekordok/megőrzés. | B-030, aktív/hivatkozott műveletek, replay-ablak. | F: kulcs ma a mozgással együtt megmarad; archiváláskor együtt tervezendő a megőrzés/ismétlésvédelem. Régi kéréskulcs nem törölhető vakon.  Elfogadható dokumentált korlát – A műveletkulcs megmarad; új archiválás/retention nélkül a jelenlegi ismétlésvédelem sértetlen. |
 | B-062 – .3.1 lezárási bizonyíték és Git-mérföldkő követése. | Lezárva | E4.3.1 Git-követés / N | S16 végleges lezárás; jelen feladat §6/§8. | Dokumentációs/közölt kézi rész és Git-mérföldkő Lezárva: c96a714, ac999f4 main merge. | A megőrzött B-003/004/006/011/002 nem e dokumentációs lezáráskor teljesül. Bizonyíték: git log és main...HEAD 0/0 az időzónaág kezdetén; nem új teljes integrációs/éles kiadás.  Lezárt bizonyíték – a korábbi elfogadási hatókör változatlan. |
@@ -1437,3 +1437,317 @@ Konfliktusnál ne folytasd a commit/push lépéseket; kérj célzott segítsége
 - **v1.13 – 2026.12.29.:** időzónaszakasz felhasználói lezárása és dokumentált böngészős korlátok elfogadása. Nem állít új konkrét kézi sikert vagy új tesztfutást. Funkcióbefagyasztás, 67 B/12 D és történeti eredmények megőrizve. Git-ellenőrzés és felhasználói commit/main-merge parancsok; végrehajtás hátravan. Egyetlen következő aktív feladat II., most nem indult el.
 
 **v1.13 záróellenőrzés:** git status --short és git diff --stat ellenőrizve; 87 módosított + 24 új, összesen 111 commitolandó útvonal, üres staging. git diff --check és git diff --cached --check sikeres (0); új források whitespace/UTF-8 ellenőrzése hibamentes. 67 egyedi B- és 12 egyedi D-azonosító hiánytalan. A feladat eleji összevont tartalomlenyomathoz képest minden nem dokumentációs forrás és a normál .env változatlan; csak a két kijelölt dokumentum módosult. A .env/build/runtime/log/képek kizárása és a kijelölt staging-útvonalak teljes 111-es lefedése ellenőrzött; a vizsgált tartalomban nincs helyi titokérték-/privátkulcstalálat vagy követendő generált állomány. Új teszt-/adatbázis-/konfigurációs művelet vagy Git-írás nem történt.
+
+### 18.20 II. kiadás előtti véglegesítés – v1.14
+
+Történeti részjelentés. A felhasználó a következő II.1 feladatban jóváhagyta az itt leírt 26+1 csomagos tervet és regressziókat. Az új eredmények és a feltárt PHP-kompatibilitási eltérés a 18.21 fejezetben szerepelnek; az alábbi korábbi bizonyítékokat megőrizzük.
+
+**2026.12.29.** Tiszta munkafáról indult a feature/kiadas-elotti-velegesites ágon, HEAD/main bda1100; az időzónaág 2586adc commitja PR #64-ben sikeresen merge-ölve. Ez tényleges Git-bizonyíték, felülírja a v1.13 átadás még végrehajtandó Git-lépéseit. AGENTS.md a projektben és C:/, C:/laragon, C:/laragon/www szülőkben nem található. Funkcióbefagyasztás megmarad; III. kiadás/tag nem indult.
+
+#### Függőségi állapot és kiadási akadály
+
+Composer 2.10.2 és npm 11.19.0 aktuális auditjai, 2026.12.29. A teljes Composer-audit **152 advisory-bejegyzést ad 20 zárolt csomagra**, ebből a --no-dev futás **146 bejegyzést 18 runtime-csomagra**. Nincs abandoned csomag. Ezek nem 152 bizonyított alkalmazásszintű támadási út; verzióérintettség, környezeti feltétel és tényleges használat külön értékelendő. Nem futott exploit vagy túlterheléses támadás.
+
+| Csomag / telepített verzió | Függőség | Jelzések / súlyosság | Alkalmazási relevancia és intézkedés |
+|---|---|---|---|
+| egulias/email-validator 4.0.4 | Futásidejű | 3; high | Email-/fiókfolyamatokhoz kapcsolódik; az alkalmazás saját validációja szűkít, de nem szünteti meg a csomagérintettséget. |
+| guzzlehttp/guzzle 7.10.0 | Futásidejű | 15; high, low, medium | HTTP-kliens tranzitív függőség; önkényes felhasználói URL-letöltési út nem azonosított. |
+| guzzlehttp/psr7 2.8.0 | Futásidejű | 5; medium | HTTP-kliens komponens; konkrét advisoryfeltételek különböznek, nem öt igazolt alkalmazásszintű exploit. |
+| laravel/framework v12.53.0 | Futásidejű | 37; critical, high, low, medium | HTTP-kérés/JSON/validáció ténylegesen használt. A kritikus TokenGuard-advisory standard token API guardra vonatkozik; itt inventory-session driver van, ezért azt nem állítjuk igazolt account takeovernek. A magas JSON-feldolgozási kockázat viszont kiadási javítást igényel. |
+| laravel/pint v1.27.1 | Fejlesztői | 1; medium | Fejlesztői formázó, nem telepítendő --no-dev futásidőben. |
+| laravel/serializable-closure v2.0.10 | Futásidejű | 1; high | Laravel sorosítási függőség; nem nyitott felhasználói closure-deszerializáló végpont. |
+| league/commonmark 2.8.0 | Futásidejű | 19; high, low, medium | Laravel Markdown levelezési függőség; tetszőleges felhasználói Markdown endpoint nem azonosított, nem minden advisory elérhető. |
+| league/flysystem 3.32.0 | Futásidejű | 1; low | Tranzitív runtime-komponens; a konkrét feltétel nem azonos az alkalmazásszintű kihasználhatóság bizonyításával. A célzott javítóterv tartalmazza. |
+| masterminds/html5 2.11.0 | Futásidejű | 10; high, low, medium | HTML/PDF-parszolási függőség; a riportok szerveroldali sablonok, nem általános feltöltött HTML-feldolgozók. |
+| nesbot/carbon 3.11.1 | Futásidejű | 4; low, medium | Időkezelés; szigorú üzleti dátumvalidáció szűkíti a bemenetet, javítótervben szerepel. |
+| nette/utils v4.1.3 | Futásidejű | 1; low | Tranzitív runtime-komponens; a konkrét feltétel nem azonos az alkalmazásszintű kihasználhatóság bizonyításával. A célzott javítóterv tartalmazza. |
+| symfony/error-handler v7.4.4 | Futásidejű | 1; medium | Tranzitív runtime-komponens; a konkrét feltétel nem azonos az alkalmazásszintű kihasználhatóság bizonyításával. A célzott javítóterv tartalmazza. |
+| symfony/http-foundation v7.4.6 | Futásidejű | 15; high, low, medium | Közvetlen HTTP-alapréteg; több magas jelzés. A PostgreSQL-session advisory nem e MySQL-környezet aktív útja. |
+| symfony/http-kernel v7.4.6 | Futásidejű | 9; high, low, medium | Közvetlen HTTP-alapréteg; javítófrissítési terv része. |
+| symfony/mailer v7.4.6 | Futásidejű | 5; low, medium | A fióklevelezés része; a demó log mailerrel fut, külső SMTP nem tesztelt. |
+| symfony/mime v7.4.6 | Futásidejű | 7; high, low, medium | A fióklevelezés része; a lehetséges bemeneti utak korlátozása nem csomagszintű javítás. |
+| symfony/polyfill-intl-idn v1.33.0 | Futásidejű | 1; low | Tranzitív runtime-komponens; a konkrét feltétel nem azonos az alkalmazásszintű kihasználhatóság bizonyításával. A célzott javítóterv tartalmazza. |
+| symfony/routing v7.4.6 | Futásidejű | 8; low, medium | Tranzitív runtime-komponens; a konkrét feltétel nem azonos az alkalmazásszintű kihasználhatóság bizonyításával. A célzott javítóterv tartalmazza. |
+| symfony/yaml v7.4.6 | Fejlesztői | 5; high, low | Fejlesztői függőség ezen lockban, tetszőleges publikus YAML-bemenet nincs azonosítva. |
+| vlucas/phpdotenv v5.6.3 | Futásidejű | 4; low, medium | Telepítési konfigurációparszolás; .env nem webes felhasználói bemenet. |
+
+Elsődleges források: [Laravel JSON-kérés DoS](https://github.com/laravel/framework/security/advisories/GHSA-8h64-cpq2-9h2g), [Laravel TokenGuard érintettségi feltétel](https://github.com/laravel/framework/security/advisories/GHSA-f9x3-7vq9-cph6), [Egulias SMTP-advisory](https://github.com/egulias/EmailValidator/security/advisories/GHSA-gqww-hx7q-rvqm). A TokenGuard hibáját nem tekintjük a jelen inventory-session konfiguráció bizonyított hitelesítéskerülésének; a HTTP-kérés/JSON feldolgozás és a magas runtime-advisoryk rendezése ettől még valós kiadási feladat. A fiktív, helyi demó nem éles környezet, de ezeket nem minősítjük a korábban elfogadott böngészős korlát részének.
+
+Az általános composer update --dry-run 73 frissítést és 1 új csomagot javasolt; nem alkalmaztuk. A kizárólag auditban érintett csomagokra korlátozott --with-all-dependencies --minimal-changes --dry-run terv **26 frissítés + 1 új tranzitív csomag**. Nincs főverzióváltás a tervben, de Laravel/Symfony HTTP-/validációs/session-alapréteget is érint, ezért nem nevezzük egyetlen kis patchnek. A root composer.json, composer.lock és vendor nem frissült; a terv alkalmazása és szükséges szélesebb regresszió **felhasználói döntésre vár**. A dry-run végén látható audit az aktuális telepített csomagokra vonatkozik, nem a még nem telepített jelölt javítás igazolása.
+
+Konkrét, módosítás nélkül előállított terv:
+
+- Upgrading doctrine/lexer (3.0.1 => 3.0.3)
+- Upgrading egulias/email-validator (4.0.4 => 4.0.7)
+- Upgrading graham-campbell/result-type (v1.1.4 => v1.2.0)
+- Upgrading guzzlehttp/guzzle (7.10.0 => 7.19.2)
+- Upgrading guzzlehttp/promises (2.3.0 => 2.6.5)
+- Upgrading guzzlehttp/psr7 (2.8.0 => 2.13.9)
+- Upgrading laravel/framework (v12.53.0 => v12.78.0)
+- Upgrading laravel/pint (v1.27.1 => v1.33.0)
+- Upgrading laravel/serializable-closure (v2.0.10 => v2.2.0)
+- Upgrading league/commonmark (2.8.0 => 2.12.0)
+- Upgrading league/flysystem (3.32.0 => 3.36.0)
+- Upgrading masterminds/html5 (2.11.0 => 2.15.1)
+- Upgrading nesbot/carbon (3.11.1 => 3.17.0)
+- Upgrading nette/utils (v4.1.3 => v4.1.7)
+- Upgrading phpoption/phpoption (1.9.5 => 1.10.0)
+- Upgrading symfony/error-handler (v7.4.4 => v7.4.27)
+- Upgrading symfony/http-foundation (v7.4.6 => v7.4.27)
+- Upgrading symfony/http-kernel (v7.4.6 => v7.4.27)
+- Upgrading symfony/mailer (v7.4.6 => v7.4.27)
+- Upgrading symfony/mime (v7.4.6 => v7.4.27)
+- Upgrading symfony/polyfill-intl-idn (v1.33.0 => v1.43.0)
+- Upgrading symfony/polyfill-php84 (v1.33.0 => v1.43.0)
+- Upgrading symfony/polyfill-php85 (v1.33.0 => v1.44.0)
+- Locking symfony/polyfill-time (v1.42.0)
+- Upgrading symfony/routing (v7.4.6 => v7.4.27)
+- Upgrading symfony/yaml (v7.4.6 => v7.4.27)
+- Upgrading vlucas/phpdotenv (v5.6.3 => v5.8.1)
+- Upgrading phpoption/phpoption (1.9.5 => 1.10.0)
+- Upgrading graham-campbell/result-type (v1.1.4 => v1.2.0)
+- Upgrading vlucas/phpdotenv (v5.6.3 => v5.8.1)
+- Upgrading symfony/routing (v7.4.6 => v7.4.27)
+- Upgrading symfony/polyfill-php85 (v1.33.0 => v1.44.0)
+- Upgrading symfony/polyfill-php84 (v1.33.0 => v1.43.0)
+- Upgrading symfony/polyfill-intl-idn (v1.33.0 => v1.43.0)
+- Upgrading symfony/mime (v7.4.6 => v7.4.27)
+- Upgrading doctrine/lexer (3.0.1 => 3.0.3)
+- Upgrading egulias/email-validator (4.0.4 => 4.0.7)
+- Upgrading symfony/mailer (v7.4.6 => v7.4.27)
+- Upgrading symfony/http-foundation (v7.4.6 => v7.4.27)
+- Upgrading symfony/error-handler (v7.4.4 => v7.4.27)
+- Upgrading symfony/http-kernel (v7.4.6 => v7.4.27)
+- Upgrading nesbot/carbon (3.11.1 => 3.17.0)
+- Upgrading league/flysystem (3.32.0 => 3.36.0)
+- Upgrading nette/utils (v4.1.3 => v4.1.7)
+- Upgrading league/commonmark (2.8.0 => 2.12.0)
+- Upgrading laravel/serializable-closure (v2.0.10 => v2.2.0)
+- Upgrading guzzlehttp/psr7 (2.8.0 => 2.13.9)
+- Upgrading guzzlehttp/promises (2.3.0 => 2.6.5)
+- Upgrading guzzlehttp/guzzle (7.10.0 => 7.19.2)
+- Upgrading laravel/framework (v12.53.0 => v12.78.0)
+- Upgrading masterminds/html5 (2.11.0 => 2.15.1)
+- Upgrading laravel/pint (v1.27.1 => v1.33.0)
+- Upgrading symfony/yaml (v7.4.6 => v7.4.27)
+
+Az npm első auditja **5 érintett csomagcsomópontot** jelzett (1 moderate, 2 high, 2 critical); a concurrently és shell-quote két kritikus jelzése ugyanazon függőségi lánccal kapcsolatos. Javítás csak meglévő főverziókon belül, előbb az izolált másolatban, majd a tesztelt package-lock.json átvezetésével: axios 1.20.0→1.23.0, concurrently 9.2.4→9.2.5, follow-redirects 1.16.1→1.16.3, postcss-selector-parser 6.1.4→6.1.6, shell-quote 1.9.0→1.12.0. npm az opcionális WASI-ág hat hiányzó tranzitív lockbejegyzését is rögzítette; a package.json nem változott, új közvetlen függőség nincs. Utána **npm audit: 0** a másolatban és a root projektben is. Nincs npm audit fix --force vagy semver-major frissítés.
+
+A package.json minden npm-csomagot devDependencies alatt tart, de az Axios/Alpine/Sortable/jelszóerősség-kód a böngészős bundle része lehet; ezért a dev jelölés nem elég a runtime-relevancia kizárásához. Vite/Tailwind és concurrently build/fejlesztői eszközök; a PHP-s statikus kiszolgálás nem indít Node fejlesztői szervert. A postcss-advisory buildbemenetet érint, nem egy külön szerveroldali CSS-feltöltő API-t.
+
+#### Friss izolált telepítés és minimális funkcionális próba
+
+A bda1100 Git-snapshotból külön, ignorált könyvtár készült, a normál .env/vendor/node_modules átmásolása nélkül. Composer install --no-interaction --prefer-dist a lockból (dev csomagokkal), npm ci --ignore-scripts a lockból, saját üres MySQL inventory_release_test_<random> séma, saját local .env, üres APP_KEY-ből artisan key:generate, teljes migrate és DatabaseSeeder, majd production build. APP_DEBUG=false, MAIL_MAILER=log, QUEUE_CONNECTION=sync, saját loopback szerver. A normál .env és DB nem módosult. Az új PHP-függőségeket nem frissítettük; ez a jelenlegi kiadásjelölt reprodukálhatósági próbája, nem biztonsági tisztasági minősítés.
+
+Környezet: PHP 8.3.33, Composer 2.10.2, Node 24.21.0, npm 11.19.0. composer check-platform-reqs sikeres. A migráció és teljes demóseeder sikeres: **6 felhasználó, 57 termék, 22 kategória, 12 raktár, 10 tárhely, 132 készletsor, 70 készletmozgás, 5 fuvar és 13 partner**. Saját kulcs létrejött (értéke nem közölt), kapcsolat **+00:00**, app UTC, business Europe/Budapest. A próba MySQL-en futott, nem külön MariaDB-telepítés.
+
+Az eredeti lockos build és admin demóbelépés után 13 fő oldal 200-as választ adott. A javított npm-lockkal npm ci és build ismét sikeres, a kibővített smoke: **18 oldal HTTP 200**, hat PDF HTTP 200 és **%PDF- fejléc**, SmartPutaway DEMO-SP-001 / 100 db / 5,5 kg / 0 raklap kérésre **1 ajánlás**, foglalás nélkül. A méret nélküli ajánlásnak nem tulajdonítunk bizonyított fizikai elférést. A végleges dolgozói tiltáspróba eredményét az alábbi záró kiegészítés rögzíti.
+
+A saját ellenőrző segéd első indítását a még be nem fejezett Composer-telepítés miatt megismételtük. Két saját összesítő lekérdezést javítani kellett: a tényleges táblanév warehouse_locations, és az ékezetes raktárnév helyett a seeder egyértelmű kéréskulcsa szolgált összerendelésre. Ezek a próbasegéd hibái, nem alkalmazásjavítások vagy elrejtett sikertelen üzleti tesztek.
+
+| Fő funkciócsoport | Új bizonyíték | Felhasznált korábbi bizonyíték / határ |
+|---|---|---|
+| Termék/kategória/partner, raktár/tárhely | Friss seed darabszámok, listák 200, kategória-/raktárstatisztika 200 | C teljes Laravel/Chromium; most nem újra végigkönyvelt teljes workflow |
+| Mozgás/igény/fuvar/átvétel | Friss demóállapotok és moduloldalak 200 | C 1999 Laravel, MySQL 799 és üzleti konkurencia 244; átvétel/indítás nem újra végrehajtott |
+| Smart Putaway | Friss demo szolgáltatás 1 ajánlás, olvasási művelet | C/C.1 ajánlási és kapacitásvédelmi tesztek; nem új térkitöltési algoritmus |
+| Jogosultság | Admin belépés és adminoldal 200; dolgozói ellenőrzés külön kiegészítés | Korábbi negatív policy/konkurencia bizonyítékok |
+| Statisztika/PDF | 5 statisztikai oldal és 6 PDF-válasz érvényes | Nem új vizuális nyomtatási vagy natív viewer-audit |
+| Fiókbiztonság/MFA/session | Demóbelépés, profil és saját session oldalak 200 | A friss demóban MFA még nincs beállítva; korábbi C.1 MySQL 218 és MFA/session versenypróbák, nem új telefonos MFA-próba |
+| Időzóna | Friss saját DB-kapcsolat +00:00, app UTC, üzleti Budapest | C.1 76 tárolási/cache/reconnect és 50 konfigurációs/BusinessTime teszt történeti |
+
+Új root production build **126 modul, sikeres**, új JS-unit **52/52** a lockjavítás után. Korábbi teljes C Laravel **1999/1999**, MySQL **799/799**, Chromium **699/700**, valamint C.1 50/50, 218/218 és böngészős eredmények történeti bizonyítékok, most nem futottak újra. A készletek átfednek; tesztszám nem százalékos kódlefedettség. A korábban elfogadott böngészős korlátok miatt nem indult hibakeresés.
+
+#### Dokumentáció és kiadási minősítés
+
+README: cél/funkciók, tényleges technológia és Node-minimum, új elkülönített local MySQL-demó pontos lépései, lockos telepítés, kulcs csak új példányon, seed/build/indítás, időzóna, tesztparancsok, ismert korlátok és 10–15 perces bemutatóútmutató. A dev/demó elválik a külső/éles telepítéstől. A deploy.sh nem futott; meglévő élesítési segéd nem kapott új tanúsítást. Régi demonstrációs tagsági útmutató megőrzött. Új funkció nincs.
+
+**v1.0.0 érettség:** telepíthető és demonstrálható, de **még nem kiadásra előkészített**, mert a B-007 HTTP-alapréteget érintő PHP-javítási döntés és utóellenőrzés nyitott. Ez konkrét függőségi kiadási feladat, nem az elfogadott böngészős korlát újranyitása. A 26+1 csomagos célzott frissítés jóváhagyását kérjük; új vállalati infrastruktúra vagy funkció nem szükséges hozzá. III. kiadás/tag nem indult. 67 B és 12 D, teljes állandó kontextus, funkcióbefagyasztás és későbbi lehetőségek megőrizve.
+
+- **v1.14 – 2026.12.29.:** időzóna-merge tényleges Git-bizonyítéka, II. izolált friss MySQL-telepítés és minimális demó/PDF-próba, B-007 aktuális runtime/dev audit, célzott npm-lockjavítás (0 találat), README/bemutató. PHP 26+1 javítási terv külön döntésre vár; nincs automatikus Git/III. lépés vagy új funkció.
+
+**II. végső próba és takarítás:** a végleges admin/dolgozó demópróba sikeres: admin belépés + 18 oldal HTTP 200, 6 valódi PDF-válasz, dolgozói belépés után /users **403**, a normál példánytól külön böngészőkontextusban. A saját segéd dolgozói címkeszelektorának kódolását ASCII name-azonosítóra javítottuk; ez a segéd hibája volt, nem alkalmazásjavítás. Az izolált friss install teljes seederének mennyiségei és az 1 betárolási ajánlás igazoltak. A saját PHP-szerver minden próbánál leállt; a saját véletlen nevű MySQL-séma DROP-ja és a másolat, .env, vendor, node_modules és ideiglenes segédek eltávolítása megtörtént. A naplók/audit JSON-ok kizárólag ignorált tests/Browser/.runtime bizonyítékok. A korábbi bizonytalan TEMP-könyvtárakhoz és régi race-tesztsémához nem nyúltunk.
+
+**Fennmaradó döntés:** jóváhagyható-e a fenti 26 frissítést + 1 új tranzitív csomagot érintő, főverzióváltás nélküli PHP-biztonsági terv (Laravel 12.53→12.78, Symfony 7.4 patchvonal), a ténylegesen érintett regressziókkal? Ezt most nem alkalmaztuk a normál projektben. A B-007 miatt a végső „szakdolgozati kiadásra előkészített” minősítés még nem adható meg. A funkcióbefagyasztás megmarad, III. kiadás nem indult el, nincs Git-írás vagy tag.
+
+**II. integritás és Git:** 67 egyedi B- és 12 egyedi D-azonosító hiánytalan, v1.14; minden korábbi eredmény és a funkcióbefagyasztás megőrzött. Az időzóna-dokumentum eleje külön tényleges Git-utókövetést kapott (2586adc → bda1100 / PR #64), a korábbi állapotok megőrzésével. Módosított fájlok: README.md, package-lock.json, a központi terv és az időzóna-dokumentum Git-utókövetése. A Composer-lock és package.json változatlan. Staging üres, HEAD bda1100, ág feature/kiadas-elotti-velegesites. git diff --check és git diff --cached --check sikeres; nincs új követendő generált állomány. A saját 8071-es PHP-tesztfolyamatok száma 0; a saját projektmásolat és séma eltávolítása igazolt. Nincs commit/push/merge/ágváltás vagy tag. Kiadási akadály marad a PHP-frissítési döntés; a III. kiadást nem kezdtük el.
+
+### 18.21 II.1 – PHP-biztonsági frissítések és kiadási záróellenőrzés, v1.15
+
+**2026.12.29. – A műszaki ellenőrzés elkészült; a II. szakasz lezárható a végső felhasználói elfogadás függvényében.** A felhasználó jóváhagyta a 26 frissítést és 1 új tranzitív csomagot, az indokolt regressziókkal. A külön feltárt Pint/PHP-kompatibilitási eltérésre a felhasználó **Pint 1.30.7-et választott, a PHP 8.2-kompatibilitás megőrzésével**. A funkcióbefagyasztás érvényes; nincs új funkció, moduláttervezés vagy alkalmazáskód-javítás. III. kiadási szakasz, tag és automatikus Git-művelet nem indult.
+
+#### Tényleges csomagváltozások
+
+Először külön ignorált projektmásolat készült a bda1100 forrásból, a korábbi négy módosított fájl megőrzésével/átvételével; normál .env/vendor/node_modules átmásolása nélkül. Az advisoryval érintett 20 csomagra futott célzott Composer update --with-all-dependencies --minimal-changes --no-install --no-scripts, majd tényleges install az új lockból. A map egyezett a jóváhagyott tervvel. A később külön jóváhagyott Pint 1.30.7-es véglegesítés újabb elkülönített telepítésben is ellenőrzött. **26 frissítés + 1 új tranzitív csomag, 0 eltávolítás**; composer.json változatlan. Nincs platformkövetelmény- vagy biztonságellenőrzés-megkerülés, főverzióváltás vagy Symfony 8.
+
+| Csomag | Korábbi lock | Végleges lock |
+|---|---|---|
+| doctrine/lexer | 3.0.1 | 3.0.3 |
+| egulias/email-validator | 4.0.4 | 4.0.7 |
+| graham-campbell/result-type | v1.1.4 | v1.2.0 |
+| guzzlehttp/guzzle | 7.10.0 | 7.19.2 |
+| guzzlehttp/promises | 2.3.0 | 2.6.5 |
+| guzzlehttp/psr7 | 2.8.0 | 2.13.9 |
+| laravel/framework | v12.53.0 | v12.78.0 |
+| laravel/pint | v1.27.1 | v1.30.7 |
+| laravel/serializable-closure | v2.0.10 | v2.2.0 |
+| league/commonmark | 2.8.0 | 2.12.0 |
+| league/flysystem | 3.32.0 | 3.36.0 |
+| masterminds/html5 | 2.11.0 | 2.15.1 |
+| nesbot/carbon | 3.11.1 | 3.17.0 |
+| nette/utils | v4.1.3 | v4.1.7 |
+| phpoption/phpoption | 1.9.5 | 1.10.0 |
+| symfony/error-handler | v7.4.4 | v7.4.27 |
+| symfony/http-foundation | v7.4.6 | v7.4.27 |
+| symfony/http-kernel | v7.4.6 | v7.4.27 |
+| symfony/mailer | v7.4.6 | v7.4.27 |
+| symfony/mime | v7.4.6 | v7.4.27 |
+| symfony/polyfill-intl-idn | v1.33.0 | v1.43.0 |
+| symfony/polyfill-php84 | v1.33.0 | v1.43.0 |
+| symfony/polyfill-php85 | v1.33.0 | v1.44.0 |
+| symfony/polyfill-time | Új tranzitív | v1.42.0 |
+| symfony/routing | v7.4.6 | v7.4.27 |
+| symfony/yaml | v7.4.6 | v7.4.27 |
+| vlucas/phpdotenv | v5.6.3 | v5.8.1 |
+
+A teljesen regressziótesztelt első jelölthöz képest a végleges lock **egyetlen megváltozott csomagrekordja a Pint**, 1.33.0→1.30.7. Minden futásidejű csomag, forrásreferencia és az alkalmazáskód azonos. A Pint 1.33.0 PHP ^8.3.0-t igényelt volna fejlesztéshez; a javított **1.30.7 PHP ^8.2.0-t támogat**. A csomagmetaadatban/advisoryban a sérülékeny tartomány <1.30.7 vagy >=1.31.0,<1.32.2. A végleges lock minden runtime/dev PHP-követelménye Composer Semver szerint elfogadja a PHP 8.2.0-t. Valódi PHP 8.2-es futtatás nem történt: a ténylegesen tesztelt verzió PHP 8.3.33.
+
+A végleges composer.lock átvezetve a normál projektbe, **composer install --no-interaction --prefer-dist sikeres**, szokásos package discoveryvel. **Mind a 123 telepített vendor-csomag egyezik a végleges lockkal**; Laravel v12.78.0, Symfony HTTP-kernel v7.4.27, Pint v1.30.7. A normál vendor már szinkronizált, nincs hátralévő composer install. Csak lockfájl módosult a PHP-függőségdeklarációk közül; nincs composer.json-/alkalmazáskód-/tesztelvárás-módosítás.
+
+#### Biztonsági utóellenőrzés
+
+| Parancs | Végleges normál projekt eredménye |
+|---|---|
+| composer validate --strict | **Exit 1**, érvényes manifest/lock; kizárólag két korábbi, pontos MFA-csomagverzió-rögzítési figyelmeztetés. |
+| composer check-platform-reqs | **Exit 0**, minden telepített követelmény teljesül PHP 8.3.33-on. |
+| composer audit | **Exit 0; 0 advisory**, nincs abandoned csomag. |
+| composer audit --no-dev | **Exit 0; 0 advisory**, nincs abandoned csomag. |
+| npm audit | **Exit 0; 0 találat**. |
+
+Előtte, a v1.14 bizonyítéka: Composer **152 advisory/20 csomag**, no-dev **146/18**. A Laravel, Symfony és az összes többi korábbi verzióérintettségi jelzés eltűnt. Az npm 5-ről 0-ra javítása az előző II. feladatban történt, a II.1-ben ismét ellenőrzött. Nem 152 bizonyított alkalmazásszintű támadási út vagy a jövőbeli sérülékenységek teljes kizárása; az érintettség korábbi minősítése a 18.20 fejezetben megmaradt.
+
+A strict figyelmeztetései: bacon/bacon-qr-code **3.1.1**, spomky-labs/otphp **11.6.0** pontos verziórögzítés. Az eredeti normál composer.json-on ugyanaz a két figyelmeztetés és exit 1 igazolt; nem frissítési regresszió vagy titkolt advisory. A rögzítéseket nem lazítottuk és az ellenőrzést nem kapcsoltuk ki. A Composer-autoload korábbi TimezoneProbe PSR-4 figyelmeztetése is megmarad: az önálló MySQL-próba globális segédosztálya nem Tests namespace-es autoload-osztály; a futtató közvetlenül használja, a MySQL-kör sikeres. Egyik jelzés sem igazolt kiadási akadály; nem kezdünk emiatt indokolatlan refaktorálást.
+
+#### Új regressziós bizonyítékok
+
+| Futtatás | Tényleges eredmény és határ |
+|---|---|
+| Teljes Laravel / SQLite | **2000/2000**, **24 496 assertion**, PHPUnit 11.5.55, PHP 8.3.33. Nem szűrt részhalmaz. |
+| Célzott MySQL-integráció | **800/800**, **9981 assertion**, tests/Integration/mysql-timezone.php --final-regression; biztonság, fiók/MFA/session, időzóna, készlet/kapacitás, logisztika, statisztika és PDF. A saját tesztséma/cache eltávolítva. Egy SQLite-specifikus triggeres átvételi esetet a teljes SQLite-kör fed, nem változtatott tesztelvárás. |
+| MySQL üzleti konkurencia | **244/244**, tests/Concurrency/run.php; saját séma eltávolítva. |
+| MySQL munkamenet-konkurencia | **38/38**, tests/Concurrency/sessions.php; saját séma eltávolítva. |
+| MySQL MFA-konkurencia | **9/9**, tests/Concurrency/mfa.php; saját séma eltávolítva. |
+| Célzott Chromium munkafolyamatok | **7/7**, egy-egy meglévő próba: többforrásos Smart Picking OUT, manuális IN és részleges/teljes betárolás, három igény/két megálló/feladás, teljes kétmegállós átvétel és betárolás, belső áthelyezés, MFA-regisztráció és TOTP-belépés, munkamenet-folytatás több fül között. |
+| Célzott Chromium időzóna | **3/3**, business-time.spec.js, UTC / Europe/Budapest / America/New_York; téli/nyári és őszi DST-határidők. |
+| Végleges Pint-verzió külön telepítése | Composer install és **Pint 1.30.7 --version** sikeres; audit 0. Az utána futott célzott TimeConfiguration/Authentication/ExportPdf kör **25/25, 81 assertion**. |
+| Frontend | Mindkét elkülönített telepítésben npm ci --ignore-scripts + npm run build sikeres; normál projektben az új vendor mellett production build is sikeres, **126 modul**. |
+
+A 2000-es teljes, 800-as MySQL-, konkurencia- és Chromium-kör az első, Pint 1.33-as jelölttel futott, **a végleges lockkal bitre azonos runtime-csomagokkal**. A külön jóváhagyott, kizárólag fejlesztői formázót érintő Pint 1.30.7-csere után ezeket nem ismételtük indokolatlanul; végleges telepítés/Pint/platform/audit és a fenti 25 célzott teszt ellenőrizte az átvezetést. Nem állítunk új teljes regressziót a Pint-csere után. A végső 25-ös próba első futásából kimaradt a külön másolat frontend buildje: egy login-render teszt ViteManifestNotFoundExceptiont adott. Az előkészítés pótlása után változatlan tesztek 25/25-tel sikeresek; nem alkalmazásregresszió és nem gyengített elvárás.
+
+A böngészős futások --trace off és --retries 0 mellett történtek; összesen **10/10 célzott Chromium**, nem teljes Playwright-csomag és nem új WebKit-futtatás. Nem készítettünk képernyőkép- vagy ZIP-csomagot. A tesztkészletek átfednek, nem százalékos kódlefedettség. A korábbi C/C.1 és II eredmények a 18.17–18.20 fejezetekben megőrzött történeti bizonyítékok; nem keverjük őket az itt ténylegesen újrafuttatott körökkel. Nem igazolódott frissítésből származó alkalmazásregresszió.
+
+#### Friss MySQL-demótelepítés az új PHP-csomagokkal
+
+Saját véletlen nevű inventory_release_test_<random> adatbázis, külön local .env és új alkalmazáskulcs; Composer install, teljes migrate és DatabaseSeeder, npm-telepítés és production build sikeres. A normál .env/adatbázis nem szolgált tesztcélnak. PHP 8.3.33, Composer 2.10.2, Node 24.21.0, npm 11.19.0. Az összesített adatok: **6 felhasználó, 57 termék, 22 kategória, 12 raktár, 10 tárhely, 132 készletsor, 70 mozgás, 5 fuvar és 13 partner**. App UTC; business/display Europe/Budapest; friss alkalmazáskapcsolat **+00:00**, NOW()=UTC_TIMESTAMP(); új kulcs létrejött, értéke nem közölt.
+
+Új demópróba: admin- és raktáros-belépés sikeres, adminnal **18 oldal HTTP 200**, **6 valódi %PDF- fejlécű PDF-válasz**; raktárossal /users **403**. SmartPutaway DEMO-SP-001 / 100 db / 5,5 kg / 0 raklap: **1 ajánlás**, készlet- vagy foglalásmódosítás nélkül. Ez nem igazol ismeretlen méretből fizikai elférést. Az összesítő segédben a Composer Semver autoloadját egyszer javítani kellett; ez segédhiba, nem alkalmazásjavítás vagy elrejtett sikertelen üzleti teszt. A MySQL-demó az első jelölttel futott; a végleges Pint-csere nem módosította a demóban használt runtime-csomagokat vagy a seedereket. A végleges lockból külön friss Composer/npm-telepítés és a fenti 25 próba is sikeres.
+
+#### Minősítés, korlátok és Git
+
+**B-007: Lezárva. A II. szakasz lezárható. Az Inventory App v1.0.0 szakdolgozati kiadásra előkészített, a végső felhasználói elfogadás függvényében.** Nem maradt igazolt kiadási akadály. A Composer strict két korábbi figyelmeztetése, a külön PHP 8.2/MariaDB futtatás hiánya és a korábban elfogadott Chromium/WebKit, natív dátumbeviteli, nyomtatási/eszközmátrix-korlátok megmaradnak. Új böngészős hibakeresés, funkciófejlesztés vagy vállalati infrastruktúra nem indult. A III. kiadási szakaszt nem kezdtük el.
+
+Módosított fájlok: composer.lock (új II.1-frissítés); README.md és ez a központi terv (v1.15, korábbi változtatások megőrizve); package-lock.json (az előző II. npm-javítása megőrizve); docs/9-e-4-3-2-magyarorszagi-idozona-kezelese.md (a korábbi tényleges merge-követés megőrizve). A composer.json, package.json, alkalmazáskód, üzleti szabályok és tesztelvárások változatlanok. Staging üres; HEAD bda1100, ág feature/kiadas-elotti-velegesites. Nincs commit/push/merge/ágváltás vagy tag.
+
+- **v1.15 – 2026.12.29.:** jóváhagyott PHP 26+1 biztonsági frissítés, külön jóváhagyott Pint 1.30.7-tel megőrzött PHP 8.2-kompatibilitás; sikeres izolált telepítés és teljes Laravel/célzott MySQL/Chromium regresszió; normál vendor szinkronizált, végleges audit 0/0/0, platform/build sikeres. B-007 lezárva, II. lezárható, v1.0.0 szakdolgozati kiadásra előkészített a felhasználói elfogadás függvényében. Mind a 67 B-tétel, 12 döntés, teljes állandó projektkontextus, funkcióbefagyasztás és korábbi eredmények megőrizve; nincs automatikus Git/III. lépés.
+
+**II.1 végső takarítás és integritás:** mindkét saját projektmásolat, saját .env, vendor/node_modules és ideiglenes segéd eltávolítva; a saját demó- és konkurencia-/időzóna-tesztsémák eltávolítása igazolt. Saját 8081/8083 tesztporton nincs figyelő folyamat. A normál .env SHA-256 lenyomata változatlan; normál DB-migráció, seed, fiók- vagy MFA-módosítás nem történt. Titokmentes naplók és a köztes lock kizárólag az ignorált tests/Browser/.runtime bizonyítékai, nem commitolandók. Korábbi, idegen tesztkönyvtárhoz vagy sémához nem nyúltunk. Ellenőrzött: pontosan az öt felsorolt követett fájl módosult, nincs új nem ignorált generált állomány, staging üres, git diff --check és git diff --cached --check sikeres. A 67 B- és 12 D-azonosító hiánytalan.
+
+### 18.22 III. – v1.0.0 kiadási előkészítés és felhasználói lezárás, v1.16
+
+**2026.12.29. – Felhasználói elfogadás:** „Jóváhagyom a II. szakasz lezárását és az alkalmazás szakdolgozati kiadásra történő véglegesítését.” A felhasználó egyúttal megerősítette a funkcióbefagyasztást és az aktív szoftverfejlesztés befejezését. A II. szakasz lezárt, a v1.0.0 szakdolgozati kiadás tartalma elfogadott és dokumentációja előkészített. Ez általános lezárási döntés; nem állít új, külön nem közölt kézi próbát sikeresnek.
+
+A [v1.0.0 kiadási megjegyzés](kiadasi-megjegyzesek-v1.0.0.md) összefoglalja a megvalósított funkciókat, a technológiát, telepíthetőséget, a korábbi II/II.1 tesztbizonyítékokat és az ismert korlátokat. A README állapotjelzése és hivatkozásai aktualizáltak. Új audit, regresszió, build, alkalmazáskód-, függőség-, adatbázis- vagy .env-módosítás ebben a feladatban nem történt. A II.1-ben már módosított két lockfájlt most csak olvastuk; nem új csomagfrissítés.
+
+Mind a **67 B-tétel és 12 döntési pont változatlanul megőrzött**, a teljes korábbi fejlesztési eredményekkel, állandó projektkontextussal, elfogadott korlátokkal és elhalasztott bővítésekkel együtt. B-007 továbbra is Lezárva; az elhalasztott funkciókat nem minősítettük megvalósítottnak. A 18.20–18.21 saját dátum szerinti történeti részjelentések: az ott szereplő korábbi „elfogadásra vár” állapotot ez a felhasználói döntés zárja le, az eredményeket nem írja át.
+
+**A következő aktív munkaszakasz a IV.: szakdolgozati dokumentáció és bemutató.** A meglévő adatmodell-, architektúra-, üzletifolyamat-, jogosultsági és tesztleírásokra építünk; az intézményi formai elvárásokat a szerző/témavezető adja. A szoftverfejlesztés nem folytatódik automatikusan; nincs új funkció, általános auditciklus vagy opcionális refaktorálási terv. Ez a feladat nem kezdett dolgozatfejezet vagy bemutató készítésébe.
+
+#### Tényleges Git-állapot és a commit hatóköre
+
+- Ág: **feature/kiadas-elotti-velegesites**. HEAD: **bda1100d4921cfda6de502c9d06f6d570e466f34**. Helyi main és origin/main követőref: bda1100; a távoli állapotot most nem frissítettük.
+- A korábbi időzóna-merge bda1100 / PR #64 igazolt történeti esemény. A mostani kiadási ág **még nem commitolt vagy merge-ölt**, nem pusholt, helyi **v1.0.0 tag nincs**, távoli tagellenőrzés most nem történt. Git-írási parancsot nem hajtottunk végre.
+- Staging üres. Öt korábbi módosított fájl megőrizve, és egy új kiadási dokumentum készült; összesen **hat commitolandó állomány**:
+
+| Állomány | Tartalom |
+|---|---|
+| README.md | A II-ben elkészített telepítési/bemutatási útmutató, most a felhasználói elfogadás és kiadási hivatkozás aktualizálva. |
+| composer.lock | A II.1-ben már ellenőrzött 26 PHP-csomagfrissítés és az 1 új tranzitív függőség; most változatlan. |
+| package-lock.json | A II-ben már ellenőrzött npm-biztonsági javítások; most változatlan. |
+| docs/9-e-4-3-2-magyarorszagi-idozona-kezelese.md | A korábbi, ténylegesen megtörtént időzóna-merge dokumentációs követése; megőrizve. |
+| docs/fejlesztesi-terv-es-kontextusatadas.md | v1.16, II. felhasználói lezárás, III. kiadási előkészítés és IV. következő munkaszakasz. |
+| docs/kiadasi-megjegyzesek-v1.0.0.md | Új, magyar nyelvű kiadási megjegyzés. |
+
+A változtatások a kiadási dokumentációhoz és az előző II/II.1 jóváhagyott függőségi karbantartásához tartoznak. A valódi .env, kulcsok, hitelesítők, adatbázismentések, vendor/node_modules, public/build, tesztnaplók, tests/Browser/.runtime, test-results és playwright-report nem részei a commitnak. A README nyilvános, fiktív demófiókjai és egyértelmű helyőrzői nem valódi környezeti titkok. Az alkalmazáskódhoz/configurációhoz és a tesztekhez most nem nyúltunk.
+
+#### Felhasználó által végrehajtandó Git-lépések
+
+**Az alábbi parancsok javaslatok, nem végrehajtott műveletek.** A projekt gyökeréből, az ellenőrzött feature ágon indulj. A blokkokat sorrendben hajtsd végre; bármely hiba, váratlan fájl, merge-konfliktus vagy már létező v1.0.0 tag esetén állj meg. Ne használj force push-t, tag-felülírást vagy automatikus konfliktusfeloldást.
+
+1. A pontosan felsorolt hat állomány ellenőrzése és végső commit:
+
+```powershell
+git branch --show-current
+git status --short
+git diff --check
+git add -- README.md composer.lock package-lock.json docs/9-e-4-3-2-magyarorszagi-idozona-kezelese.md docs/fejlesztesi-terv-es-kontextusatadas.md docs/kiadasi-megjegyzesek-v1.0.0.md
+git diff --cached --check
+git diff --cached --stat
+git commit -m "chore(release): Inventory App v1.0.0 szakdolgozati kiadás előkészítése"
+git status --short
+git push -u origin feature/kiadas-elotti-velegesites
+```
+
+A commit utáni status legyen üres. Ha közben már commitoltál a feature ágon, a tényleges állapot alapján csak a még hátralévő módosításokat commitold; nem kell üres commitot készíteni.
+
+2. Main frissítése és a kiadási ág merge-je:
+
+Ha a main védelme PR-merge-et követel, az alábbi helyi merge-blokkot hagyd ki: a már pusholt feature ágból hozz létre PR-t, merge-öld GitHubon, majd a helyi main ágon `git pull --ff-only origin main` után folytasd a 3. lépéssel. Így a tag a tényleges távoli main-merge commitjára kerül. Az alábbi blokk közvetlen main-push engedélyezése esetére szól.
+
+```powershell
+git switch main
+git pull --ff-only origin main
+git merge --no-ff feature/kiadas-elotti-velegesites -m "release: Inventory App v1.0.0 szakdolgozati kiadás"
+git status --short
+git push origin main
+```
+
+Ha csak a main-push elutasításakor derül ki a védelem, és már készült helyi merge, állj meg: ne tageld a még nem publikált helyi commitot, ne használj force push-t vagy automatikus resetet. Előbb a PR-rel véglegesített távoli main és a helyi ág tényleges állapotát kell rendezni. Konfliktus vagy eltérő helyi/távoli történet esetén szintén állj meg a tag létrehozása előtt.
+
+3. Csak a sikeresen véglegesített és távolra küldött/onnan átvett main után: tagellenőrzés, annotált tag és annak külön push-a:
+
+```powershell
+git branch --show-current
+git status --short
+git log -1 --oneline main
+git tag --list v1.0.0
+git ls-remote --tags origin refs/tags/v1.0.0
+```
+
+A branch main legyen, a munkafa tiszta. Ha bármelyik tagellenőrzés már meglévő v1.0.0 taget mutat, ne hozd létre vagy írd felül újra. Üres tagtalálat és hibamentes távoli lekérdezés után:
+
+```powershell
+git tag -a v1.0.0 main -m "Inventory App v1.0.0 - szakdolgozati kiadás"
+git show --no-patch v1.0.0
+git rev-parse main 'v1.0.0^{commit}'
+```
+
+A `rev-parse` által kiírt két commitazonosító egyezzen: ezzel ellenőrizhető, hogy az annotált tag a végleges main commitra mutat. Csak ezután:
+
+```powershell
+git push origin refs/tags/v1.0.0
+```
+
+Ez a Git-tag közzétételét végzi, külön GitHub Release bejegyzést nem hoz létre automatikusan. A kiadási megjegyzés szükség esetén később ahhoz is felhasználható. A fenti műveletek sikerét csak a felhasználó által végrehajtott parancsok eredménye alapján szabad majd dokumentálni.
+
+- **v1.16 – 2026.12.29.:** a II. szakasz lezárásának és a v1.0.0 szakdolgozati véglegesítés felhasználói elfogadásának rögzítése; magyar kiadási megjegyzés és végrehajtandó commit/main-merge/push/annotált tag parancsok. Aktív szoftverfejlesztés befejezve, következő munka a szakdolgozat és bemutató. Mind a 67 B-tétel, 12 döntési pont, fejlesztési előzmény, elfogadott korlát és elhalasztott bővítés megmaradt. Nincs új teszt/audit, alkalmazás-/adatbázis-/környezeti-/függőségmódosítás vagy végrehajtott Git-írás.
+
+**III. záró integritásellenőrzés:** git diff --check és git diff --cached --check sikeres; a staging üres. Pontosan a felsorolt hat commitolandó fájl látható, az új kiadási megjegyzés még nem követett állomány. A mostani feladathoz képest mindkét lockfájl, a composer.json/package.json és a normál .env lenyomata változatlan. A 67 B-sor, 12 döntési sor és a teljes 18.21 részjelentés tartalma pontosan megmaradt. Az új dokumentum hivatkozásai és formázása ellenőrzöttek. A módosításokban nem találtunk valódi titkot vagy hitelesítő adatot tartalmazó lock-URL-t; a környezeti titkok és generált könyvtárak ignorálása igazolt. Ez dokumentációs/Git-ellenőrzés, nem új alkalmazásaudit vagy regressziós tesztfuttatás. A korábbi fájlokat nem töröltük, Git-írás nem történt.
